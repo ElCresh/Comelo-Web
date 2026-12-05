@@ -10,7 +10,7 @@
         "expiry",
         "laravel"
     ],
-    "license": "MIT",
+    "license": "AGPL-3.0-only",
     "require": {
         "php": "^8.2",
         "laravel/fortify": "^1.30",

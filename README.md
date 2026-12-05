@@ -26,3 +26,8 @@ server, queue worker, log viewer and Vite together.
 ```bash
 composer run test
 ```
+
+## License
+
+Copyright the Entro contributors. Licensed under the [GNU Affero General Public License v3.0 only](LICENSE).
+Contributions are accepted under the [Entro CLA](CLA.md); see [CONTRIBUTING.md](CONTRIBUTING.md).
