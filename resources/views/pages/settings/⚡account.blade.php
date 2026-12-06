@@ -3,9 +3,9 @@
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Domain\Households\DeleteAccount;
-use App\Livewire\Actions\Logout;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -84,7 +84,7 @@ new class extends Component {
      * Delete the account with the same rules as the API: owners hand their households over, or
      * delete them when nobody else is left.
      */
-    public function deleteAccount(Logout $logout, DeleteAccount $deleteAccount): void
+    public function deleteAccount(DeleteAccount $deleteAccount): void
     {
         $this->validate([
             'password' => $this->currentPasswordRules(),
@@ -92,8 +92,13 @@ new class extends Component {
 
         $user = Auth::user();
 
-        $logout();
         $deleteAccount($user);
+
+        // Not the guard's logout(): it saves the user to rotate the remember token, which would
+        // write the deleted row again.
+        Auth::forgetUser();
+        Session::invalidate();
+        Session::regenerateToken();
 
         $this->redirect('/');
     }
@@ -161,9 +166,11 @@ new class extends Component {
                 <x-entro.button variant="primary" type="submit" data-test="update-profile-button">{{ __('Save') }}</x-entro.button>
             </div>
 
-            @if ($saved)
-                <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
-            @endif
+            <div role="status">
+                @if ($saved)
+                    <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+                @endif
+            </div>
         </form>
     </section>
 

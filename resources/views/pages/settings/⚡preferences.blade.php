@@ -62,8 +62,11 @@ new class extends Component {
         $errors = $rules->errors($settings);
 
         if ($errors !== []) {
+            $labels = $this->fieldLabels();
+
             foreach ($errors as $field => $messages) {
-                $this->addError($field, $messages[0]);
+                // The contract names fields by key; show the label the person sees on the page.
+                $this->addError($field, str_replace(array_keys($labels), array_values($labels), $messages[0]));
             }
 
             return;
@@ -81,6 +84,32 @@ new class extends Component {
         }
 
         $this->saved = true;
+    }
+
+    /**
+     * The visible label of each field, longest key first so that no key is cut by a shorter one.
+     *
+     * @return array<string, string>
+     */
+    private function fieldLabels(): array
+    {
+        $labels = [
+            'locale' => __('Language'),
+            'timezone' => __('Time zone'),
+            'showcase_threshold_days' => __('Days before the showcase'),
+            'notifications_enabled' => __('Daily notification'),
+            'notification_time' => __('Notification time'),
+            'notification_scope' => __('What to notify about'),
+        ];
+
+        // The contract messages may also spell a key out in words ("showcase threshold days").
+        foreach ($labels as $key => $label) {
+            $labels[str_replace('_', ' ', $key)] = $label;
+        }
+
+        uksort($labels, fn (string $a, string $b) => strlen($b) <=> strlen($a));
+
+        return $labels;
     }
 
     /**

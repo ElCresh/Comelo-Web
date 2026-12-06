@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Features;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
@@ -199,5 +200,52 @@ class SecurityTest extends TestCase
 
         $this->assertStringContainsString('role="dialog"', $html);
         $this->assertStringNotContainsString('wire:confirm', $html);
+    }
+
+    public function test_finishing_the_setup_without_a_valid_code_does_not_enable_two_factor(): void
+    {
+        $user = User::factory()->create();
+
+        $this->startSetup($user)
+            ->call('finishSetup')
+            ->assertSet('twoFactorEnabled', false)
+            ->assertSet('settingUp', true);
+
+        $this->assertNull($user->refresh()->two_factor_confirmed_at);
+    }
+
+    public function test_the_two_factor_state_cannot_be_written_from_the_browser(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        foreach (['twoFactorEnabled' => true, 'requiresConfirmation' => false, 'canManageTwoFactor' => true, 'settingUp' => true] as $property => $value) {
+            try {
+                Livewire::test('pages::settings.security')->set($property, $value);
+                $this->fail("{$property} must be locked.");
+            } catch (CannotUpdateLockedPropertyException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_the_two_factor_actions_are_refused_when_the_feature_is_off(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user);
+
+        $components = [];
+
+        foreach (['startTwoFactorSetup', 'disable', 'cancelTwoFactorSetup', 'finishSetup'] as $action) {
+            $components[$action] = Livewire::test('pages::settings.security');
+        }
+
+        config(['fortify.features' => []]);
+
+        foreach ($components as $action => $component) {
+            $component->call($action)->assertForbidden();
+        }
+
+        $this->assertNotNull($user->refresh()->two_factor_secret);
     }
 }

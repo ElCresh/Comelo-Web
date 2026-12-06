@@ -9,6 +9,7 @@
         ['households', __('Households'), url('/settings/households')],
     ];
     $active ??= null;
+    $wideCurrent ??= null;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@include('partials.appearance-class')>
@@ -24,7 +25,7 @@
             :menu-only="$active === null"
         >
             <x-slot:menu>
-                <x-entro.settings-menu :items="$items" :active="$active" />
+                <x-entro.settings-menu :items="$items" :active="$active" :wide-current="$wideCurrent" />
             </x-slot:menu>
             {{ $slot }}
         </x-entro.settings-layout>

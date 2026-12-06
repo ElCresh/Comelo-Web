@@ -105,4 +105,34 @@ class PreferencesTest extends TestCase
         $this->assertSame(1, substr_count($html, '<main'));
         $this->assertSame(1, substr_count($html, '<h1'));
     }
+
+    public function test_errors_name_the_field_by_its_label(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $days = Livewire::test('pages::settings.preferences')
+            ->set('showcase_threshold_days', 31)
+            ->call('save')
+            ->errors()->first('showcase_threshold_days');
+
+        $this->assertStringContainsString('Days before the showcase', $days);
+        $this->assertStringNotContainsString('showcase_threshold_days', $days);
+
+        $zone = Livewire::test('pages::settings.preferences')
+            ->set('timezone', 'Mars/Olympus')
+            ->call('save')
+            ->errors()->first('timezone');
+
+        $this->assertStringContainsString('Time zone', $zone);
+
+        app()->setLocale('it');
+
+        $italian = Livewire::test('pages::settings.preferences')
+            ->set('notification_time', '24:00')
+            ->call('save')
+            ->errors()->first('notification_time');
+
+        $this->assertStringContainsString('Ora della notifica', $italian);
+        $this->assertStringNotContainsString('notification_time', $italian);
+    }
 }

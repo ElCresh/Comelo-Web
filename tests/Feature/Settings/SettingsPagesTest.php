@@ -107,4 +107,20 @@ class SettingsPagesTest extends TestCase
             $this->assertFalse(Route::has($name), $name);
         }
     }
+
+    public function test_the_index_marks_account_current_only_beside_its_sheet(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $html = $this->get(route('settings'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-wide-current', $html);
+        $this->assertStringContainsString('min-width: 48rem', $html);
+        $this->assertStringNotContainsString('aria-current="page"', $html);
+    }
+
+    public function test_the_default_livewire_layout_exists(): void
+    {
+        $this->assertTrue(view()->exists(config('livewire.component_layout')));
+    }
 }

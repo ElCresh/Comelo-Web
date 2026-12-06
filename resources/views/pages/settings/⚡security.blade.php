@@ -22,15 +22,19 @@ new class extends Component {
 
     public bool $passwordSaved = false;
 
+    #[Locked]
     public bool $canManageTwoFactor;
 
+    #[Locked]
     public bool $twoFactorEnabled;
 
+    #[Locked]
     public bool $requiresConfirmation;
 
     /**
      * True from the moment the secret is created until the person confirms it (or gives up).
      */
+    #[Locked]
     public bool $settingUp = false;
 
     public string $code = '';
@@ -88,6 +92,8 @@ new class extends Component {
      */
     public function startTwoFactorSetup(EnableTwoFactorAuthentication $enableTwoFactorAuthentication): void
     {
+        $this->guardTwoFactor();
+
         $enableTwoFactorAuthentication(auth()->user());
 
         $this->reset('code');
@@ -102,11 +108,15 @@ new class extends Component {
      */
     public function confirmTwoFactor(ConfirmTwoFactorAuthentication $confirmTwoFactorAuthentication): void
     {
+        $this->guardTwoFactor();
+
+        abort_unless($this->settingUp, 403);
+
         $this->validate(['code' => ['required', 'string', 'size:6']]);
 
         $confirmTwoFactorAuthentication(auth()->user(), $this->code);
 
-        $this->finishSetup();
+        $this->completeSetup();
     }
 
     /**
@@ -114,10 +124,30 @@ new class extends Component {
      */
     public function finishSetup(): void
     {
+        $this->guardTwoFactor();
+
+        // With the confirmation step, only a valid code (confirmTwoFactor) completes the set-up.
+        if ($this->requiresConfirmation || ! $this->settingUp) {
+            return;
+        }
+
+        $this->completeSetup();
+    }
+
+    private function completeSetup(): void
+    {
         $this->reset('code', 'qrCodeSvg', 'manualSetupKey', 'settingUp');
         $this->resetErrorBag();
 
-        $this->twoFactorEnabled = true;
+        $this->twoFactorEnabled = auth()->user()->fresh()->hasEnabledTwoFactorAuthentication();
+    }
+
+    /**
+     * The two-factor actions exist only when the instance offers two-factor authentication.
+     */
+    private function guardTwoFactor(): void
+    {
+        abort_unless(Features::canManageTwoFactorAuthentication(), 403);
     }
 
     /**
@@ -125,6 +155,8 @@ new class extends Component {
      */
     public function cancelTwoFactorSetup(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
+        $this->guardTwoFactor();
+
         $disableTwoFactorAuthentication(auth()->user());
 
         $this->reset('code', 'qrCodeSvg', 'manualSetupKey', 'settingUp');
@@ -136,6 +168,8 @@ new class extends Component {
      */
     public function disable(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
+        $this->guardTwoFactor();
+
         $disableTwoFactorAuthentication(auth()->user());
 
         $this->twoFactorEnabled = false;
@@ -217,9 +251,11 @@ new class extends Component {
                 <x-entro.button variant="primary" type="submit" data-test="update-password-button">{{ __('Save') }}</x-entro.button>
             </div>
 
-            @if ($passwordSaved)
-                <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
-            @endif
+            <div role="status">
+                @if ($passwordSaved)
+                    <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+                @endif
+            </div>
         </form>
     </section>
 

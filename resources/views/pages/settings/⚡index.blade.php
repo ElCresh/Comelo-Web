@@ -6,7 +6,7 @@ new class extends Component {
     public function render()
     {
         return $this->view()
-            ->layout('layouts::settings')
+            ->layout('layouts::settings', ['wideCurrent' => 'account'])
             ->title(__('Settings'));
     }
 };
