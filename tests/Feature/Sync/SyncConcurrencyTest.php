@@ -23,8 +23,8 @@ use Throwable;
  * PostgreSQL; SyncEnvelopeTest covers the sequential case everywhere.
  *
  * The data must be committed to be visible to the second connection, so this test does not
- * wrap itself in a transaction: it migrates a fresh database and marks it as dirty for the
- * tests that run after it.
+ * wrap itself in a transaction: it migrates a fresh database, and again at the end so the
+ * tests that run after it find no committed rows.
  */
 #[Group('sync-concurrency')]
 class SyncConcurrencyTest extends TestCase
@@ -51,6 +51,9 @@ class SyncConcurrencyTest extends TestCase
         $this->beforeApplicationDestroyed(function (): void {
             DB::setDefaultConnection($this->default);
             DB::connection(self::SECOND)->disconnect();
+
+            // The rows were committed: leave an empty database to the tests that follow.
+            $this->app[Kernel::class]->call('migrate:fresh');
             RefreshDatabaseState::$migrated = false;
         });
     }
