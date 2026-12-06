@@ -22,6 +22,7 @@ use App\Models\ProductAlias;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -98,9 +99,40 @@ class OperationApplier
             } catch (UniqueConstraintViolationException) {
                 // The operation id itself was taken by another household: not recorded.
             }
+        } catch (QueryException $e) {
+            // A value the contract allows but a column cannot hold (an integer beyond the
+            // column, a NUL byte in text on PostgreSQL): only this operation is rejected, so
+            // the batch is not refused and resent forever. Lock and deadlock errors are not
+            // data errors and still abort the whole sync.
+            if (! self::isDataError($e)) {
+                throw $e;
+            }
+
+            $outcome = Outcome::rejected('invalid_data');
+
+            try {
+                DB::transaction(fn () => $this->record($household, $user, $operation, $outcome, $now));
+            } catch (QueryException $e) {
+                if (! self::isDataError($e) && ! $e instanceof UniqueConstraintViolationException) {
+                    throw $e;
+                }
+                // The data as sent cannot be stored, or the operation id was taken by another
+                // household meanwhile: not recorded.
+            }
         }
 
         return $outcome->result($id);
+    }
+
+    /**
+     * Whether a database error comes from the data (SQLSTATE class 22, "data exception"),
+     * such as a numeric value out of range or a character the column cannot store.
+     */
+    public static function isDataError(QueryException $e): bool
+    {
+        $sqlState = $e->errorInfo[0] ?? $e->getCode();
+
+        return is_string($sqlState) && str_starts_with($sqlState, '22');
     }
 
     /**
@@ -125,6 +157,17 @@ class OperationApplier
         }
 
         $data = json_decode(json_encode($operation->data, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+
+        // An integer beyond 64 bits is decoded as a float: no column can hold it.
+        foreach ($data as $key => $value) {
+            if (is_float($value)) {
+                if (! ($value >= PHP_INT_MIN && $value < PHP_INT_MAX)) {
+                    return Outcome::rejected('invalid_data');
+                }
+
+                $data[$key] = (int) $value;
+            }
+        }
 
         // 3. Aliases. product.create keeps its own id: an alias id there is an id_conflict.
         if ($operation->type !== 'product.create' && isset($data['product_id'])) {
