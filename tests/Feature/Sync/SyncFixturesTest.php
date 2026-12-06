@@ -21,7 +21,7 @@ class SyncFixturesTest extends TestCase
     /**
      * Fixtures whose operation types are implemented so far (file name prefixes).
      */
-    private const IMPLEMENTED = ['01', '02', '12', '13', '15'];
+    private const IMPLEMENTED = ['01', '02', '03', '04', '05', '06', '07', '08', '12', '13', '14', '15', '16', '17', '18', '19'];
 
     /**
      * @return array<string, array{string}>

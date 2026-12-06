@@ -4,6 +4,10 @@ namespace App\Domain\Sync;
 
 use App\Domain\Contract\ContractValidator;
 use App\Domain\Sync\Operations\ItemAdd;
+use App\Domain\Sync\Operations\ItemConsume;
+use App\Domain\Sync\Operations\ItemDiscard;
+use App\Domain\Sync\Operations\ItemOpen;
+use App\Domain\Sync\Operations\ItemRemove;
 use App\Domain\Sync\Operations\OperationHandler;
 use App\Domain\Sync\Operations\PlaceCreate;
 use App\Domain\Sync\Operations\PlaceDelete;
@@ -39,6 +43,10 @@ class OperationApplier
         'place.delete' => PlaceDelete::class,
         'product.create' => ProductCreate::class,
         'item.add' => ItemAdd::class,
+        'item.consume' => ItemConsume::class,
+        'item.discard' => ItemDiscard::class,
+        'item.remove' => ItemRemove::class,
+        'item.open' => ItemOpen::class,
     ];
 
     /**

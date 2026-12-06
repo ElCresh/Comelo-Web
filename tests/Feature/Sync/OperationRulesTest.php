@@ -15,8 +15,8 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * Rules of place.create/update/delete, product.create and item.add not covered by the
- * shared fixtures enabled so far.
+ * Rules of place.create/update/delete, product.create, item.add and the movements not covered
+ * by the shared fixtures enabled so far.
  */
 class OperationRulesTest extends TestCase
 {
@@ -146,6 +146,97 @@ class OperationRulesTest extends TestCase
             ->assertJsonPath('changes.items.0.count', 3);
 
         $this->assertSame(3, Operation::findOrFail($this->lastOperationId())->applied_count);
+    }
+
+    public function test_take_records_the_packages_actually_taken(): void
+    {
+        $product = Product::factory()->for($this->household)->create();
+        $place = Place::factory()->for($this->household)->create();
+        $item = fn (string $id, int $count, string $createdAt) => Item::factory()->create([
+            'id' => $id, 'household_id' => $this->household->id, 'product_id' => $product->id,
+            'place_id' => $place->id, 'count' => $count, 'created_at' => $createdAt,
+        ]);
+        $first = $item('30000000-0000-4000-8000-000000000001', 1, '2026-12-01 10:00:00');
+        $second = $item('30000000-0000-4000-8000-000000000002', 3, '2026-12-02 10:00:00');
+
+        $this->apply('item.discard', ['item_id' => $first->id, 'count' => 2])->assertJsonPath('results.0.status', 'applied');
+        $this->assertSame(2, Operation::findOrFail($this->lastOperationId())->applied_count);
+        $this->assertSame([0, 2], [$first->fresh()->count, $second->fresh()->count]);
+        $this->assertNotNull($first->fresh()->closed_at);
+
+        $this->apply('item.remove', ['item_id' => $first->id, 'count' => 5])
+            ->assertJsonPath('results.0', ['operation_id' => $this->lastOperationId(), 'status' => 'reduced', 'reason' => 'insufficient_count']);
+        $this->assertSame(2, Operation::findOrFail($this->lastOperationId())->applied_count);
+
+        $this->assertReason('item_closed', $this->apply('item.consume', ['item_id' => $second->id, 'count' => 1]));
+        $this->assertSame(0, Operation::findOrFail($this->lastOperationId())->applied_count);
+        $this->assertReason('unknown_item', $this->apply('item.consume', ['item_id' => Item::factory()->create()->id, 'count' => 1]));
+        $this->assertSame(['item.discard', 'item.remove', 'item.consume', 'item.consume'], Operation::orderBy('id')->pluck('type')->all());
+    }
+
+    public function test_item_open_rejections_in_check_order(): void
+    {
+        $product = Product::factory()->for($this->household)->create();
+        $place = Place::factory()->for($this->household)->create();
+        $item = fn (array $attributes) => Item::factory()->create($attributes + [
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $place->id,
+        ]);
+        $closedOpened = $item(['count' => 0, 'closed_at' => now(), 'opened_on' => '2026-12-01']);
+        $closed = $item(['count' => 0, 'closed_at' => now(), 'expiry_date' => '2026-12-20']);
+        $opened = $item(['opened_on' => '2026-12-01']);
+        $plain = $item(['count' => 2]);
+        $foreign = Item::factory()->create();
+        $open = fn (string $itemId, string $newItemId) => $this->apply('item.open', [
+            'item_id' => $itemId, 'new_item_id' => $newItemId, 'opened_on' => '2026-12-06',
+        ]);
+        $free = '30000000-0000-4000-8000-0000000000ff';
+
+        $this->assertReason('unknown_item', $open($foreign->id, $free));
+        // A closed opened item has no identical items; item_closed comes before id_conflict.
+        $this->assertReason('item_closed', $open($closedOpened->id, $plain->id));
+        $this->assertReason('item_closed', $open($closed->id, $plain->id));
+        $this->assertReason('already_opened', $open($opened->id, $plain->id));
+        $this->assertReason('id_conflict', $open($plain->id, $opened->id));
+        $this->assertReason('id_conflict', $open($plain->id, $foreign->id));
+
+        $this->assertSame(2, $plain->fresh()->count);
+        $this->assertSame(5, Item::count());
+        $this->assertSame([0, 0, 0, 0, 0, 0], Operation::orderBy('id')->pluck('applied_count')->all());
+        $this->assertSame(0, $this->household->fresh()->last_seq);
+    }
+
+    public function test_item_open_takes_the_product_shelf_life_or_updates_it(): void
+    {
+        $product = Product::factory()->for($this->household)->create(['opened_shelf_life_days' => 4, 'seq' => 0]);
+        $place = Place::factory()->for($this->household)->create();
+        $origin = Item::factory()->create([
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $place->id,
+            'count' => 2, 'expiry_date' => '2026-12-01', 'expiry_month_only' => true,
+        ]);
+
+        $this->apply('item.open', [
+            'item_id' => $origin->id, 'new_item_id' => '30000000-0000-4000-8000-000000000011', 'opened_on' => '2026-12-06',
+        ])->assertJsonPath('results.0.status', 'applied');
+
+        $this->assertSame(1, Operation::findOrFail($this->lastOperationId())->applied_count);
+        $first = Item::findOrFail('30000000-0000-4000-8000-000000000011');
+        $this->assertSame(
+            [$product->id, $place->id, 1, '2026-12-01', true, '2026-12-06', 4, null],
+            [$first->product_id, $first->place_id, $first->count, $first->expiry_date, $first->expiry_month_only, $first->opened_on, $first->opened_shelf_life_days, $first->closed_at],
+        );
+        $this->assertSame([1, 1], [$origin->fresh()->count, $origin->fresh()->seq]);
+        $this->assertSame(0, $product->fresh()->seq);
+
+        $this->apply('item.open', [
+            'item_id' => $origin->id, 'new_item_id' => '30000000-0000-4000-8000-000000000012', 'opened_on' => '2026-12-06',
+            'opened_shelf_life_days' => 2,
+        ])->assertJsonPath('results.0.status', 'applied');
+
+        $this->assertSame(2, Item::findOrFail('30000000-0000-4000-8000-000000000012')->opened_shelf_life_days);
+        $this->assertSame([2, 5], [$product->fresh()->opened_shelf_life_days, $product->fresh()->seq]);
+        $this->assertSame(0, $origin->fresh()->count);
+        $this->assertNotNull($origin->fresh()->closed_at);
+        $this->assertSame(5, $this->household->fresh()->last_seq);
     }
 
     /**
