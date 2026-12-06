@@ -7,8 +7,8 @@ Built with Laravel 12, Livewire, Flux and Tailwind CSS.
 
 ## Requirements
 
-- PHP 8.2+ (8.3 recommended) with the `mbstring`, `openssl`, `fileinfo` and PDO extensions
-  for your database (`pdo_sqlite`, `pdo_mysql` or `pdo_pgsql`)
+- PHP 8.2+ (8.3 recommended) with the `mbstring`, `intl`, `openssl`, `fileinfo` and PDO
+  extensions for your database (`pdo_sqlite`, `pdo_mysql` or `pdo_pgsql`)
 - Composer 2
 - Node.js 20+ and npm (to build the frontend and copy the API contract)
 - A database: SQLite, MySQL 8 or PostgreSQL 16
@@ -72,6 +72,7 @@ Entro reads these variables besides the usual Laravel ones:
 | `ENTRO_SOURCE_URL` | `https://github.com/ElCresh/Entro-Web` | Where the source code of this instance is published. Shown as "Source code" in the web app. |
 | `ENTRO_OFF_USER_AGENT` | `Entro/<version> (<APP_URL>)` | User agent sent to Open Food Facts, which asks every client to identify itself. |
 | `ENTRO_OFF_REQUESTS_PER_MINUTE` | `15` | Product requests the whole instance sends to Open Food Facts per minute at most, the [limit Open Food Facts sets](https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits) per IP address. Beyond it, barcode lookups answer 503 (`lookup_unavailable`) and the completion job tries again later. The count is kept in the cache store. |
+| `ENTRO_OFF_SEARCHES_PER_MINUTE` | `8` | Name searches the whole instance sends to Open Food Facts per minute at most, below the limit of 10 per minute per IP that Open Food Facts sets for its search. Results are cached for 7 days and only uncached searches count. The web app searches Open Food Facts only when someone asks for it (a button or Enter), never while typing; beyond the limit it shows only the household's own products. |
 
 ### Source code of modified instances
 
@@ -116,17 +117,29 @@ Run the Laravel scheduler every minute from cron:
 It runs `php artisan entro:purge-deleted-households` daily, which permanently removes households
 deleted more than 30 days ago, with all their data.
 
+### Appearance
+
+The pantry has a day look and an evening look, with darker wood and wall. It follows the
+"Appearance" setting (Settings → Appearance: light, dark or system), which each browser keeps;
+with "system" it follows the device's light or dark mode.
+
+During development, `/styleguide` shows every pantry component in both looks. It is available
+only when `APP_ENV=local` or `APP_DEBUG=true`.
+
 ### Rate limits
 
 The API limits registration and token requests to 10 per minute per IP, invitation preview and
-acceptance to 20 per minute per IP, barcode lookups to 30 per minute per person, and the rest
-of the API to 120 per minute per person. Behind a reverse proxy, configure trusted proxies so
+acceptance to 20 per minute per IP, barcode lookups to 30 per minute per person (in the API and
+in the web app), and the rest of the API to 120 per minute per person. Behind a reverse proxy, configure trusted proxies so
 that Laravel sees the real client IP.
 
 ## Credits
 
 - Product data from [Open Food Facts](https://world.openfoodfacts.org), available under the
   [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).
+- The pantry fonts (Inter, Lora, Patrick Hand; SIL Open Font License 1.1), textures (CC0) and
+  package shapes come from [Entro-Shared](https://github.com/ElCresh/Entro-Shared) and are
+  bundled into the build; their sources are listed in its `assets/CREDITS.md`.
 - The Instrument Sans font is loaded from [Bunny Fonts](https://fonts.bunny.net) and is
   licensed under the SIL Open Font License 1.1; it is not distributed with this repository.
 
