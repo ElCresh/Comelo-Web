@@ -76,6 +76,7 @@ class ProductSearch
         $typedBarcode = $local->typedBarcode;
         $barcode = null;
         $barcodeProblem = $local->barcodeProblem;
+        $queried = false;
 
         if ($typedBarcode !== null && ! in_array($typedBarcode, array_column($catalog, 'barcode'), true)) {
             [$barcode, $barcodeProblem] = $this->lookUp($user, $typedBarcode);
@@ -84,7 +85,6 @@ class ProductSearch
 
         $off = [];
         $offUnavailable = false;
-        $queried = false;
 
         // Digits are a code being typed, not a name.
         if (mb_strlen($text) >= self::OFF_MIN_LENGTH && preg_match('/^\d+$/', $text) !== 1) {

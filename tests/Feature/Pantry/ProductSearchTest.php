@@ -224,6 +224,17 @@ class ProductSearchTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_a_looked_up_barcode_counts_as_an_open_food_facts_search(): void
+    {
+        Http::fake([self::PRODUCT => Http::response(['status' => 0], 404)]);
+
+        $result = $this->find('8000000000001');
+
+        $this->assertSame('not_found', $result->barcodeProblem);
+        $this->assertTrue($result->external);
+        Http::assertSentCount(1);
+    }
+
     public function test_off_is_not_asked_below_three_characters(): void
     {
         Http::fake([self::SEARCH => $this->hits()]);
