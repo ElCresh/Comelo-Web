@@ -149,6 +149,15 @@ class BarcodeTest extends TestCase
         $this->assertSame(2, OffProduct::count());
     }
 
+    public function test_a_200_that_is_not_json_is_503_and_not_cached(): void
+    {
+        Http::fake([self::OFF => Http::response('<html>Maintenance</html>', 200, ['Content-Type' => 'text/html'])]);
+
+        $this->getJson('/api/v1/barcodes/8076809513753')
+            ->assertStatus(503)->assertJsonPath('error', 'lookup_unavailable');
+        $this->assertSame(0, OffProduct::count());
+    }
+
     public function test_user_agent_header(): void
     {
         config(['entro.off_user_agent' => 'Entro/9.9 (https://pantry.example)']);

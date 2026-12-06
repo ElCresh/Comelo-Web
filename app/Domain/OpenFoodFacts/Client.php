@@ -58,10 +58,16 @@ class Client
         }
 
         $body = $response->json();
-        $product = is_array($body) ? ($body['product'] ?? null) : null;
+
+        // Not JSON (an error page, a cut answer): nothing is known about the product.
+        if (! is_array($body)) {
+            throw new OpenFoodFactsUnavailable('Open Food Facts answered with no JSON.');
+        }
+
+        $product = $body['product'] ?? null;
 
         // A 200 with status 0 (or no product) is how Open Food Facts says "not found".
-        if (! is_array($body) || ($body['status'] ?? 1) === 0 || ! is_array($product)) {
+        if (($body['status'] ?? 1) === 0 || ! is_array($product)) {
             return null;
         }
 
