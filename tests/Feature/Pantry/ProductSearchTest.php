@@ -128,6 +128,16 @@ class ProductSearchTest extends TestCase
         $this->assertTrue($this->find('pesto')->external);
     }
 
+    public function test_a_request_that_asked_nothing_of_open_food_facts_is_not_external(): void
+    {
+        Http::fake();
+
+        $this->assertFalse($this->find('pe')->external);
+        $this->assertFalse($this->find('12345')->external);
+        $this->assertFalse($this->find('00000024')->external);
+        Http::assertNothingSent();
+    }
+
     public function test_catalog_suggests_the_place_of_the_latest_item(): void
     {
         Http::fake();

@@ -70,6 +70,19 @@ class SearchTest extends TestCase
         });
     }
 
+    public function test_search_sends_at_most_one_hundred_characters(): void
+    {
+        Http::fake([self::SEARCH => $this->hits()]);
+
+        $this->client()->search(str_repeat('è', 150), 'it');
+
+        Http::assertSent(function (Request $request): bool {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $query['q'] === str_repeat('è', 100);
+        });
+    }
+
     public function test_search_respects_the_instance_limit(): void
     {
         config(['entro.off_searches_per_minute' => 8]);

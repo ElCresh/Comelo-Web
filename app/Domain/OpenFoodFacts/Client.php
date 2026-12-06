@@ -43,6 +43,11 @@ class Client
     private const SEARCH_CACHE_DAYS = 7;
 
     /**
+     * Longest text sent to a search on Open Food Facts, in characters.
+     */
+    private const SEARCH_MAX_LENGTH = 100;
+
+    /**
      * Characters with a meaning in the Lucene query syntax the search service reads.
      */
     private const QUERY_SYNTAX = '#[+\-&|!(){}\[\]^"~*?:\\\\/]+#u';
@@ -108,7 +113,7 @@ class Client
      */
     public function search(string $text, string $locale): array
     {
-        $terms = self::searchTerms($text);
+        $terms = self::searchTerms(mb_substr($text, 0, self::SEARCH_MAX_LENGTH));
         $locale = strtolower($locale);
 
         if ($terms === '') {

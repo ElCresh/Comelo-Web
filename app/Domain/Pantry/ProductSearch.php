@@ -79,13 +79,17 @@ class ProductSearch
 
         if ($typedBarcode !== null && ! in_array($typedBarcode, array_column($catalog, 'barcode'), true)) {
             [$barcode, $barcodeProblem] = $this->lookUp($user, $typedBarcode);
+            $queried = true;
         }
 
         $off = [];
         $offUnavailable = false;
+        $queried = false;
 
         // Digits are a code being typed, not a name.
         if (mb_strlen($text) >= self::OFF_MIN_LENGTH && preg_match('/^\d+$/', $text) !== 1) {
+            $queried = true;
+
             try {
                 $known = array_filter(array_column($catalog, 'barcode'));
                 $off = array_values(array_filter(
@@ -97,7 +101,7 @@ class ProductSearch
             }
         }
 
-        return new ProductSearchResult($catalog, $typedBarcode, $barcode, $barcodeProblem, $off, $offUnavailable, external: true);
+        return new ProductSearchResult($catalog, $typedBarcode, $barcode, $barcodeProblem, $off, $offUnavailable, external: $queried);
     }
 
     private static function clean(string $text): string
