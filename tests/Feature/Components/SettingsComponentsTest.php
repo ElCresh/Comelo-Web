@@ -114,4 +114,62 @@ class SettingsComponentsTest extends TestCase
         $this->assertStringContainsString('prefers-reduced-motion:no-preference', str_replace(' ', '', $media));
         $this->assertMatchesRegularExpression('/min-width:48rem|width>=48rem/', str_replace(' ', '', $media));
     }
+
+    public function test_switch_follows_its_real_state_when_bound_to_a_model(): void
+    {
+        $html = Blade::render('<x-entro.switch name="reminders" label="Reminders" wire:model="reminders" />');
+
+        $this->assertStringContainsString('wire:model="reminders"', $html);
+        $this->assertStringContainsString('aria-checked="false"', $html);
+        $this->assertStringContainsString('x-init=', $html);
+        $this->assertStringContainsString('$el.checked', $html);
+    }
+
+    public function test_confirm_sheet_message_is_the_description_of_the_dialog(): void
+    {
+        $html = Blade::render('<div x-data="{ open: true }"><x-entro.confirm-sheet id="del" title="Delete?" message="Gone." confirm-label="Delete" show="open" /></div>');
+
+        $this->assertStringContainsString('aria-describedby="del-message"', $html);
+        $this->assertStringContainsString('id="del-message"', $html);
+    }
+
+    public function test_danger_button_keeps_ink_lettering_that_reaches_aa_in_day_and_evening(): void
+    {
+        $css = $this->compiledCss();
+
+        // The minifier may split the rule in several blocks.
+        $this->assertGreaterThan(0, preg_match_all('/\.entro-button--danger\{([^}]*)\}/', $css, $blocks));
+        $declarations = implode(';', $blocks[1]);
+        $this->assertMatchesRegularExpression('/(^|;)color:var\(--entro-color-ink\)/', $declarations);
+        $this->assertDoesNotMatchRegularExpression('/(^|;)color:var\(--entro-color-urgent\)/', $declarations);
+
+        $tokens = file_get_contents(base_path('node_modules/entro-shared/css/tokens.css'));
+        [$day, $evening] = explode('.dark {', $tokens, 2) + [1 => ''];
+        $token = fn (string $css, string $name): ?string => preg_match('/--entro-color-'.$name.':\s*(#[0-9a-fA-F]{6})\s*;/', $css, $m) ? $m[1] : null;
+
+        foreach ([$day, $day.$evening] as $scope => $source) {
+            // Evening may override the ink; the last declaration wins.
+            $ink = $scope === 0 ? $token($day, 'ink') : ($token($evening, 'ink') ?? $token($day, 'ink'));
+            foreach (['sheet-button-top', 'sheet-button-bottom'] as $name) {
+                $fill = ($scope === 1 ? $token($evening, $name) : null) ?? $token($day, $name);
+                $this->assertGreaterThanOrEqual(4.5, $this->contrast($ink, $fill), "ink on $name, scope $scope");
+            }
+        }
+    }
+
+    private function contrast(string $a, string $b): float
+    {
+        $luminance = function (string $hex): float {
+            $channels = array_map(function (string $part): float {
+                $value = hexdec($part) / 255;
+
+                return $value <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
+            }, str_split(ltrim($hex, '#'), 2));
+
+            return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+        };
+        [$light, $dark] = [max($luminance($a), $luminance($b)), min($luminance($a), $luminance($b))];
+
+        return ($light + 0.05) / ($dark + 0.05);
+    }
 }

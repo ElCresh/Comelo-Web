@@ -122,5 +122,12 @@
     "Delete :name": "Elimina :name",
     "Delete :name? Only an empty place can be deleted.": "Eliminare :name? Si può eliminare solo un posto vuoto.",
     "This place still has products: move or use them first.": "In questo posto ci sono ancora prodotti: spostali o usali prima.",
-    "That place already exists.": "Questo posto esiste già."
+    "That place already exists.": "Questo posto esiste già.",
+    "Pantry": "Dispensa",
+    "Account": "Account",
+    "Security": "Sicurezza",
+    "Appearance": "Aspetto",
+    "Preferences": "Preferenze",
+    "Households": "Case",
+    "Cancel": "Annulla"
 }

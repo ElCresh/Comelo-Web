@@ -1,5 +1,6 @@
 @props([
     'label' => null,
+    'uid' => 'door',
 ])
 
 @php
@@ -10,7 +11,7 @@
         ['jar', 'bottle', 'box', 'can', 'carton', 'bag', 'jar'],
         ['egg-carton', 'can', 'tray', 'bottle', 'box', 'jar', 'carton'],
     ];
-    $key = 'door-'.substr(md5((string) spl_object_id($attributes).microtime()), 0, 6);
+    $key = 'door-'.substr(md5((string) $uid), 0, 6);
 @endphp
 
 <div {{ $attributes->class(['entro-door', 'entro-wall', 'entro-wall--lit']) }}>

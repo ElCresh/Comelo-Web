@@ -1393,16 +1393,16 @@ button.entro-pad-row__main:hover {
     opacity: 0.35;
 }
 
-/* Danger button: the plain card with the urgent colour on the lettering and the border. */
+/* Danger button: the plain card with an urgent border; the lettering stays ink so it keeps AA on the card. */
 
 .entro-button--danger {
-    border-color: var(--entro-color-urgent);
+    border: 2px solid var(--entro-color-urgent);
     background: linear-gradient(
         color-mix(in srgb, var(--entro-color-sheet-button-top), var(--entro-color-shelf-edge-light) 70%) 0,
         var(--entro-color-sheet-button-top) 6%,
         var(--entro-color-sheet-button-bottom) 100%
     );
-    color: var(--entro-color-urgent);
+    color: var(--entro-color-ink);
 }
 
 /* Settings layout ---------------------------------------------------------------------------- */

@@ -139,6 +139,11 @@
         }
 
         .styleguide-door {
+            display: flex;
+        }
+
+        .styleguide-door .entro-door {
+            flex: 1;
             min-height: 34rem;
         }
 
@@ -316,12 +321,12 @@
                         <x-entro.time-field :name="$mode.'-time-bad'" label="Quiet hours until" value="25:00" error="Enter a valid time." />
 
                         <div>
-                            <x-entro.list-row title="Casa di Andrea" subtitle="Owner, 3 members">
+                            <x-entro.list-row title="Casa di Andrea" subtitle="Proprietaria, 3 membri">
                                 <x-slot:actions>
                                     <x-entro.button>Open</x-entro.button>
                                 </x-slot:actions>
                             </x-entro.list-row>
-                            <x-entro.list-row title="Mariana Fernandez-Castellanos de la Vega" subtitle="Invitation expires in 5 days">
+                            <x-entro.list-row title="Mariana Fernández-Castellanos de la Vega" subtitle="Invito: scade tra 5 giorni">
                                 <x-slot:actions>
                                     <x-entro.button>Cancel</x-entro.button>
                                     <x-entro.button variant="danger" x-on:click="confirm = true">Remove</x-entro.button>
@@ -333,12 +338,23 @@
             </div>
 
             <div class="styleguide-screen styleguide-door">
-                <x-entro.shelf-card label="Sign in">
+                <x-entro.shelf-card label="Sign in" :uid="$mode.'-door'">
                     <x-entro.field label="Email" name="{{ $mode }}-door-email" type="email" value="andrea@example.com" />
                     <x-entro.field label="Password" name="{{ $mode }}-door-password" type="password" />
                     <x-entro.button variant="primary">Sign in</x-entro.button>
                 </x-entro.shelf-card>
             </div>
+
+            <x-entro.wall class="styleguide-panel">
+                <h3 class="styleguide-subtitle">Confirmation</h3>
+                <x-entro.sheet title="Remove this member?" inline>
+                    <p class="entro-confirm__message">They will lose access to the pantry of this household straight away.</p>
+                    <div class="entro-confirm__actions">
+                        <x-entro.button>Cancel</x-entro.button>
+                        <x-entro.button variant="danger">Remove</x-entro.button>
+                    </div>
+                </x-entro.sheet>
+            </x-entro.wall>
 
             <x-entro.confirm-sheet :id="'confirm-'.$mode" title="Remove this member?" message="They will lose access to the pantry of this household straight away." confirm-label="Remove" danger show="confirm" x-on:click="confirm = false" />
 
