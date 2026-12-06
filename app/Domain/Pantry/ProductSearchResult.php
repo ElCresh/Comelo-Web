@@ -10,7 +10,8 @@ namespace App\Domain\Pantry;
  * $typedBarcode is the text as a normalized product barcode, when it is one. $barcodeProblem
  * says why there is no product for a typed code: not_found, restricted, limited (too many
  * lookups by this person) or unavailable. $offUnavailable means Open Food Facts could not be
- * searched by name (limit reached or no answer).
+ * searched by name (limit reached or no answer). $external is true when Open Food Facts was
+ * part of the search (an explicit request), false for the catalogue alone.
  */
 final readonly class ProductSearchResult
 {
@@ -26,5 +27,6 @@ final readonly class ProductSearchResult
         public ?string $barcodeProblem = null,
         public array $off = [],
         public bool $offUnavailable = false,
+        public bool $external = false,
     ) {}
 }

@@ -75,7 +75,25 @@ new class extends Component {
         $this->open = true;
     }
 
+    /**
+     * While typing only the catalogue is searched; results of an earlier Open Food Facts search
+     * no longer match the text and go away.
+     */
     public function updatedQuery(): void
+    {
+        if (! is_string($this->query)) {
+            $this->query = '';
+        }
+
+        $household = $this->household();
+
+        $this->found = $household === null ? [] : (array) app(ProductSearch::class)->catalogue($household, $this->query);
+    }
+
+    /**
+     * The "Search Open Food Facts" button or Enter: the typed barcode, or the name, on Open Food Facts.
+     */
+    public function searchExternal(): void
     {
         if (! is_string($this->query)) {
             $this->query = '';
@@ -116,7 +134,6 @@ new class extends Component {
         $query = is_string($this->query) ? trim($this->query) : '';
         $this->name = preg_match('/^\d+$/', $query) === 1 ? '' : $query;
         $this->brand = '';
-        $this->shape = '';
         $this->details(['source' => 'new', 'barcode' => $barcode], null);
     }
 
@@ -165,7 +182,9 @@ new class extends Component {
     }
 
     /**
-     * Fields of product.create: the proposal of Open Food Facts as it is, or the form.
+     * Fields of product.create: the proposal of Open Food Facts, or the form. The shape is sent
+     * only when the person picked one: the shape found on Open Food Facts is not their choice and
+     * reaches the product as off_shape, through the completion.
      *
      * @return array<string, mixed>
      */
@@ -179,7 +198,7 @@ new class extends Component {
                 'name' => $choice['name'] ?? null,
                 'brand' => $choice['brand'] ?? null,
                 'package_description' => $choice['quantity'] ?? null,
-                'shape' => $choice['shape'] ?? null,
+                'shape' => self::text($this->shape),
             ], fn ($value): bool => $value !== null);
         }
 
@@ -260,6 +279,7 @@ new class extends Component {
         $this->resetErrorBag();
         $this->notice = null;
         $this->choice = $choice;
+        $this->shape = '';
         $this->count = 1;
         $this->expiryDate = null;
         $this->expiryMonthOnly = false;
@@ -391,6 +411,11 @@ new class extends Component {
             'shapes' => self::shapes(),
             'searched' => is_string($this->query) && trim($this->query) !== '',
             'offTooShort' => is_string($this->query) && mb_strlen(trim($this->query)) < ProductSearch::OFF_MIN_LENGTH,
+            // Open Food Facts is asked only on request: for a typed barcode, or a name of 3 letters or more.
+            'canSearchExternal' => ! ($this->found['external'] ?? false) && is_string($this->query) && (
+                ($this->found['typedBarcode'] ?? null) !== null
+                || (mb_strlen(trim($this->query)) >= ProductSearch::OFF_MIN_LENGTH && preg_match('/^\d+$/', trim($this->query)) !== 1)
+            ),
             'chosenName' => $this->choice === [] ? '' : (($this->choice['name'] ?? null) ?? ($this->choice['barcode'] ?? '')),
             'chosenDetails' => $this->choice === [] ? '' : self::describe($this->choice),
             'barcodeMessage' => match ($this->found['barcodeProblem'] ?? null) {
@@ -430,8 +455,9 @@ new class extends Component {
                     id="add-product-query"
                     type="search"
                     autocomplete="off"
-                    :hint="__('Your products first, then Open Food Facts.')"
-                    wire:model.live.debounce.500ms="query"
+                    :hint="__('Your products appear as you type; press Enter to search Open Food Facts too.')"
+                    wire:model.live.debounce.250ms="query"
+                    wire:keydown.enter.prevent="searchExternal"
                     autofocus
                 />
 
@@ -480,6 +506,10 @@ new class extends Component {
                         </ul>
                     @elseif ($results['offUnavailable'] ?? false)
                         <p class="entro-add-product__line">{{ __('Open Food Facts cannot be searched right now: only your products are shown.') }}</p>
+                    @elseif (($results['external'] ?? false) && ($results['typedBarcode'] ?? null) === null)
+                        <p class="entro-add-product__line">{{ __('Nothing found on Open Food Facts.') }}</p>
+                    @elseif ($canSearchExternal)
+                        <x-entro.button wire:click="searchExternal">{{ __('Search Open Food Facts') }}</x-entro.button>
                     @elseif ($searched && $offTooShort && ($results['typedBarcode'] ?? null) === null)
                         <p class="entro-add-product__line">{{ __('Type at least 3 letters to search Open Food Facts too.') }}</p>
                     @endif
@@ -509,6 +539,9 @@ new class extends Component {
                             <p class="entro-item-sheet__details">{{ __('Barcode :code', ['code' => $choice['barcode']]) }}</p>
                         @endif
                         <x-entro.field :label="__('Brand')" name="brand" id="add-product-brand" :error="$errors->first('brand')" wire:model="brand" />
+                    @endif
+
+                    @if ($choice['source'] !== 'catalog')
                         <div @class(['entro-field', 'has-error' => $errors->has('shape')])>
                             <label for="add-product-shape" class="entro-field__label">{{ __('Shape') }}</label>
                             <div class="entro-field__well">

@@ -22,6 +22,8 @@ class AddProductTest extends TestCase
 
     private const SEARCH = 'search.openfoodfacts.org/search*';
 
+    private const PRODUCT = 'world.openfoodfacts.org/api/v2/product/*';
+
     private User $user;
 
     private Household $household;
@@ -139,45 +141,90 @@ class AddProductTest extends TestCase
         $this->assertSame([], $this->operationTypes());
     }
 
-    public function test_adding_from_off_creates_the_product_with_barcode_and_shape_and_starts_completion(): void
+    private function offProduct(): array
     {
-        Queue::fake();
-        Http::fake([self::SEARCH => Http::response(['hits' => [[
-            'code' => '8076809513753',
-            'product_name' => 'Pesto alla genovese',
-            'brands' => ['xx:barilla'],
-            'quantity' => '190 g',
-            'packagings' => [['shape' => 'en:jar']],
-        ]]])]);
+        return [
+            self::SEARCH => Http::response(['hits' => [[
+                'code' => '8076809513753',
+                'product_name' => 'Pesto alla genovese',
+                'brands' => ['xx:barilla'],
+                'quantity' => '190 g',
+                'packagings' => [['shape' => 'en:jar']],
+            ]]]),
+            self::PRODUCT => Http::response(['status' => 1, 'product' => [
+                'code' => '8076809513753',
+                'product_name' => 'Pesto alla genovese',
+                'brands' => 'Barilla',
+                'quantity' => '190 g',
+                'packagings' => [['shape' => 'en:jar']],
+            ]]),
+        ];
+    }
+
+    public function test_adding_from_off_creates_the_product_with_barcode_and_starts_completion(): void
+    {
+        // The queue runs the completion at once (sync): it fills off_shape from the product read.
+        Http::fake($this->offProduct());
 
         $this->form()
             ->set('query', 'pesto')
+            ->call('searchExternal')
             ->assertSee('Pesto alla genovese')
             ->call('choose', 'off', 0)
             ->assertSet('step', 'details')
+            ->assertSet('shape', '')
             ->call('add')
             ->assertHasNoErrors()
             ->assertSet('open', false);
 
         $this->assertSame(['product.create', 'item.add'], $this->operationTypes());
+        $create = Operation::where('household_id', $this->household->id)->where('type', 'product.create')->sole();
+        $this->assertObjectNotHasProperty('shape', $create->data);
         $product = Product::where('household_id', $this->household->id)->where('barcode', '8076809513753')->sole();
         $this->assertSame('Pesto alla genovese', $product->name);
         $this->assertSame('barilla', $product->brand);
         $this->assertSame('190 g', $product->package_description);
-        $this->assertSame('jar', $product->shape);
+        $this->assertNull($product->shape);
+        $this->assertSame('jar', $product->off_shape);
+        $this->assertNotNull($product->off_completed_at);
         $this->assertSame(1, Item::where('product_id', $product->id)->sole()->count);
+    }
+
+    public function test_adding_from_off_queues_the_completion(): void
+    {
+        Queue::fake();
+        Http::fake($this->offProduct());
+
+        $this->form()->set('query', 'pesto')->call('searchExternal')->call('choose', 'off', 0)->call('add')->assertHasNoErrors();
+
         Queue::assertPushed(CompleteProducts::class, fn (CompleteProducts $job): bool => $job->householdId === $this->household->id);
+    }
+
+    public function test_a_shape_picked_for_an_off_product_is_sent(): void
+    {
+        Queue::fake();
+        Http::fake($this->offProduct());
+
+        $this->form()
+            ->set('query', 'pesto')
+            ->call('searchExternal')
+            ->call('choose', 'off', 0)
+            ->set('shape', 'bottle')
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $this->assertSame('bottle', Product::where('barcode', '8076809513753')->sole()->shape);
     }
 
     public function test_adding_from_a_typed_barcode_creates_the_product(): void
     {
-        Queue::fake();
-        Http::fake(['world.openfoodfacts.org/api/v2/product/*' => Http::response(['status' => 1, 'product' => [
-            'code' => '8076809513753', 'product_name' => 'Pesto alla genovese', 'brands' => 'Barilla',
-        ]])]);
+        Http::fake($this->offProduct());
 
         $this->form()
             ->set('query', '8076809513753')
+            ->assertDontSee('Pesto alla genovese')
+            ->assertSee('Search Open Food Facts')
+            ->call('searchExternal')
             ->assertSee('Pesto alla genovese')
             ->call('choose', 'barcode', 0)
             ->call('add')
@@ -185,16 +232,18 @@ class AddProductTest extends TestCase
 
         $product = Product::where('household_id', $this->household->id)->where('barcode', '8076809513753')->sole();
         $this->assertSame('Barilla', $product->brand);
-        Queue::assertPushed(CompleteProducts::class);
+        $this->assertNull($product->shape);
+        $this->assertSame('jar', $product->off_shape);
     }
 
     public function test_an_unknown_barcode_proposes_a_new_product_with_it(): void
     {
         Queue::fake();
-        Http::fake(['world.openfoodfacts.org/api/v2/product/*' => Http::response(['status' => 0], 404)]);
+        Http::fake([self::PRODUCT => Http::response(['status' => 0], 404)]);
 
         $this->form()
             ->set('query', '8000000000001')
+            ->call('searchExternal')
             ->assertSee('Open Food Facts does not know this barcode.')
             ->call('chooseNew')
             ->assertSet('name', '')
@@ -203,6 +252,47 @@ class AddProductTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertSame('8000000000001', Product::where('name', 'Local cheese')->sole()->barcode);
+    }
+
+    public function test_typing_alone_asks_nothing_of_open_food_facts(): void
+    {
+        Http::fake();
+
+        $this->form()
+            ->set('query', 'pes')
+            ->set('query', 'pesto genovese')
+            ->assertSee('Search Open Food Facts')
+            ->assertDontSee('Data from Open Food Facts (ODbL)')
+            ->set('query', '80768095')
+            ->set('query', '807680951375')
+            ->set('query', '8076809513753')
+            ->assertDontSee('Open Food Facts does not know this barcode.');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_enter_in_the_field_searches_open_food_facts(): void
+    {
+        $this->form()->assertSeeHtml('wire:keydown.enter.prevent="searchExternal"')
+            ->assertSeeHtml('wire:model.live.debounce.250ms="query"');
+    }
+
+    public function test_changing_the_text_hides_the_open_food_facts_results(): void
+    {
+        Http::fake($this->offProduct());
+
+        $this->form()
+            ->set('query', 'pesto')
+            ->call('searchExternal')
+            ->assertSee('Pesto alla genovese')
+            ->set('query', 'pesto rosso')
+            ->assertDontSee('Pesto alla genovese')
+            ->assertDontSee('Data from Open Food Facts (ODbL)')
+            ->assertSee('Search Open Food Facts')
+            ->call('choose', 'off', 0)
+            ->assertSet('step', 'search');
+
+        Http::assertSentCount(1);
     }
 
     public function test_month_only_and_no_expiry_are_accepted(): void
@@ -268,6 +358,7 @@ class AddProductTest extends TestCase
 
         $this->form()
             ->set('query', 'pesto')
+            ->call('searchExternal')
             ->assertSeeInOrder(['Data from Open Food Facts (ODbL)', 'Pesto alla genovese'])
             ->assertSeeHtml('href="https://world.openfoodfacts.org"')
             ->assertSeeHtml('href="https://opendatacommons.org/licenses/odbl/1-0/"');

@@ -92,7 +92,6 @@
     "Open Food Facts cannot be reached right now: the barcode was not searched.": "Open Food Facts non risponde in questo momento: il codice a barre non è stato cercato.",
     "There is no place to put it yet: add a place first.": "Non c'è ancora un posto dove metterlo: aggiungi prima un posto.",
     "Name or barcode": "Nome o codice a barre",
-    "Your products first, then Open Food Facts.": "Prima i tuoi prodotti, poi Open Food Facts.",
     "Your products": "I tuoi prodotti",
     "Barcode :code": "Codice a barre :code",
     "On Open Food Facts": "Su Open Food Facts",
@@ -103,5 +102,8 @@
     "Place": "Posto",
     "Add": "Aggiungi",
     "Data from Open Food Facts (ODbL)": "Dati da Open Food Facts (ODbL)",
-    "Licence": "Licenza"
+    "Licence": "Licenza",
+    "Your products appear as you type; press Enter to search Open Food Facts too.": "I tuoi prodotti compaiono mentre scrivi; premi Invio per cercare anche su Open Food Facts.",
+    "Nothing found on Open Food Facts.": "Nessun risultato su Open Food Facts.",
+    "Search Open Food Facts": "Cerca su Open Food Facts"
 }

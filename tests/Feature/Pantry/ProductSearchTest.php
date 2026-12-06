@@ -105,7 +105,27 @@ class ProductSearchTest extends TestCase
         Livewire::test('pantry.add-product', ['householdId' => $this->household->id])
             ->call('openForm')
             ->set('query', 'pesto')
+            ->call('searchExternal')
             ->assertSeeInOrder(['Pesto di casa', 'Trofie', 'Data from Open Food Facts (ODbL)', 'Pesto alla genovese', 'New product']);
+    }
+
+    public function test_the_catalogue_alone_asks_nothing_of_open_food_facts(): void
+    {
+        Http::fake();
+        $this->product(['name' => 'Pesto di casa']);
+
+        $byName = app(ProductSearch::class)->catalogue($this->household, 'pesto');
+        $byCode = app(ProductSearch::class)->catalogue($this->household, '8076809513753');
+
+        $this->assertSame(['Pesto di casa'], array_column($byName->catalog, 'name'));
+        $this->assertFalse($byName->external);
+        $this->assertSame([], $byName->off);
+        $this->assertSame('8076809513753', $byCode->typedBarcode);
+        $this->assertNull($byCode->barcode);
+        $this->assertNull($byCode->barcodeProblem);
+        Http::assertNothingSent();
+
+        $this->assertTrue($this->find('pesto')->external);
     }
 
     public function test_catalog_suggests_the_place_of_the_latest_item(): void
@@ -234,6 +254,7 @@ class ProductSearchTest extends TestCase
         Livewire::test('pantry.add-product', ['householdId' => $this->household->id])
             ->call('openForm')
             ->set('query', 'pesto di c')
+            ->call('searchExternal')
             ->assertSee('Pesto di casa')
             ->assertSee('Open Food Facts cannot be searched right now: only your products are shown.')
             ->assertSee('New product');
@@ -260,6 +281,7 @@ class ProductSearchTest extends TestCase
         Livewire::test('pantry.add-product', ['householdId' => $this->household->id])
             ->call('openForm')
             ->set('query', '8000000000033')
+            ->call('searchExternal')
             ->assertSee('Too many barcode searches: try again in a minute.');
     }
 }

@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\RateLimiter;
  * of a typed barcode (Lookup, with its cache and instance limit, plus a limit per person), then
  * Open Food Facts by name. Open Food Facts never makes the search fail: without it only the
  * catalogue is shown.
+ *
+ * Only the catalogue is searched while typing (catalogue()); Open Food Facts, which asks not to be
+ * used for search-as-you-type, is asked only when the person asks for it (find()).
  */
 class ProductSearch
 {
@@ -35,11 +38,12 @@ class ProductSearch
     ) {}
 
     /**
-     * The household must be one the person can see (HouseholdFor).
+     * The catalogue only, with no request to Open Food Facts: what is shown while typing. The
+     * household must be one the person can see (HouseholdFor).
      */
-    public function find(Household $household, User $user, string $text): ProductSearchResult
+    public function catalogue(Household $household, string $text): ProductSearchResult
     {
-        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        $text = self::clean($text);
 
         if ($text === '') {
             return new ProductSearchResult;
@@ -47,14 +51,33 @@ class ProductSearch
 
         $code = Barcode::classify($text);
         $typedBarcode = $code['restricted'] ? null : $code['normalized'];
-        $catalog = $this->catalog($household, $text, $typedBarcode);
 
+        return new ProductSearchResult(
+            $this->catalog($household, $text, $typedBarcode),
+            $typedBarcode,
+            barcodeProblem: $code['restricted'] ? 'restricted' : null,
+        );
+    }
+
+    /**
+     * The catalogue, then Open Food Facts: the product of a typed barcode, or the products whose
+     * name matches. Only on an explicit request of the person.
+     */
+    public function find(Household $household, User $user, string $text): ProductSearchResult
+    {
+        $text = self::clean($text);
+        $local = $this->catalogue($household, $text);
+
+        if ($text === '') {
+            return $local;
+        }
+
+        $catalog = $local->catalog;
+        $typedBarcode = $local->typedBarcode;
         $barcode = null;
-        $barcodeProblem = null;
+        $barcodeProblem = $local->barcodeProblem;
 
-        if ($code['restricted']) {
-            $barcodeProblem = 'restricted';
-        } elseif ($typedBarcode !== null && ! in_array($typedBarcode, array_column($catalog, 'barcode'), true)) {
+        if ($typedBarcode !== null && ! in_array($typedBarcode, array_column($catalog, 'barcode'), true)) {
             [$barcode, $barcodeProblem] = $this->lookUp($user, $typedBarcode);
         }
 
@@ -74,7 +97,12 @@ class ProductSearch
             }
         }
 
-        return new ProductSearchResult($catalog, $typedBarcode, $barcode, $barcodeProblem, $off, $offUnavailable);
+        return new ProductSearchResult($catalog, $typedBarcode, $barcode, $barcodeProblem, $off, $offUnavailable, external: true);
+    }
+
+    private static function clean(string $text): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     /**
