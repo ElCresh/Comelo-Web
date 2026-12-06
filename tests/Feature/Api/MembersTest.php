@@ -2,9 +2,13 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\Households\RemoveMember;
+use App\Domain\Households\TransferOwnership;
 use App\Models\Household;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\AssertsContract;
 use Tests\TestCase;
@@ -148,5 +152,52 @@ class MembersTest extends TestCase
         $denied = $this->postJson("/api/v1/households/{$household->id}/owner", ['user_id' => $owner->id]);
         $denied->assertForbidden();
         $this->assertMatchesContract($denied, 'post', '/households/{householdId}/owner');
+    }
+
+    public function test_transfer_to_a_member_who_left_keeps_exactly_one_owner(): void
+    {
+        $owner = User::factory()->create();
+        $gone = User::factory()->create();
+        $household = $this->household($owner);
+
+        try {
+            app(TransferOwnership::class)($household, $owner->id, $gone->id);
+            $this->fail('Expected a validation error.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('user_id', $e->errors());
+        }
+
+        $this->assertSame('owner', $this->roleOf($household, $owner));
+        $this->assertSame(1, $household->members()->wherePivot('role', 'owner')->count());
+    }
+
+    public function test_transfer_by_someone_who_is_no_longer_owner_keeps_exactly_one_owner(): void
+    {
+        $oldOwner = User::factory()->create();
+        $successor = User::factory()->create();
+        $other = User::factory()->create();
+        $household = $this->household($oldOwner);
+        $this->join($household, $successor, now()->toDateTimeString());
+        $this->join($household, $other, now()->addDay()->toDateTimeString());
+
+        app(RemoveMember::class)($household, $oldOwner);
+
+        $this->expectException(ModelNotFoundException::class);
+
+        try {
+            app(TransferOwnership::class)($household, $oldOwner->id, $other->id);
+        } finally {
+            $this->assertSame(1, $household->members()->wherePivot('role', 'owner')->count());
+            $this->assertSame('owner', $this->roleOf($household, $successor));
+        }
+    }
+
+    public function test_huge_user_id_in_the_path_is_404(): void
+    {
+        $owner = User::factory()->create();
+        $household = $this->household($owner);
+
+        Sanctum::actingAs($owner);
+        $this->deleteJson("/api/v1/households/{$household->id}/members/99999999999999999999")->assertNotFound();
     }
 }
