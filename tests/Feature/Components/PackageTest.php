@@ -1,0 +1,57 @@
+<?php
+
+namespace Tests\Feature\Components;
+
+use Tests\TestCase;
+
+class PackageTest extends TestCase
+{
+    public function test_product_names_are_escaped_in_labels_and_svg(): void
+    {
+        $view = $this->blade(
+            '<x-entro.package :name="$name" urgency="soon" expiry-label="3 days" shape="jar" uid="p1" />',
+            ['name' => '<b>x</b>'],
+        );
+
+        $view->assertSee('&lt;b&gt;x&lt;/b&gt;', false);
+        $view->assertDontSee('<b>x</b>', false);
+        $view->assertSee('<svg', false);
+        $view->assertSee('id="p1-', false);
+    }
+
+    public function test_urgency_is_written_as_text(): void
+    {
+        app()->setLocale('it');
+
+        $view = $this->blade('<x-entro.package name="Latte" urgency="today" shape="carton" uid="p2" />');
+        $view->assertSeeText('Oggi');
+        $view->assertSee('data-urgency="today"', false);
+
+        $view = $this->blade('<x-entro.package name="Latte" urgency="expired" shape="carton" uid="p3" />');
+        $view->assertSeeText('Scaduto');
+
+        $view = $this->blade('<x-entro.pad-row name="Latte" urgency="tomorrow" />');
+        $view->assertSeeText('Domani');
+
+        app()->setLocale('en');
+        $view = $this->blade('<x-entro.package name="Milk" urgency="today" shape="carton" uid="p4" />');
+        $view->assertSeeText('Today');
+    }
+
+    public function test_label_sits_on_the_label_zone_of_the_shape(): void
+    {
+        // jar label zone: x 11, y 38, w 42, h 26 on a 64 x 80 drawing.
+        $view = $this->blade('<x-entro.package name="Sugo" urgency="later" expiry-label="Mar 2027" shape="jar" uid="p5" />');
+
+        $view->assertSee('--label-x: 50%', false);
+        $view->assertSee('--label-w: 65.625%', false);
+    }
+
+    public function test_unknown_urgency_and_shape_fall_back(): void
+    {
+        $view = $this->blade('<x-entro.package name="Pane" urgency="whatever" shape="nope" uid="p6" />');
+
+        $view->assertSee('data-urgency="none"', false);
+        $view->assertSee('data-shape="generic"', false);
+    }
+}

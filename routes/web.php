@@ -6,6 +6,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
+// Every pantry style component in day and evening light, for whoever works on the style.
+Route::get('styleguide', function () {
+    abort_unless(app()->isLocal() || config('app.debug'), 404);
+
+    return view('styleguide');
+})->name('styleguide');
+
 // Invitation links carry a secret token: no Referer, and the same rate limit as the API.
 Route::middleware([NoReferrer::class, 'throttle:invitations'])
     ->where(['token' => '[A-Za-z0-9_-]{16,128}'])
