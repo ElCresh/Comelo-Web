@@ -1,0 +1,154 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\OffProduct;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\AssertsContract;
+use Tests\TestCase;
+
+class BarcodeTest extends TestCase
+{
+    use AssertsContract, RefreshDatabase;
+
+    private const OFF = 'world.openfoodfacts.org/api/v2/product/*';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Sanctum::actingAs(User::factory()->create());
+    }
+
+    public function test_invalid_and_restricted_codes_are_422(): void
+    {
+        Http::fake();
+
+        $response = $this->getJson('/api/v1/barcodes/abc');
+        $response->assertStatus(422)->assertJsonPath('error', 'invalid_barcode')->assertJsonValidationErrors(['code']);
+        $this->assertMatchesContract($response, 'get', '/barcodes/{code}');
+
+        $response = $this->getJson('/api/v1/barcodes/2012345678906');
+        $response->assertStatus(422)->assertJsonPath('error', 'restricted_barcode')->assertJsonValidationErrors(['code']);
+        $this->assertMatchesContract($response, 'get', '/barcodes/{code}');
+
+        Http::assertNothingSent();
+        $this->assertSame(0, OffProduct::count());
+    }
+
+    public function test_found_product_is_cached_and_truncated(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 1, 'product' => [
+            'code' => '8076809513753',
+            'product_name' => str_repeat('n', 200),
+            'brands' => str_repeat('b', 120),
+            'quantity' => str_repeat('q', 70),
+            'packagings' => [['shape' => 'en:box', 'material' => 'en:cardboard']],
+            'categories_tags' => ['en:pastas', 'en:spaghetti'],
+        ]])]);
+
+        $response = $this->getJson('/api/v1/barcodes/8076809513753');
+
+        $response->assertOk()->assertExactJson([
+            'barcode' => '8076809513753',
+            'found' => true,
+            'name' => str_repeat('n', 150),
+            'brand' => str_repeat('b', 100),
+            'quantity' => str_repeat('q', 50),
+            'shape' => 'box',
+            'categories' => ['en:pastas', 'en:spaghetti'],
+        ]);
+        $this->assertMatchesContract($response, 'get', '/barcodes/{code}');
+
+        $second = $this->getJson('/api/v1/barcodes/8076809513753');
+        $second->assertOk()->assertJsonPath('found', true);
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/api/v2/product/8076809513753')
+            && str_contains($request->url(), 'fields=code%2Cproduct_name%2Cbrands%2Cquantity%2Cpackagings%2Cpackaging_shapes_tags%2Ccategories_tags'));
+    }
+
+    public function test_short_codes_are_normalized_to_13_digits(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 0], 200)]);
+
+        $response = $this->getJson('/api/v1/barcodes/012345678905');
+
+        $response->assertOk()->assertJsonPath('barcode', '0012345678905')->assertJsonPath('found', false);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/product/0012345678905'));
+    }
+
+    public function test_not_found_is_cached_for_30_days(): void
+    {
+        Http::fake([self::OFF => Http::response('', 404)]);
+        Carbon::setTestNow('2026-12-01 10:00:00');
+
+        $response = $this->getJson('/api/v1/barcodes/0012345678905');
+        $response->assertOk()->assertExactJson([
+            'barcode' => '0012345678905',
+            'found' => false,
+            'name' => null,
+            'brand' => null,
+            'quantity' => null,
+            'shape' => null,
+            'categories' => [],
+        ]);
+        $this->assertMatchesContract($response, 'get', '/barcodes/{code}');
+
+        Carbon::setTestNow('2026-12-30 10:00:00');
+        $this->getJson('/api/v1/barcodes/0012345678905')->assertOk();
+        Http::assertSentCount(1);
+
+        Carbon::setTestNow('2027-01-01 10:00:01');
+        $this->getJson('/api/v1/barcodes/0012345678905')->assertOk();
+        Http::assertSentCount(2);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_unreachable_without_cache_is_503(): void
+    {
+        Http::fake([self::OFF => fn () => throw new ConnectionException('timeout')]);
+
+        $response = $this->getJson('/api/v1/barcodes/8076809513753');
+
+        $response->assertStatus(503)->assertJsonPath('error', 'lookup_unavailable');
+        $this->assertMatchesContract($response, 'get', '/barcodes/{code}');
+        $this->assertSame(0, OffProduct::count());
+    }
+
+    public function test_rate_limit_and_server_errors_are_503(): void
+    {
+        Http::fake([self::OFF => Http::sequence()->push('', 429)->push('', 500)]);
+
+        $this->getJson('/api/v1/barcodes/8076809513753')->assertStatus(503);
+        $this->getJson('/api/v1/barcodes/8076809513753')->assertStatus(503);
+    }
+
+    public function test_user_agent_header(): void
+    {
+        config(['entro.off_user_agent' => 'Entro/9.9 (https://pantry.example)']);
+        Http::fake([self::OFF => Http::response('', 404)]);
+
+        $this->getJson('/api/v1/barcodes/8076809513753')->assertOk();
+
+        Http::assertSent(fn (Request $request) => $request->header('User-Agent') === ['Entro/9.9 (https://pantry.example)']);
+    }
+
+    public function test_lookups_are_limited_to_30_per_minute(): void
+    {
+        Http::fake();
+
+        for ($i = 0; $i < 30; $i++) {
+            $this->getJson('/api/v1/barcodes/abc')->assertStatus(422);
+        }
+
+        $this->getJson('/api/v1/barcodes/abc')->assertStatus(429);
+    }
+}

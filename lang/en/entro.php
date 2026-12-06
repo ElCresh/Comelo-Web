@@ -22,6 +22,9 @@ return [
         'registration_closed' => 'Registration is closed on this server.',
         'two_factor_required' => 'A two-factor authentication code is required.',
         'invalid_cursor' => 'The cursor is not valid for this household.',
+        'invalid_barcode' => 'The barcode is not valid.',
+        'restricted_barcode' => 'This barcode is used only inside a store and does not identify a product.',
+        'lookup_unavailable' => 'Product data is not available right now.',
     ],
 
     /*

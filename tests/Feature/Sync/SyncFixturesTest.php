@@ -8,6 +8,7 @@ use App\Models\Household;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\AssertsContract;
 use Tests\Support\FixtureState;
@@ -56,6 +57,10 @@ class SyncFixturesTest extends TestCase
     #[DataProvider('fixtures')]
     public function test_fixture(string $file): void
     {
+        // Products with a barcode start the Open Food Facts completion after the response: it
+        // finds nothing, so the fixtures stay deterministic and offline.
+        Http::fake(['world.openfoodfacts.org/*' => Http::response('', 404)]);
+
         $fixture = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
         // Operations are sent exactly as written: decoded as objects, "{}" stays an object.
         $raw = json_decode(file_get_contents($file), false, flags: JSON_THROW_ON_ERROR);

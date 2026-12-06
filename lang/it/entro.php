@@ -22,6 +22,9 @@ return [
         'registration_closed' => 'La registrazione è chiusa su questo server.',
         'two_factor_required' => 'È richiesto un codice di autenticazione a due fattori.',
         'invalid_cursor' => 'Il cursore non è valido per questa casa.',
+        'invalid_barcode' => 'Il codice a barre non è valido.',
+        'restricted_barcode' => 'Questo codice a barre è usato solo all\'interno di un negozio e non identifica un prodotto.',
+        'lookup_unavailable' => 'I dati del prodotto non sono disponibili in questo momento.',
     ],
 
     /*

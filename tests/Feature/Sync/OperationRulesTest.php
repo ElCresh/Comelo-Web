@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -29,6 +30,9 @@ class OperationRulesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Products with a barcode start the Open Food Facts completion after the response.
+        Http::fake(['world.openfoodfacts.org/*' => Http::response('', 404)]);
 
         $owner = User::factory()->create();
         $this->household = Household::factory()->withOwner($owner)->create();

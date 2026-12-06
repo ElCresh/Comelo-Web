@@ -2,8 +2,10 @@
 
 namespace App\Domain\Sync;
 
+use App\Domain\OpenFoodFacts\CompleteProducts;
 use App\Exceptions\CodedValidationException;
 use App\Models\Household;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -62,11 +64,25 @@ class SyncHousehold
     }
 
     /**
-     * Runs once the sync is committed. Completion of products from Open Food Facts starts
-     * here.
+     * Runs once the sync is committed: starts the completion of the products that have a
+     * barcode and were not completed yet. With the sync queue driver the job runs after the
+     * response, so the request never waits for Open Food Facts.
      */
     protected function afterCommit(Household $household): void
     {
-        //
+        $pending = Product::where('household_id', $household->getKey())
+            ->whereNotNull('barcode')
+            ->whereNull('off_completed_at')
+            ->exists();
+
+        if (! $pending) {
+            return;
+        }
+
+        if (config('queue.default') === 'sync') {
+            CompleteProducts::dispatchAfterResponse($household->getKey());
+        } else {
+            CompleteProducts::dispatch($household->getKey())->afterCommit();
+        }
     }
 }

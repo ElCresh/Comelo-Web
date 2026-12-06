@@ -2,6 +2,7 @@
 
 use App\Domain\Households\HouseholdFor;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BarcodeController;
 use App\Http\Controllers\Api\V1\HouseholdController;
 use App\Http\Controllers\Api\V1\InstanceController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -37,6 +38,9 @@ Route::middleware(['auth:sanctum', 'throttle:invitations'])->group(function () {
     Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])
         ->where('token', '[A-Za-z0-9_-]{16,128}');
 });
+
+Route::get('barcodes/{code}', [BarcodeController::class, 'show'])
+    ->middleware(['auth:sanctum', 'throttle:barcodes']);
 
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::delete('auth/token', [AuthController::class, 'destroy']);
