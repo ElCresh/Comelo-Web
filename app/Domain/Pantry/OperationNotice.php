@@ -36,6 +36,8 @@ final readonly class OperationNotice
             'unknown_product' => __('This product no longer exists.'),
             'unknown_place' => __('That place no longer exists.'),
             'place_deleted' => __('That place has been deleted.'),
+            'place_not_empty' => __('This place still has products: move or use them first.'),
+            'id_conflict' => __('That place already exists.'),
             'same_place' => __('It is already in that place.'),
             'target_mismatch' => __('That place changed in the meantime. Try again.'),
             'already_opened' => __('This package is already open.'),

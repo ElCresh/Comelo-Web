@@ -105,5 +105,21 @@
     "Licence": "Licenza",
     "Your products appear as you type; press Enter to search Open Food Facts too.": "I tuoi prodotti compaiono mentre scrivi; premi Invio per cercare anche su Open Food Facts.",
     "Nothing found on Open Food Facts.": "Nessun risultato su Open Food Facts.",
-    "Search Open Food Facts": "Cerca su Open Food Facts"
+    "Search Open Food Facts": "Cerca su Open Food Facts",
+    "Manage places": "Gestisci i posti",
+    "New place": "Nuovo posto",
+    "Edit place": "Modifica posto",
+    "Add place": "Aggiungi un posto",
+    "Type": "Tipo",
+    "Save": "Salva",
+    "Fridge": "Frigo",
+    "Freezer": "Congelatore",
+    "Cupboard": "Dispensa",
+    "Delete": "Elimina",
+    "Move :name up": "Sposta :name in su",
+    "Move :name down": "Sposta :name in giù",
+    "Delete :name": "Elimina :name",
+    "Delete :name? Only an empty place can be deleted.": "Eliminare :name? Si può eliminare solo un posto vuoto.",
+    "This place still has products: move or use them first.": "In questo posto ci sono ancora prodotti: spostali o usali prima.",
+    "That place already exists.": "Questo posto esiste già."
 }
