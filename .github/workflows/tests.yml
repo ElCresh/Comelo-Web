@@ -110,13 +110,14 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      # Copies the API contract and builds the front-end assets (public/build) that the
-      # page tests render through the Vite manifest.
-      - name: Build assets and copy the API contract
-        run: npm run build
-
       - name: Install PHP dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
+
+      # Copies the API contract and builds the front-end assets (public/build) that the
+      # page tests render through the Vite manifest. After Composer: the styles import
+      # Flux from vendor/.
+      - name: Build assets and copy the API contract
+        run: npm run build
 
       - name: Check code style
         run: vendor/bin/pint --test
