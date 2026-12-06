@@ -58,10 +58,8 @@ final readonly class PantryRow
      */
     public static function searchKey(string $text): string
     {
-        if (class_exists(Normalizer::class)) {
-            $decomposed = Normalizer::normalize($text, Normalizer::FORM_D);
-            $text = preg_replace('/\p{Mn}+/u', '', $decomposed === false ? $text : $decomposed);
-        }
+        $decomposed = Normalizer::normalize($text, Normalizer::FORM_D);
+        $text = preg_replace('/\p{Mn}+/u', '', $decomposed === false ? $text : $decomposed) ?? $text;
 
         return mb_strtolower(trim($text));
     }
