@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -41,7 +42,8 @@ class ApiExceptionRenderer
             ], $e->status);
         }
 
-        if ($e instanceof ValidationException) {
+        // Laravel renders these itself: validation in its format, prepared responses as they are.
+        if ($e instanceof ValidationException || $e instanceof HttpResponseException) {
             return null;
         }
 

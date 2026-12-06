@@ -25,7 +25,9 @@ class UpdateMeRequest extends ContractRequest
 
         $user = $this->user();
 
-        if (! Hash::check($this->validated('current_password'), $user->password)) {
+        $password = $this->validated('current_password');
+
+        if (! is_string($password) || ! Hash::check($password, $user->password)) {
             $validator->errors()->add('current_password', __('validation.current_password'));
         }
 

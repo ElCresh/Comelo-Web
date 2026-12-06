@@ -6,6 +6,7 @@ use App\Domain\Contract\ContractValidator;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
 use Tests\Concerns\AssertsContract;
@@ -86,6 +87,21 @@ class ErrorBodiesTest extends TestCase
         $response = $this->get('/api/v1/_test/boom');
 
         $response->assertStatus(500)->assertExactJson(['error' => 'server_error', 'message' => 'Server error.']);
+    }
+
+    public function test_http_response_exception_returns_its_own_response(): void
+    {
+        // Thrown from middleware: the route action itself catches it before the exception handler.
+        $this->app->instance('test.responds-early', new class
+        {
+            public function handle(): never
+            {
+                throw new HttpResponseException(response()->json(['custom' => true], 409));
+            }
+        });
+        Route::get('/api/v1/_test/response', fn () => 'unreachable')->middleware('test.responds-early');
+
+        $this->get('/api/v1/_test/response')->assertStatus(409)->assertExactJson(['custom' => true]);
     }
 
     private function assertErrorBody(string $content): void
