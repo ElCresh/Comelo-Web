@@ -4,7 +4,8 @@
     "license": "AGPL-3.0-only",
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "npm run contract && vite build",
+        "contract": "node scripts/contract.mjs",
         "dev": "vite"
     },
     "dependencies": {
@@ -12,6 +13,7 @@
         "autoprefixer": "^10.4.20",
         "axios": "^1.7.4",
         "concurrently": "^9.0.1",
+        "entro-shared": "github:ElCresh/Entro-Shared#a82777f516112de5029653d01eb44a82c3e31b9c",
         "laravel-vite-plugin": "^2.0",
         "tailwindcss": "^4.0.7",
         "vite": "^7.0.4"

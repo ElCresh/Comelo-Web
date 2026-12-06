@@ -1,0 +1,56 @@
+<?php
+
+$version = '0.1.0';
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Version
+    |--------------------------------------------------------------------------
+    |
+    | The version of this Entro server, reported by the instance endpoint and
+    | used in the default Open Food Facts user agent.
+    |
+    */
+
+    'version' => $version,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Registration
+    |--------------------------------------------------------------------------
+    |
+    | Whether new people can create an account on this instance, and whether
+    | they must verify their email address before using it.
+    |
+    */
+
+    'registration_open' => (bool) env('ENTRO_REGISTRATION_OPEN', true),
+
+    'email_verification' => (bool) env('ENTRO_EMAIL_VERIFICATION', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Source code
+    |--------------------------------------------------------------------------
+    |
+    | Where the source code of this instance is published (AGPL-3.0 section 13).
+    |
+    */
+
+    'source_url' => env('ENTRO_SOURCE_URL', 'https://github.com/ElCresh/Entro-Web'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Open Food Facts
+    |--------------------------------------------------------------------------
+    |
+    | The user agent sent to Open Food Facts, which asks every client to
+    | identify itself.
+    |
+    */
+
+    'off_user_agent' => env('ENTRO_OFF_USER_AGENT', 'Entro/'.$version.' ('.env('APP_URL', 'http://localhost').')'),
+
+];

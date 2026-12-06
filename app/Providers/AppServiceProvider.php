@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Contract\Contract;
+use App\Domain\Contract\ContractValidator;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(Contract::class);
+        $this->app->singleton(ContractValidator::class);
     }
 
     /**
