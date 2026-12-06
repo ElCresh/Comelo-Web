@@ -39,4 +39,52 @@ class TwoFactorChallengeTest extends TestCase
             'password' => 'password',
         ])->assertRedirect(route('two-factor.login'));
     }
+
+    private function challengedSession(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->withSession(['login.id' => $user->getKey(), 'login.remember' => false]);
+    }
+
+    public function test_challenge_shows_the_code_field_by_default(): void
+    {
+        $this->challengedSession();
+
+        $html = $this->get(route('two-factor.login'))->assertOk()
+            ->assertSee('name="code"', false)
+            ->assertDontSee('name="recovery_code"', false)
+            ->assertSee(route('two-factor.login', ['recovery' => 1]), false)
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, '<main'));
+        $this->assertSame(1, substr_count($html, '<h1'));
+        $this->assertStringNotContainsString('x-cloak', $html);
+    }
+
+    public function test_challenge_shows_the_recovery_field_with_the_query_parameter(): void
+    {
+        $this->challengedSession();
+
+        $html = $this->get(route('two-factor.login', ['recovery' => 1]))->assertOk()
+            ->assertSee('name="recovery_code"', false)
+            ->assertDontSee('name="code"', false)
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, '<main'));
+        $this->assertSame(1, substr_count($html, '<h1'));
+    }
+
+    public function test_a_refused_recovery_code_returns_to_recovery_mode_with_the_error(): void
+    {
+        $this->challengedSession();
+
+        $this->post(route('two-factor.login.store'), ['recovery_code' => 'wrong'])
+            ->assertRedirect(route('two-factor.login'));
+
+        $this->get(route('two-factor.login'))->assertOk()
+            ->assertSee('name="recovery_code"', false)
+            ->assertDontSee('name="code"', false)
+            ->assertSee('entro-field__error', false);
+    }
 }
