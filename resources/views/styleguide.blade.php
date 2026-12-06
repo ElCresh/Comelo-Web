@@ -133,6 +133,20 @@
             grid-column: 1 / -1;
         }
 
+        .styleguide-settings .entro-page,
+        .styleguide-settings .entro-settings {
+            min-height: 0;
+        }
+
+        .styleguide-door {
+            min-height: 34rem;
+        }
+
+        .styleguide-stack {
+            display: grid;
+            gap: 1rem;
+        }
+
         .styleguide-hint {
             margin: 1rem 0 0;
         }
@@ -193,7 +207,7 @@
 <main class="styleguide-columns">
     @foreach (['day' => 'Day', 'evening' => 'Evening'] as $mode => $caption)
         @php($places = $placesFor($mode))
-        <section class="styleguide-column {{ $mode === 'evening' ? 'dark' : '' }}" aria-labelledby="sg-{{ $mode }}" x-data="{ open: false }">
+        <section class="styleguide-column {{ $mode === 'evening' ? 'dark' : '' }}" aria-labelledby="sg-{{ $mode }}" x-data="{ open: false, confirm: false }">
             <h2 id="sg-{{ $mode }}" class="styleguide-caption">{{ $caption }}</h2>
 
             <div class="styleguide-screen">
@@ -283,6 +297,50 @@
                     <x-entro.button x-on:click="open = true">Open the sheet as a dialog</x-entro.button>
                 </p>
             </x-entro.wall>
+
+            <div class="styleguide-screen styleguide-settings">
+                <x-entro.settings-layout :title="__('Appearance')" back-href="#settings" :back-label="__('Settings')">
+                    <x-slot:menu>
+                        <x-entro.settings-menu
+                            :items="[['account', __('Account'), '#account'], ['security', __('Security'), '#security'], ['appearance', __('Appearance'), '#appearance'], ['preferences', __('Preferences'), '#preferences'], ['households', __('Households'), '#households']]"
+                            active="appearance"
+                        />
+                    </x-slot:menu>
+
+                    <div class="styleguide-stack">
+                        <x-entro.choice-group :name="$mode.'-appearance'" label="Appearance" :options="['light' => 'Day', 'dark' => 'Evening', 'system' => 'Automatic']" value="dark" />
+                        <x-entro.choice-group :name="$mode.'-language'" label="Language" :options="['en' => 'English', 'it' => 'Italiano']" value="it" error="Pick a language." />
+                        <x-entro.switch :name="$mode.'-reminders'" label="Daily reminder" hint="A notification when something expires soon." :checked="true" />
+                        <x-entro.switch :name="$mode.'-digest'" label="Weekly summary" />
+                        <x-entro.time-field :name="$mode.'-time'" label="Reminder time" value="08:30" />
+                        <x-entro.time-field :name="$mode.'-time-bad'" label="Quiet hours until" value="25:00" error="Enter a valid time." />
+
+                        <div>
+                            <x-entro.list-row title="Casa di Andrea" subtitle="Owner, 3 members">
+                                <x-slot:actions>
+                                    <x-entro.button>Open</x-entro.button>
+                                </x-slot:actions>
+                            </x-entro.list-row>
+                            <x-entro.list-row title="Mariana Fernandez-Castellanos de la Vega" subtitle="Invitation expires in 5 days">
+                                <x-slot:actions>
+                                    <x-entro.button>Cancel</x-entro.button>
+                                    <x-entro.button variant="danger" x-on:click="confirm = true">Remove</x-entro.button>
+                                </x-slot:actions>
+                            </x-entro.list-row>
+                        </div>
+                    </div>
+                </x-entro.settings-layout>
+            </div>
+
+            <div class="styleguide-screen styleguide-door">
+                <x-entro.shelf-card label="Sign in">
+                    <x-entro.field label="Email" name="{{ $mode }}-door-email" type="email" value="andrea@example.com" />
+                    <x-entro.field label="Password" name="{{ $mode }}-door-password" type="password" />
+                    <x-entro.button variant="primary">Sign in</x-entro.button>
+                </x-entro.shelf-card>
+            </div>
+
+            <x-entro.confirm-sheet :id="'confirm-'.$mode" title="Remove this member?" message="They will lose access to the pantry of this household straight away." confirm-label="Remove" danger show="confirm" x-on:click="confirm = false" />
 
             <x-entro.sheet title="Latte intero fresco di alta qualità" show="open" :id="'sheet-'.$mode">
                 <p class="styleguide-details">{{ __('Today') }} · 1 l</p>
