@@ -183,6 +183,25 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'barcode' => 'codice a barre',
+        'brand' => 'marca',
+        'count' => 'quantità',
+        'expiry_date' => 'data di scadenza',
+        'expiry_month_only' => 'solo mese e anno',
+        'item_id' => 'confezione',
+        'name' => 'nome',
+        'new_item_id' => 'confezione',
+        'opened_on' => 'data di apertura',
+        'opened_shelf_life_days' => 'giorni dopo l\'apertura',
+        'package_description' => 'confezione',
+        'place_id' => 'posto',
+        'position' => 'posizione',
+        'product_id' => 'prodotto',
+        'shape' => 'forma',
+        'target_item_id' => 'confezione di destinazione',
+        'type' => 'tipo',
+        'typical_shelf_life_days' => 'durata tipica in giorni',
+    ],
 
 ];
