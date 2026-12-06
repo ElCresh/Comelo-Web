@@ -61,6 +61,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'notifications_enabled',
         'notification_time',
         'notification_scope',
+        'web_household_id',
         'two_factor_secret',
         'two_factor_recovery_codes',
         'remember_token',

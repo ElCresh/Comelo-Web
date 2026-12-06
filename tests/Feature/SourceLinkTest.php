@@ -20,7 +20,7 @@ class SourceLinkTest extends TestCase
 
         $this->actingAs(User::factory()->create());
 
-        $this->get('/dashboard')->assertOk()->assertSee($link, false)->assertSee('Source code');
+        $this->get('/')->assertOk()->assertSee($link, false)->assertSee('Source code');
     }
 
     public function test_source_link_is_translated(): void

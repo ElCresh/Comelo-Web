@@ -12,23 +12,22 @@ class DashboardTest extends TestCase
 
     public function test_guests_are_redirected_to_the_login_page(): void
     {
-        $response = $this->get(route('dashboard'));
-        $response->assertRedirect(route('login'));
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->get(route('home'))->assertRedirect(route('login'));
     }
 
-    public function test_authenticated_users_can_visit_the_dashboard(): void
+    public function test_the_dashboard_is_the_pantry(): void
     {
-        $user = User::factory()->create();
-        $this->actingAs($user);
+        $this->actingAs(User::factory()->create());
 
-        $response = $this->get(route('dashboard'));
-        $response->assertOk();
+        $this->get(route('dashboard'))->assertRedirect(route('home'));
+        $this->get(route('home'))->assertOk();
     }
 
-    public function test_unverified_users_can_visit_the_dashboard_when_verification_is_off(): void
+    public function test_unverified_users_can_visit_the_pantry_when_verification_is_off(): void
     {
         $this->actingAs(User::factory()->unverified()->create());
 
-        $this->get(route('dashboard'))->assertOk();
+        $this->get(route('home'))->assertOk();
     }
 }

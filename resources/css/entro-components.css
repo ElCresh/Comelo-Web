@@ -1047,6 +1047,80 @@ a.entro-pad-row__main:hover {
     min-width: 0;
 }
 
+/* Pantry page -------------------------------------------------------------------------------- */
+
+.entro-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    background-color: var(--entro-color-wood-dark-bottom);
+}
+
+.entro-pantry {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.entro-pantry__wall {
+    flex: 1;
+}
+
+.entro-pantry__shelf {
+    max-width: 72rem;
+    margin: 0 auto;
+}
+
+.entro-pantry__pad {
+    display: grid;
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 0.75rem 0.625rem 0;
+}
+
+.entro-pantry__pad--alone {
+    max-width: 36rem;
+    padding-top: 2rem;
+}
+
+/* Narrow: the dividers in the pad are the only index. */
+.entro-pantry__tabs {
+    display: none;
+}
+
+/* Wide: the place tabs stick out of the pad's left edge and stay in view while it scrolls. */
+@media (min-width: 48rem) {
+    .entro-pantry__pad:not(.entro-pantry__pad--alone) {
+        grid-template-columns: 9rem minmax(0, 1fr);
+    }
+
+    .entro-pantry__tabs {
+        position: sticky;
+        top: 0.75rem;
+        display: grid;
+        align-self: start;
+        align-content: start;
+        gap: 0.25rem;
+        padding-top: 3.5rem;
+    }
+}
+
+/* Text written on the ruled lines of the pad. */
+.entro-pantry__note {
+    margin: 0;
+    padding: 0 1rem 0 calc(var(--entro-pad-margin) + 0.625rem);
+    line-height: var(--entro-size-pad-line);
+}
+
+.entro-pantry__source {
+    color: var(--entro-color-ink);
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .entro-package,
     .entro-place-tab,

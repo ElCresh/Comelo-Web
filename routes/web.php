@@ -4,8 +4,6 @@ use App\Http\Controllers\InviteController;
 use App\Http\Middleware\NoReferrer;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
-
 // Every pantry style component in day and evening light, for whoever works on the style.
 Route::get('styleguide', function () {
     abort_unless(app()->isLocal() || config('app.debug'), 404);
@@ -22,7 +20,9 @@ Route::middleware([NoReferrer::class, 'throttle:invitations'])
     });
 
 Route::middleware(config('entro.email_verification') ? ['auth', 'verified'] : ['auth'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::livewire('/', 'pages::pantry')->name('home');
+    // Kept for the links and redirects of the starter kit.
+    Route::redirect('dashboard', '/')->name('dashboard');
 });
 
 require __DIR__.'/settings.php';

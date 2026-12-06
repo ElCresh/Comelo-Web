@@ -62,7 +62,7 @@ class InvitePageTest extends TestCase
         $this->post(route('register.store'), [
             'name' => 'Marco', 'email' => 'marco@example.com',
             'password' => 'correct horse battery', 'password_confirmation' => 'correct horse battery',
-        ])->assertRedirect(route('dashboard', absolute: false));
+        ])->assertRedirect(route('home', absolute: false));
 
         $user = User::where('email', 'marco@example.com')->firstOrFail();
         $this->assertSame(2, $user->households()->count());
