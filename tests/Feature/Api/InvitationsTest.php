@@ -227,6 +227,15 @@ class InvitationsTest extends TestCase
         $this->deleteJson("/api/v1/households/{$household->id}/invitations/{$id}")->assertNotFound();
     }
 
+    public function test_uppercase_ids_revoke_the_invitation(): void
+    {
+        [$owner, $household] = $this->ownerWithHousehold();
+        [$id] = $this->invite($owner, $household);
+
+        $this->deleteJson('/api/v1/households/'.strtoupper($household->id).'/invitations/'.strtoupper($id))->assertNoContent();
+        $this->getJson("/api/v1/households/{$household->id}/invitations")->assertOk()->assertJsonCount(0);
+    }
+
     public function test_preview_and_accept_are_rate_limited_per_ip(): void
     {
         $token = str_repeat('a', 22);

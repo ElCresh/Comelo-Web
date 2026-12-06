@@ -23,6 +23,6 @@ class HouseholdFor
             throw (new ModelNotFoundException)->setModel(Household::class, [$id]);
         }
 
-        return $user->households()->withCount('members')->whereKey($id)->firstOrFail();
+        return $user->households()->withCount('members')->whereKey(strtolower($id))->firstOrFail();
     }
 }

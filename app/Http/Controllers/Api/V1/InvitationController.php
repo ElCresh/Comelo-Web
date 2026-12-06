@@ -45,7 +45,7 @@ class InvitationController extends Controller
     {
         $revoked = Str::isUuid($invitationId)
             ? $householdId->invitations()
-                ->whereKey($invitationId)
+                ->whereKey(strtolower($invitationId))
                 ->whereNull('accepted_at')
                 ->whereNull('revoked_at')
                 ->update(['revoked_at' => now()])

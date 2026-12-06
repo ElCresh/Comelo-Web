@@ -26,6 +26,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use stdClass;
 
 /**
@@ -72,13 +73,17 @@ class OperationApplier
      */
     public function apply(Household $household, User $user, stdClass $operation, CarbonImmutable $now): array
     {
+        // The result echoes the id as sent; everything else uses lowercase ids, which every
+        // engine compares the same way.
+        $sentId = $operation->id;
+        $operation = self::lowercaseIds($operation);
         $id = $operation->id;
 
         // 1. Duplicate in this household; an id of another household is never recorded.
         $owner = DB::table('operations')->where('id', $id)->value('household_id');
 
         if ($owner !== null) {
-            return ($owner === $household->getKey() ? Outcome::duplicate() : Outcome::rejected('id_conflict'))->result($id);
+            return ($owner === $household->getKey() ? Outcome::duplicate() : Outcome::rejected('id_conflict'))->result($sentId);
         }
 
         // Every change of one operation is undone together: a primary key taken meanwhile by
@@ -121,7 +126,7 @@ class OperationApplier
             }
         }
 
-        return $outcome->result($id);
+        return $outcome->result($sentId);
     }
 
     /**
@@ -133,6 +138,27 @@ class OperationApplier
         $sqlState = $e->errorInfo[0] ?? $e->getCode();
 
         return is_string($sqlState) && str_starts_with($sqlState, '22');
+    }
+
+    /**
+     * The operation with its id and the ids in its data in lowercase.
+     */
+    private static function lowercaseIds(stdClass $operation): stdClass
+    {
+        $operation = clone $operation;
+        $operation->id = strtolower($operation->id);
+
+        if (isset($operation->data) && $operation->data instanceof stdClass) {
+            $operation->data = clone $operation->data;
+
+            foreach (get_object_vars($operation->data) as $key => $value) {
+                if (str_ends_with($key, '_id') && is_string($value) && Str::isUuid($value)) {
+                    $operation->data->{$key} = strtolower($value);
+                }
+            }
+        }
+
+        return $operation;
     }
 
     /**
