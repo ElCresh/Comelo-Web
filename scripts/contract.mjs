@@ -8,7 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'node_modules', 'entro-shared');
 const target = join(root, 'resources', 'contract');
 
-const files = ['api/openapi.yaml', 'data/packaging-shapes.json', 'api/fixtures'];
+const files = ['api/openapi.yaml', 'data/packaging-shapes.json', 'api/fixtures', 'assets/shapes'];
 
 if (!existsSync(source)) {
     console.error('entro-shared is not installed: run "npm install" first.');

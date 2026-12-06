@@ -1,0 +1,97 @@
+/* Fonts, textures and material classes built on the shared design tokens. */
+
+@font-face {
+    font-family: 'PatrickHand';
+    src: url('../../node_modules/entro-shared/assets/fonts/PatrickHand-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Lora';
+    src: url('../../node_modules/entro-shared/assets/fonts/Lora[wght].ttf') format('truetype');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Inter';
+    src: url('../../node_modules/entro-shared/assets/fonts/Inter[opsz,wght].ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Materials. The evening veil lives in a pseudo-element below the content: no filter on the element. */
+
+.entro-wood,
+.entro-wall {
+    position: relative;
+    isolation: isolate;
+}
+
+.entro-wood {
+    background-color: var(--entro-color-wood-light-bottom);
+    background-image: url('../../node_modules/entro-shared/assets/textures/wood-light.webp');
+    background-size: 256px auto;
+}
+
+.entro-wood-dark {
+    background-color: var(--entro-color-wood-dark-bottom);
+    background-image: url('../../node_modules/entro-shared/assets/textures/wood-dark.webp');
+    background-size: 256px auto;
+}
+
+.entro-wall {
+    background-color: var(--entro-color-wall-bottom);
+    background-image: url('../../node_modules/entro-shared/assets/textures/wall.webp');
+    background-size: 256px auto;
+}
+
+.entro-paper {
+    background-color: var(--entro-color-paper);
+    background-image: url('../../node_modules/entro-shared/assets/textures/paper.webp');
+    background-size: 256px auto;
+    color: var(--entro-color-ink);
+}
+
+.entro-frost {
+    background-color: var(--entro-color-frost);
+    background-image: url('../../node_modules/entro-shared/assets/textures/frost.webp');
+    background-size: 256px auto;
+    color: var(--entro-color-frost-ink);
+}
+
+.dark .entro-wood::before,
+.dark .entro-wood-dark::before,
+.dark .entro-wall::before,
+.dark.entro-wood::before,
+.dark.entro-wood-dark::before,
+.dark.entro-wall::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.dark .entro-wood::before,
+.dark .entro-wood-dark::before,
+.dark.entro-wood::before,
+.dark.entro-wood-dark::before {
+    background: var(--entro-evening-wood-veil);
+}
+
+.dark .entro-wall::before,
+.dark.entro-wall::before {
+    background:
+        radial-gradient(ellipse at 50% 0%, var(--entro-evening-lamp-glow), transparent 65%),
+        linear-gradient(var(--entro-evening-wall-veil), var(--entro-evening-wall-veil));
+}
+
+.entro-wood-dark {
+    position: relative;
+    isolation: isolate;
+}
