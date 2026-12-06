@@ -5,9 +5,10 @@ namespace App\Domain\OpenFoodFacts;
 use App\Domain\Sync\Sequence;
 use App\Models\Household;
 use App\Models\Product;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
@@ -18,17 +19,40 @@ use Illuminate\Support\Facades\DB;
  * The completion is a change of the server: it takes a new seq, so devices receive it with
  * their next sync, and it is not recorded in operations.
  */
-class CompleteProducts implements ShouldBeUnique, ShouldQueue
+class CompleteProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 6;
-
-    public function __construct(public readonly string $householdId) {}
+    /**
+     * Rounds while Open Food Facts does not answer: the first and one after each backoff.
+     */
+    public const ROUNDS = 6;
 
     /**
-     * One job per household at a time: a product Open Food Facts does not know stays
+     * Retries after an unexpected error (a database error, for example).
+     */
+    public int $tries = 3;
+
+    /**
+     * Seconds after which the lock expires even if its job was lost: longer than the
+     * longest wait of a queued round, and than all of them together.
+     */
+    public int $uniqueFor = 86400;
+
+    /**
+     * @param  int  $round  1 for the job queued by a sync, then one more for each round
+     *                      queued while Open Food Facts does not answer.
+     */
+    public function __construct(
+        public readonly string $householdId,
+        public readonly int $round = 1,
+    ) {}
+
+    /**
+     * At most one waiting job per household: a product Open Food Facts does not know stays
      * pending, so every sync would otherwise queue another job and multiply the requests.
+     * The lock is released when the job starts, so a sync arriving while it runs queues the
+     * next one for the products it adds.
      */
     public function uniqueId(): string
     {
@@ -36,7 +60,7 @@ class CompleteProducts implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * Waits (seconds) before each new attempt, growing.
+     * Waits (seconds) before each new round, and before each retry, growing.
      *
      * @return list<int>
      */
@@ -105,18 +129,24 @@ class CompleteProducts implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * Open Food Facts did not answer: the products stay as they are and the job tries again
-     * later. With the sync driver there is no later; the next sync starts it again.
+     * Open Food Facts did not answer: the products stay as they are and a new round is
+     * queued for later. It is a new job, which takes the lock while it waits, so syncs in
+     * the meantime do not queue more; if a sync already queued one, that one covers the
+     * products and the new round is not queued. With the sync driver there is no later;
+     * the next sync starts it again.
      */
     private function retryLater(): void
     {
-        // The last attempt just ends: a long outage must not end in failed_jobs.
-        if ($this->attempts() >= $this->tries) {
+        // The last round just ends: a long outage must not end in failed_jobs.
+        if ($this->round >= self::ROUNDS || $this->job === null || $this->job instanceof SyncJob) {
             return;
         }
 
         $backoff = $this->backoff();
 
-        $this->release($backoff[min(max($this->attempts(), 1), count($backoff)) - 1]);
+        self::dispatch($this->householdId, $this->round + 1)
+            ->onConnection($this->job->getConnectionName())
+            ->onQueue($this->job->getQueue())
+            ->delay($backoff[min($this->round, count($backoff)) - 1]);
     }
 }

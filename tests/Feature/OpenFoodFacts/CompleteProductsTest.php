@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\User;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Contracts\Queue\Job;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
@@ -185,36 +186,89 @@ class CompleteProductsTest extends TestCase
         Queue::assertPushed(CompleteProducts::class, 1);
     }
 
-    public function test_last_attempt_ends_without_releasing(): void
+    public function test_the_lock_is_released_when_processing_starts_and_outlasts_the_backoff(): void
     {
-        Http::fake([self::OFF => fn () => throw new ConnectionException('timeout')]);
-        $household = Household::factory()->create();
-        $this->product($household);
+        $job = new CompleteProducts('01a24c11-fac1-7804-8e11-b3ba784d1df7');
 
-        $job = new CompleteProducts($household->id);
-        $queued = \Mockery::mock(Job::class);
-        $queued->shouldReceive('attempts')->andReturn($job->tries);
-        $queued->shouldNotReceive('release');
-        $job->setJob($queued);
-
-        $job->handle(app(Lookup::class), app(Sequence::class));
-
-        $this->addToAssertionCount(1);
+        // A sync arriving while the job runs queues another one for the products it adds.
+        $this->assertInstanceOf(ShouldBeUniqueUntilProcessing::class, $job);
+        // A lost job must not block the household forever, nor a waiting one lose its lock.
+        $this->assertGreaterThan(array_sum($job->backoff()), $job->uniqueFor);
+        $this->assertLessThanOrEqual(86400, $job->uniqueFor);
     }
 
-    public function test_earlier_attempts_release_with_growing_backoff(): void
+    public function test_last_round_ends_without_queueing_another(): void
     {
         Http::fake([self::OFF => fn () => throw new ConnectionException('timeout')]);
+        Queue::fake();
         $household = Household::factory()->create();
         $this->product($household);
 
-        $job = new CompleteProducts($household->id);
-        $queued = \Mockery::mock(Job::class);
-        $queued->shouldReceive('attempts')->andReturn(2);
-        $queued->shouldReceive('release')->once()->with(300);
-        $job->setJob($queued);
+        $job = new CompleteProducts($household->id, CompleteProducts::ROUNDS);
+        $job->setJob($this->queuedJob());
 
         $job->handle(app(Lookup::class), app(Sequence::class));
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_earlier_rounds_queue_the_next_one_with_growing_backoff(): void
+    {
+        Http::fake([self::OFF => fn () => throw new ConnectionException('timeout')]);
+        Queue::fake();
+        $household = Household::factory()->create();
+        $this->product($household);
+
+        $job = new CompleteProducts($household->id, 2);
+        $job->setJob($this->queuedJob());
+
+        $job->handle(app(Lookup::class), app(Sequence::class));
+
+        Queue::assertPushed(CompleteProducts::class, fn (CompleteProducts $next) => $next->householdId === $household->id
+            && $next->round === 3
+            && $next->delay === 300
+            && $next->connection === 'database'
+            && $next->queue === 'off');
+        Queue::assertPushed(CompleteProducts::class, 1);
+    }
+
+    public function test_the_next_round_is_not_queued_while_another_job_waits(): void
+    {
+        Http::fake([self::OFF => fn () => throw new ConnectionException('timeout')]);
+        Queue::fake();
+        $household = Household::factory()->create();
+        $this->product($household);
+
+        // A sync queued a job while this one was running: it holds the lock and covers the products.
+        CompleteProducts::dispatch($household->id);
+        $job = new CompleteProducts($household->id);
+        $job->setJob($this->queuedJob());
+
+        $job->handle(app(Lookup::class), app(Sequence::class));
+
+        Queue::assertPushed(CompleteProducts::class, 1);
+    }
+
+    public function test_the_sync_driver_does_not_queue_another_round(): void
+    {
+        Http::fake([self::OFF => fn () => throw new ConnectionException('timeout')]);
+        Queue::fake();
+        $household = Household::factory()->create();
+        $this->product($household);
+
+        $this->complete($household);
+
+        Queue::assertNothingPushed();
+    }
+
+    private function queuedJob(): Job
+    {
+        $queued = \Mockery::mock(Job::class);
+        $queued->shouldReceive('getConnectionName')->andReturn('database');
+        $queued->shouldReceive('getQueue')->andReturn('off');
+        $queued->shouldNotReceive('release');
+
+        return $queued;
     }
 
     public function test_sync_does_not_wait_for_open_food_facts(): void

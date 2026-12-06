@@ -99,9 +99,10 @@ With `QUEUE_CONNECTION=sync` there is no worker: the completion runs in the PHP 
 the response is sent, with up to 5 seconds per product while Open Food Facts answers, which
 keeps that PHP worker busy. Use it only for small, private instances.
 
-The completion job is unique per household, which relies on cache locks. In production use a
-cache store that all PHP processes and workers share, such as `CACHE_STORE=database` (the
-default in `.env.example`) or `redis`; not `file` across several servers, and never `array`.
+At most one completion job per household waits in the queue, which relies on cache locks (a
+lock expires after 24 hours at the latest). In production use a cache store that all PHP
+processes and workers share, such as `CACHE_STORE=database` (the default in `.env.example`) or
+`redis`; not `file` across several servers, and never `array`.
 
 ### Scheduler
 
