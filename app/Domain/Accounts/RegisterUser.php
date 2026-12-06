@@ -3,9 +3,12 @@
 namespace App\Domain\Accounts;
 
 use App\Concerns\ProfileValidationRules;
+use App\Domain\Households\AcceptInvitation;
 use App\Domain\Households\CreateHousehold;
+use App\Domain\Households\InvitationLookup;
 use App\Exceptions\CodedHttpException;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -20,7 +23,11 @@ class RegisterUser
 {
     use ProfileValidationRules;
 
-    public function __construct(private readonly CreateHousehold $createHousehold) {}
+    public function __construct(
+        private readonly CreateHousehold $createHousehold,
+        private readonly AcceptInvitation $acceptInvitation,
+        private readonly InvitationLookup $invitations,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $input  name, email, password.
@@ -32,15 +39,17 @@ class RegisterUser
      */
     public function __invoke(array $input, string $locale, ?string $invitationToken = null): User
     {
-        if (! config('entro.registration_open')) {
-            // No invitation can be accepted yet, so a closed registration admits nobody.
+        $open = (bool) config('entro.registration_open');
+        $invitationToken = $invitationToken === '' ? null : $invitationToken;
+        $usable = $invitationToken !== null && $this->invitations->findValid($invitationToken) !== null;
+
+        // A closed registration admits only people with a usable invitation.
+        if (! $open && ! $usable) {
             throw new CodedHttpException(403, 'registration_closed');
         }
 
-        if ($invitationToken !== null) {
-            throw ValidationException::withMessages([
-                'invitation_token' => __('entro.invitations.invalid'),
-            ]);
+        if ($invitationToken !== null && ! $usable) {
+            throw $this->invalidInvitation();
         }
 
         if (is_string($input['email'] ?? null)) {
@@ -52,7 +61,7 @@ class RegisterUser
             'password' => ['required', 'string', Password::default()],
         ])->validate();
 
-        return DB::transaction(function () use ($input, $locale): User {
+        return DB::transaction(function () use ($input, $locale, $invitationToken, $open): User {
             $user = User::create([
                 'name' => $input['name'],
                 'email' => $input['email'],
@@ -62,7 +71,21 @@ class RegisterUser
 
             ($this->createHousehold)($user, __('entro.households.default_name', [], $locale), $locale);
 
+            if ($invitationToken !== null) {
+                try {
+                    ($this->acceptInvitation)($user, $invitationToken);
+                } catch (ModelNotFoundException) {
+                    // Used or revoked since the check; the transaction rolls back.
+                    throw $open ? $this->invalidInvitation() : new CodedHttpException(403, 'registration_closed');
+                }
+            }
+
             return $user;
         });
+    }
+
+    private function invalidInvitation(): ValidationException
+    {
+        return ValidationException::withMessages(['invitation_token' => __('entro.invitations.invalid')]);
     }
 }

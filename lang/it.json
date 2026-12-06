@@ -1,5 +1,13 @@
 {
     "(and :count more error)": "(e :count altro errore)",
     "(and :count more errors)": "(e altri :count errori)",
-    "The given data was invalid.": "I dati forniti non sono validi."
+    "The given data was invalid.": "I dati forniti non sono validi.",
+    "Invitation": "Invito",
+    ":inviter invited you to join :household.": ":inviter ti ha invitato a unirti a :household.",
+    "You are invited to join :household.": "Sei stato invitato a unirti a :household.",
+    "Join the household": "Unisciti alla casa",
+    "You are already a member of :household.": "Fai già parte di :household.",
+    "Dashboard": "Dashboard",
+    "This invitation is no longer valid.": "Questo invito non è più valido.",
+    "This invitation does not exist.": "Questo invito non esiste."
 }

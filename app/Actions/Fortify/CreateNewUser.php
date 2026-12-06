@@ -5,6 +5,7 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Domain\Accounts\RegisterUser;
+use App\Domain\Households\InvitationLookup;
 use App\Http\Middleware\SetLocale;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class CreateNewUser implements CreatesNewUsers
     public function __construct(
         private readonly RegisterUser $registerUser,
         private readonly Request $request,
+        private readonly InvitationLookup $invitations,
     ) {}
 
     /**
@@ -32,10 +34,19 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return ($this->registerUser)(
-            $input,
-            SetLocale::fromHeader($this->request),
-            $input['invitation_token'] ?? null,
-        );
+        // The /invite/{token} page keeps the token in the session; one that is no longer usable is dropped.
+        $token = $this->request->hasSession() ? $this->request->session()->get('invitation_token') : null;
+
+        if (is_string($token) && $this->invitations->findValid($token) === null) {
+            $token = null;
+        }
+
+        $user = ($this->registerUser)($input, SetLocale::fromHeader($this->request), $token);
+
+        if ($this->request->hasSession()) {
+            $this->request->session()->forget('invitation_token');
+        }
+
+        return $user;
     }
 }

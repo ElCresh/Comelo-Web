@@ -21,6 +21,12 @@ class HouseholdInvitation extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     /** @return BelongsTo<Household, $this> */
     public function household(): BelongsTo
     {

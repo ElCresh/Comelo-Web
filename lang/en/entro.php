@@ -18,6 +18,7 @@ return [
         'method_not_allowed' => 'Method not allowed.',
         'too_many_requests' => 'Too many requests.',
         'server_error' => 'Server error.',
+        'already_member' => 'You are already a member of this household.',
         'registration_closed' => 'Registration is closed on this server.',
         'two_factor_required' => 'A two-factor authentication code is required.',
     ],

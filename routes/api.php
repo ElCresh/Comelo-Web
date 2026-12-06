@@ -4,11 +4,13 @@ use App\Domain\Households\HouseholdFor;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\HouseholdController;
 use App\Http\Controllers\Api\V1\InstanceController;
+use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\MembershipController;
 use App\Http\Controllers\Api\V1\OwnerController;
 use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Middleware\NoReferrer;
 use App\Models\Household;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +25,16 @@ Route::get('instance', InstanceController::class)->middleware('throttle:api');
 Route::middleware('throttle:auth')->group(function () {
     Route::post('auth/register', [AuthController::class, 'register']);
     Route::post('auth/token', [AuthController::class, 'store']);
+});
+
+// Invitation preview is public; acceptance needs a signed-in person (see below).
+Route::get('invitations/{token}', [InvitationController::class, 'show'])
+    ->middleware([NoReferrer::class, 'throttle:invitations'])
+    ->where('token', '[A-Za-z0-9_-]{16,128}');
+
+Route::middleware(['auth:sanctum', 'throttle:invitations'])->group(function () {
+    Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])
+        ->where('token', '[A-Za-z0-9_-]{16,128}');
 });
 
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
@@ -57,5 +69,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::delete('members/{userId}', [MemberController::class, 'destroy'])->where('userId', '[1-9][0-9]{0,17}');
 
         Route::post('owner', [OwnerController::class, 'store']);
+
+        Route::get('invitations', [InvitationController::class, 'index']);
+        Route::post('invitations', [InvitationController::class, 'store']);
+        Route::delete('invitations/{invitationId}', [InvitationController::class, 'destroy']);
     });
 });
