@@ -54,7 +54,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::patch('membership', [MembershipController::class, 'update']);
 
         Route::get('members', [MemberController::class, 'index']);
-        Route::delete('members/{userId}', [MemberController::class, 'destroy'])->where('userId', '[1-9][0-9]{0,18}');
+        Route::delete('members/{userId}', [MemberController::class, 'destroy'])->where('userId', '[1-9][0-9]{0,17}');
 
         Route::post('owner', [OwnerController::class, 'store']);
     });

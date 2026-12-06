@@ -8,6 +8,7 @@ use App\Models\Household;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\AssertsContract;
@@ -199,5 +200,15 @@ class MembersTest extends TestCase
 
         Sanctum::actingAs($owner);
         $this->deleteJson("/api/v1/households/{$household->id}/members/99999999999999999999")->assertNotFound();
+        $this->deleteJson("/api/v1/households/{$household->id}/members/9999999999999999999")->assertNotFound();
+    }
+
+    public function test_household_binding_without_a_user_is_not_found(): void
+    {
+        $bind = Route::getBindingCallback('householdId');
+
+        $this->expectException(ModelNotFoundException::class);
+
+        $bind('00000000-0000-4000-8000-0000000000aa');
     }
 }
