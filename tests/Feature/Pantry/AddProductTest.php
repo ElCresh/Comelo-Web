@@ -1,0 +1,295 @@
+<?php
+
+namespace Tests\Feature\Pantry;
+
+use App\Domain\OpenFoodFacts\CompleteProducts;
+use App\Models\Household;
+use App\Models\Item;
+use App\Models\Operation;
+use App\Models\Place;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class AddProductTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const SEARCH = 'search.openfoodfacts.org/search*';
+
+    private User $user;
+
+    private Household $household;
+
+    private Place $fridge;
+
+    private Place $pantry;
+
+    private Product $milk;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->travelTo(now()->setDate(2026, 12, 6)->setTime(10, 0));
+
+        $this->user = User::factory()->create();
+        $this->household = Household::factory()->withOwner($this->user)->create(['last_seq' => 5]);
+        $this->fridge = Place::factory()->create([
+            'household_id' => $this->household->id, 'name' => 'Fridge', 'type' => 'fridge', 'position' => 0,
+        ]);
+        $this->pantry = Place::factory()->create([
+            'household_id' => $this->household->id, 'name' => 'Cupboard', 'type' => 'pantry', 'position' => 1,
+        ]);
+        $this->milk = Product::factory()->create([
+            'household_id' => $this->household->id, 'name' => 'Milk', 'barcode' => null, 'brand' => null, 'shape' => 'carton',
+        ]);
+    }
+
+    private function form(): Testable
+    {
+        $this->actingAs($this->user);
+
+        return Livewire::test('pantry.add-product', ['householdId' => $this->household->id])->call('openForm');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function operationTypes(): array
+    {
+        return Operation::where('household_id', $this->household->id)->orderBy('received_at')->orderBy('id')->pluck('type')->all();
+    }
+
+    public function test_the_page_has_an_add_product_button(): void
+    {
+        $this->actingAs($this->user)->get('/')->assertOk()
+            ->assertSee('Add product')
+            ->assertSee("\$dispatchTo('pantry.add-product', 'open-add-product')", false);
+    }
+
+    public function test_adding_a_catalog_product_sends_item_add(): void
+    {
+        Http::fake();
+
+        $this->form()
+            ->set('query', 'mi')
+            ->call('choose', 'catalog', 0)
+            ->assertSet('step', 'details')
+            ->assertSet('count', 1)
+            ->assertSet('placeId', $this->fridge->id)
+            ->set('count', 2)
+            ->set('expiryDate', '2026-12-20')
+            ->set('placeId', $this->pantry->id)
+            ->call('add')
+            ->assertHasNoErrors()
+            ->assertSet('open', false)
+            ->assertDispatched('pantry-changed');
+
+        $this->assertSame(['item.add'], $this->operationTypes());
+        $item = Item::where('household_id', $this->household->id)->sole();
+        $this->assertSame($this->milk->id, $item->product_id);
+        $this->assertSame($this->pantry->id, $item->place_id);
+        $this->assertSame(2, $item->count);
+        $this->assertSame('2026-12-20', $item->expiry_date);
+        $this->assertFalse($item->expiry_month_only);
+        $this->assertSame(1, Product::where('household_id', $this->household->id)->count());
+        Http::assertNothingSent();
+    }
+
+    public function test_adding_a_new_product_sends_product_create_and_item_add(): void
+    {
+        Http::fake([self::SEARCH => Http::response(['hits' => []])]);
+
+        $this->form()
+            ->set('query', 'Homemade jam')
+            ->call('chooseNew')
+            ->assertSet('name', 'Homemade jam')
+            ->set('brand', 'Grandma')
+            ->set('shape', 'jar')
+            ->call('add')
+            ->assertHasNoErrors()
+            ->assertSet('open', false);
+
+        $this->assertSame(['product.create', 'item.add'], $this->operationTypes());
+        $product = Product::where('household_id', $this->household->id)->where('name', 'Homemade jam')->sole();
+        $this->assertNull($product->barcode);
+        $this->assertSame('Grandma', $product->brand);
+        $this->assertSame('jar', $product->shape);
+        $item = Item::where('product_id', $product->id)->sole();
+        $this->assertSame(1, $item->count);
+        $this->assertNull($item->expiry_date);
+        $this->assertSame($this->fridge->id, $item->place_id);
+    }
+
+    public function test_a_new_product_needs_a_name(): void
+    {
+        $this->form()
+            ->call('chooseNew')
+            ->set('name', '  ')
+            ->call('add')
+            ->assertHasErrors('name')
+            ->assertSet('open', true);
+
+        $this->assertSame([], $this->operationTypes());
+    }
+
+    public function test_adding_from_off_creates_the_product_with_barcode_and_shape_and_starts_completion(): void
+    {
+        Queue::fake();
+        Http::fake([self::SEARCH => Http::response(['hits' => [[
+            'code' => '8076809513753',
+            'product_name' => 'Pesto alla genovese',
+            'brands' => ['xx:barilla'],
+            'quantity' => '190 g',
+            'packagings' => [['shape' => 'en:jar']],
+        ]]])]);
+
+        $this->form()
+            ->set('query', 'pesto')
+            ->assertSee('Pesto alla genovese')
+            ->call('choose', 'off', 0)
+            ->assertSet('step', 'details')
+            ->call('add')
+            ->assertHasNoErrors()
+            ->assertSet('open', false);
+
+        $this->assertSame(['product.create', 'item.add'], $this->operationTypes());
+        $product = Product::where('household_id', $this->household->id)->where('barcode', '8076809513753')->sole();
+        $this->assertSame('Pesto alla genovese', $product->name);
+        $this->assertSame('barilla', $product->brand);
+        $this->assertSame('190 g', $product->package_description);
+        $this->assertSame('jar', $product->shape);
+        $this->assertSame(1, Item::where('product_id', $product->id)->sole()->count);
+        Queue::assertPushed(CompleteProducts::class, fn (CompleteProducts $job): bool => $job->householdId === $this->household->id);
+    }
+
+    public function test_adding_from_a_typed_barcode_creates_the_product(): void
+    {
+        Queue::fake();
+        Http::fake(['world.openfoodfacts.org/api/v2/product/*' => Http::response(['status' => 1, 'product' => [
+            'code' => '8076809513753', 'product_name' => 'Pesto alla genovese', 'brands' => 'Barilla',
+        ]])]);
+
+        $this->form()
+            ->set('query', '8076809513753')
+            ->assertSee('Pesto alla genovese')
+            ->call('choose', 'barcode', 0)
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $product = Product::where('household_id', $this->household->id)->where('barcode', '8076809513753')->sole();
+        $this->assertSame('Barilla', $product->brand);
+        Queue::assertPushed(CompleteProducts::class);
+    }
+
+    public function test_an_unknown_barcode_proposes_a_new_product_with_it(): void
+    {
+        Queue::fake();
+        Http::fake(['world.openfoodfacts.org/api/v2/product/*' => Http::response(['status' => 0], 404)]);
+
+        $this->form()
+            ->set('query', '8000000000001')
+            ->assertSee('Open Food Facts does not know this barcode.')
+            ->call('chooseNew')
+            ->assertSet('name', '')
+            ->set('name', 'Local cheese')
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $this->assertSame('8000000000001', Product::where('name', 'Local cheese')->sole()->barcode);
+    }
+
+    public function test_month_only_and_no_expiry_are_accepted(): void
+    {
+        $this->form()
+            ->set('query', 'mi')
+            ->call('choose', 'catalog', 0)
+            ->set('expiryDate', '2027-03-15')
+            ->set('expiryMonthOnly', true)
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $this->form()
+            ->set('query', 'mi')
+            ->call('choose', 'catalog', 0)
+            ->set('expiryDate', '')
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $items = Item::where('product_id', $this->milk->id)->orderBy('expiry_date')->get();
+        $this->assertCount(2, $items);
+        $this->assertNull($items[0]->expiry_date);
+        $this->assertFalse($items[0]->expiry_month_only);
+        $this->assertSame('2027-03-01', $items[1]->expiry_date);
+        $this->assertTrue($items[1]->expiry_month_only);
+    }
+
+    public function test_month_only_without_a_date_is_shown_on_the_expiry(): void
+    {
+        $this->form()
+            ->set('query', 'mi')
+            ->call('choose', 'catalog', 0)
+            ->set('expiryDate', '')
+            ->set('expiryMonthOnly', true)
+            ->call('add')
+            ->assertHasErrors('expiryDate')
+            ->assertSet('open', true);
+
+        $this->assertSame([], $this->operationTypes());
+    }
+
+    public function test_tampered_values_are_errors_not_failures(): void
+    {
+        $this->form()
+            ->set('query', ['milk'])
+            ->assertOk()
+            ->set('query', 'mi')
+            ->call('choose', 'catalog', 0)
+            ->set('count', ['2'])
+            ->set('expiryDate', ['2026-12-20'])
+            ->call('add')
+            ->assertOk()
+            ->assertHasErrors('count');
+
+        $this->assertSame([], $this->operationTypes());
+    }
+
+    public function test_off_attribution_is_shown_next_to_off_results(): void
+    {
+        Http::fake([self::SEARCH => Http::response(['hits' => [[
+            'code' => '8076809513753', 'product_name' => 'Pesto alla genovese',
+        ]]])]);
+
+        $this->form()
+            ->set('query', 'pesto')
+            ->assertSeeInOrder(['Data from Open Food Facts (ODbL)', 'Pesto alla genovese'])
+            ->assertSeeHtml('href="https://world.openfoodfacts.org"')
+            ->assertSeeHtml('href="https://opendatacommons.org/licenses/odbl/1-0/"');
+
+        // No OFF results, no attribution.
+        $this->form()
+            ->set('query', 'mi')
+            ->assertDontSee('Data from Open Food Facts (ODbL)');
+    }
+
+    public function test_other_households_cannot_be_used(): void
+    {
+        $stranger = User::factory()->create();
+        $this->actingAs($stranger);
+
+        Livewire::test('pantry.add-product', ['householdId' => $this->household->id])
+            ->call('openForm')
+            ->set('query', 'milk')
+            ->assertDontSee('Milk')
+            ->call('choose', 'catalog', 0)
+            ->call('add');
+
+        $this->assertSame([], $this->operationTypes());
+    }
+}

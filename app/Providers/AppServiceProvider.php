@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Contract\Contract;
 use App\Domain\Contract\ContractValidator;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -68,6 +69,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Barcode lookups, per person.
         RateLimiter::for('barcodes', fn (Request $request) => Limit::perMinute(30)->by($this->rateLimitKey($request)));
+
+        // Barcodes typed in the web pages, per person, as for the API. Components resolve it
+        // with the person; as a route middleware it receives the request.
+        RateLimiter::for('web-barcodes', fn (Request|User $by) => Limit::perMinute(30)->by(
+            $by instanceof User ? 'user:'.$by->getAuthIdentifier() : $this->rateLimitKey($by),
+        ));
 
         // The rest of the API, per person (per IP for public endpoints).
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($this->rateLimitKey($request)));

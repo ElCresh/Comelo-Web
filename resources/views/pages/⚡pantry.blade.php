@@ -189,7 +189,10 @@ new class extends Component {
                     @endforeach
 
                     <x-slot:footer>
-                        <a class="entro-pantry__source entro-focus" href="{{ config('entro.source_url') }}" target="_blank" rel="noopener">{{ __('Source code') }}</a>
+                        <div class="entro-pantry__footer">
+                            <x-entro.button variant="primary" wire:click="$dispatchTo('pantry.add-product', 'open-add-product')">{{ __('Add product') }}</x-entro.button>
+                            <a class="entro-pantry__source entro-focus" href="{{ config('entro.source_url') }}" target="_blank" rel="noopener">{{ __('Source code') }}</a>
+                        </div>
                     </x-slot:footer>
                 </x-entro.pad>
             </div>
@@ -198,5 +201,6 @@ new class extends Component {
 
     @if ($pantry !== null)
         <livewire:pantry.item-sheet :household-id="$pantry->household->getKey()" wire:key="item-sheet-{{ $pantry->household->getKey() }}" />
+        <livewire:pantry.add-product :household-id="$pantry->household->getKey()" wire:key="add-product-{{ $pantry->household->getKey() }}" />
     @endif
 </div>

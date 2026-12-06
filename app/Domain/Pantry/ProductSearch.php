@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Domain\Pantry;
+
+use App\Domain\Barcode;
+use App\Domain\OpenFoodFacts\Client;
+use App\Domain\OpenFoodFacts\Lookup;
+use App\Domain\OpenFoodFacts\OpenFoodFactsUnavailable;
+use App\Domain\PackagingShape;
+use App\Models\Household;
+use App\Models\Item;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\RateLimiter;
+
+/**
+ * The single search field of "Add product": the household's catalogue first, then the product
+ * of a typed barcode (Lookup, with its cache and instance limit, plus a limit per person), then
+ * Open Food Facts by name. Open Food Facts never makes the search fail: without it only the
+ * catalogue is shown.
+ */
+class ProductSearch
+{
+    private const CATALOG_RESULTS = 10;
+
+    /**
+     * Shortest text searched on Open Food Facts by name.
+     */
+    public const OFF_MIN_LENGTH = 3;
+
+    public function __construct(
+        private readonly Lookup $lookup,
+        private readonly Client $client,
+    ) {}
+
+    /**
+     * The household must be one the person can see (HouseholdFor).
+     */
+    public function find(Household $household, User $user, string $text): ProductSearchResult
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+
+        if ($text === '') {
+            return new ProductSearchResult;
+        }
+
+        $code = Barcode::classify($text);
+        $typedBarcode = $code['restricted'] ? null : $code['normalized'];
+        $catalog = $this->catalog($household, $text, $typedBarcode);
+
+        $barcode = null;
+        $barcodeProblem = null;
+
+        if ($code['restricted']) {
+            $barcodeProblem = 'restricted';
+        } elseif ($typedBarcode !== null && ! in_array($typedBarcode, array_column($catalog, 'barcode'), true)) {
+            [$barcode, $barcodeProblem] = $this->lookUp($user, $typedBarcode);
+        }
+
+        $off = [];
+        $offUnavailable = false;
+
+        // Digits are a code being typed, not a name.
+        if (mb_strlen($text) >= self::OFF_MIN_LENGTH && preg_match('/^\d+$/', $text) !== 1) {
+            try {
+                $known = array_filter(array_column($catalog, 'barcode'));
+                $off = array_values(array_filter(
+                    $this->client->search($text, App::getLocale()),
+                    fn (array $product): bool => ! in_array($product['barcode'], $known, true),
+                ));
+            } catch (OpenFoodFactsUnavailable) {
+                $offUnavailable = true;
+            }
+        }
+
+        return new ProductSearchResult($catalog, $typedBarcode, $barcode, $barcodeProblem, $off, $offUnavailable);
+    }
+
+    /**
+     * Products of the household whose name or brand contains the text (or with the typed
+     * barcode), each with the place of its most recent package, else the first place.
+     *
+     * @return list<array{product_id: string, name: string, brand: ?string, quantity: ?string, shape: string, barcode: ?string, place_id: ?string}>
+     */
+    private function catalog(Household $household, string $text, ?string $barcode): array
+    {
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $text).'%';
+
+        $products = Product::where('household_id', $household->getKey())
+            ->where(function ($query) use ($like, $barcode): void {
+                $query->whereRaw("name like ? escape '!'", [$like])
+                    ->orWhereRaw("brand like ? escape '!'", [$like]);
+
+                if ($barcode !== null) {
+                    $query->orWhere('barcode', $barcode);
+                }
+            })
+            ->orderBy('name')
+            ->orderBy('id')
+            ->limit(self::CATALOG_RESULTS)
+            ->get();
+
+        if ($products->isEmpty()) {
+            return [];
+        }
+
+        $firstPlace = $household->places()->orderBy('position')->orderBy('name')->orderBy('id')->value('id');
+
+        // Most recent package first (open or closed), in places that still exist.
+        $latestPlaces = [];
+        $items = Item::where('household_id', $household->getKey())
+            ->whereIn('product_id', $products->modelKeys())
+            ->whereHas('place')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get(['product_id', 'place_id']);
+
+        foreach ($items as $item) {
+            $latestPlaces[$item->product_id] ??= $item->place_id;
+        }
+
+        return $products->map(fn (Product $product): array => [
+            'product_id' => $product->getKey(),
+            'name' => $product->name ?? $product->barcode ?? '',
+            'brand' => $product->brand,
+            'quantity' => $product->package_description,
+            'shape' => PackagingShape::resolve($product->shape, $product->off_shape),
+            'barcode' => $product->barcode,
+            'place_id' => $latestPlaces[$product->getKey()] ?? $firstPlace,
+        ])->all();
+    }
+
+    /**
+     * The Open Food Facts product of a typed barcode, within the person's limit.
+     *
+     * @return array{0: array{barcode: string, name: ?string, brand: ?string, quantity: ?string, shape: ?string}|null, 1: ?string}
+     */
+    private function lookUp(User $user, string $barcode): array
+    {
+        $limit = RateLimiter::limiter('web-barcodes')($user);
+        $key = 'web-barcodes:'.$limit->key;
+
+        if (RateLimiter::tooManyAttempts($key, $limit->maxAttempts)) {
+            return [null, 'limited'];
+        }
+
+        RateLimiter::hit($key, $limit->decaySeconds);
+
+        try {
+            $found = $this->lookup->find($barcode);
+        } catch (OpenFoodFactsUnavailable) {
+            return [null, 'unavailable'];
+        }
+
+        if (! $found->found) {
+            return [null, 'not_found'];
+        }
+
+        $fields = Lookup::fields($found);
+
+        return [[
+            'barcode' => $barcode,
+            'name' => $fields['name'],
+            'brand' => $fields['brand'],
+            'quantity' => $fields['quantity'],
+            'shape' => $fields['shape'],
+        ], null];
+    }
+}

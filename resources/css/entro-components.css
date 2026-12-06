@@ -1224,3 +1224,95 @@ button.entro-pad-row__main:hover {
         transition: none;
     }
 }
+
+/* Add product -------------------------------------------------------------------------------- */
+
+.entro-pantry__footer {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.entro-add-product__results {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.entro-add-product__group {
+    margin: 0.25rem 0 0;
+    font-family: var(--entro-font-title), Georgia, serif;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.entro-add-product__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.entro-add-product__list li + li {
+    border-top: 1px dashed var(--entro-color-label-border);
+}
+
+/* A result reads like a line of the pad and is marked the same way when pointed at. */
+.entro-add-product__result {
+    display: grid;
+    width: 100%;
+    margin: 0;
+    padding: 0.5rem 0.375rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--entro-color-ink);
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+}
+
+.entro-add-product__result:hover {
+    background: linear-gradient(
+        transparent 15%,
+        color-mix(in srgb, var(--entro-color-postit) 55%, transparent) 15% 85%,
+        transparent 85%
+    );
+}
+
+.entro-add-product__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.entro-add-product__meta,
+.entro-add-product__line {
+    color: var(--entro-color-ink-muted);
+    font-size: 0.875rem;
+}
+
+.entro-add-product__line {
+    margin: 0;
+}
+
+.entro-add-product__chosen {
+    display: grid;
+    margin: 0;
+}
+
+.entro-add-product__new {
+    margin-top: 0.25rem;
+}
+
+.entro-off-source {
+    margin: 0;
+    color: var(--entro-color-ink-muted);
+    font-size: 0.8125rem;
+}
+
+.entro-off-source a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}

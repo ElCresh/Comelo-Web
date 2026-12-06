@@ -1,0 +1,578 @@
+<?php
+
+use App\Domain\Households\HouseholdFor;
+use App\Domain\Pantry\ContractErrorMap;
+use App\Domain\Pantry\OperationNotice;
+use App\Domain\Pantry\ProductSearch;
+use App\Domain\Pantry\WebOperations;
+use App\Models\Household;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
+use Livewire\Component;
+
+new class extends Component {
+    #[Locked]
+    public string $householdId;
+
+    public bool $open = false;
+
+    /**
+     * search (the results of the field) or details (quantity, expiry and place of the choice).
+     */
+    #[Locked]
+    public string $step = 'search';
+
+    /**
+     * What the last search found (ProductSearchResult as an array): the choice is taken from
+     * here, never from the browser.
+     */
+    #[Locked]
+    public array $found = [];
+
+    /**
+     * The product chosen: source catalog (product_id), barcode or off (a proposal from Open
+     * Food Facts), or new (typed by hand, with the typed barcode if there was one).
+     */
+    #[Locked]
+    public array $choice = [];
+
+    /**
+     * @var array{type: string, message: string}|null
+     */
+    #[Locked]
+    public ?array $notice = null;
+
+    // Form values are untyped: a tampered value reaches the contract and comes back as a field error.
+
+    public $query = '';
+
+    public $name = '';
+
+    public $brand = '';
+
+    public $shape = '';
+
+    public $count = 1;
+
+    public $expiryDate = null;
+
+    public $expiryMonthOnly = false;
+
+    public $placeId = null;
+
+    public function mount(string $householdId): void
+    {
+        $this->householdId = $householdId;
+    }
+
+    #[On('open-add-product')]
+    public function openForm(): void
+    {
+        $this->resetErrorBag();
+        $this->reset('step', 'found', 'choice', 'notice', 'query', 'name', 'brand', 'shape', 'count', 'expiryDate', 'expiryMonthOnly', 'placeId');
+        $this->open = true;
+    }
+
+    public function updatedQuery(): void
+    {
+        if (! is_string($this->query)) {
+            $this->query = '';
+        }
+
+        $household = $this->household();
+
+        $this->found = $household === null ? [] : (array) app(ProductSearch::class)->find($household, Auth::user(), $this->query);
+    }
+
+    /**
+     * Takes a result of the last search: catalog, barcode or off, with its position.
+     */
+    public function choose(string $source, $index = 0): void
+    {
+        $index = is_numeric($index) ? (int) $index : -1;
+
+        $choice = match ($source) {
+            'catalog', 'off' => $this->found[$source][$index] ?? null,
+            'barcode' => $index === 0 ? ($this->found['barcode'] ?? null) : null,
+            default => null,
+        };
+
+        if (! is_array($choice)) {
+            return;
+        }
+
+        $this->details(['source' => $source] + $choice, $choice['place_id'] ?? null);
+    }
+
+    /**
+     * A product typed by hand: the search text is its name, or its barcode when it is one.
+     */
+    public function chooseNew(): void
+    {
+        $barcode = $this->found['typedBarcode'] ?? null;
+
+        $query = is_string($this->query) ? trim($this->query) : '';
+        $this->name = preg_match('/^\d+$/', $query) === 1 ? '' : $query;
+        $this->brand = '';
+        $this->shape = '';
+        $this->details(['source' => 'new', 'barcode' => $barcode], null);
+    }
+
+    public function back(): void
+    {
+        $this->resetErrorBag();
+        $this->notice = null;
+        $this->step = 'search';
+    }
+
+    /**
+     * Sends the new package, after the product when it is not in the catalogue yet.
+     */
+    public function add(): void
+    {
+        $household = $this->household();
+
+        if ($household === null) {
+            $this->gone();
+
+            return;
+        }
+
+        if ($this->choice === []) {
+            return;
+        }
+
+        $operations = [];
+        $productId = $this->choice['product_id'] ?? null;
+
+        if ($this->choice['source'] !== 'catalog') {
+            $productId = WebOperations::newId();
+            $operations[] = ['type' => 'product.create', 'data' => ['product_id' => $productId] + $this->newProduct()];
+        }
+
+        $operations[] = ['type' => 'item.add', 'data' => [
+            'item_id' => WebOperations::newId(),
+            'product_id' => $productId,
+            'place_id' => self::text($this->placeId),
+            'count' => self::number($this->count),
+            'expiry_date' => self::text($this->expiryDate),
+            'expiry_month_only' => self::flag($this->expiryMonthOnly),
+        ]];
+
+        $this->apply($household, $operations);
+    }
+
+    /**
+     * Fields of product.create: the proposal of Open Food Facts as it is, or the form.
+     *
+     * @return array<string, mixed>
+     */
+    protected function newProduct(): array
+    {
+        $choice = $this->choice;
+
+        if ($choice['source'] !== 'new') {
+            return array_filter([
+                'barcode' => $choice['barcode'] ?? null,
+                'name' => $choice['name'] ?? null,
+                'brand' => $choice['brand'] ?? null,
+                'package_description' => $choice['quantity'] ?? null,
+                'shape' => $choice['shape'] ?? null,
+            ], fn ($value): bool => $value !== null);
+        }
+
+        $name = self::text($this->name);
+        $barcode = $choice['barcode'] ?? null;
+
+        return array_filter([
+            'barcode' => $barcode,
+            // An empty name is sent only when there is no barcode either, so the contract says it is needed.
+            'name' => $name ?? ($barcode === null ? '' : null),
+            'brand' => self::text($this->brand),
+            'shape' => self::text($this->shape),
+        ], fn ($value): bool => $value !== null);
+    }
+
+    /**
+     * @param  list<array{type: string, data: array<string, mixed>}>  $operations
+     */
+    protected function apply(Household $household, array $operations): void
+    {
+        $this->resetErrorBag();
+        $this->notice = null;
+
+        try {
+            $result = app(WebOperations::class)->apply($household, Auth::user(), $operations);
+        } catch (ModelNotFoundException) {
+            $this->gone();
+
+            return;
+        }
+
+        if (! $result->valid()) {
+            $last = count($operations) - 1;
+
+            foreach ($operations as $index => $operation) {
+                $fieldMap = $index === $last ? [
+                    'data.count' => 'count',
+                    'data.expiry_date' => 'expiryDate',
+                    'data.expiry_month_only' => 'expiryMonthOnly',
+                    // A month-only expiry without a date is reported on the whole data.
+                    'data' => 'expiryDate',
+                    'data.place_id' => 'placeId',
+                ] : [
+                    'data.name' => 'name',
+                    'data.brand' => 'brand',
+                    'data.shape' => 'shape',
+                ];
+
+                foreach (ContractErrorMap::toForm($result->errorsOf($index), $fieldMap) as $field => $messages) {
+                    foreach ($messages as $message) {
+                        $this->addError($field, $message);
+                    }
+                }
+            }
+
+            return;
+        }
+
+        $notice = OperationNotice::from($result->firstProblem());
+
+        // Nothing was added: the form stays open with the reason.
+        if ($notice !== null && $notice->type === 'error') {
+            $this->notice = $notice->toArray();
+
+            return;
+        }
+
+        $this->notice = $notice?->toArray();
+        $this->open = false;
+        $this->dispatch('pantry-changed');
+    }
+
+    /**
+     * @param  array<string, mixed>  $choice
+     */
+    protected function details(array $choice, ?string $placeId): void
+    {
+        $this->resetErrorBag();
+        $this->notice = null;
+        $this->choice = $choice;
+        $this->count = 1;
+        $this->expiryDate = null;
+        $this->expiryMonthOnly = false;
+        $this->placeId = $placeId ?? ($this->places()[0] ?? null)?->getKey();
+        $this->step = 'details';
+    }
+
+    /**
+     * The household is no longer visible: close and let the page empty itself.
+     */
+    protected function gone(): void
+    {
+        $this->open = false;
+        $this->dispatch('pantry-changed');
+    }
+
+    protected function household(): ?Household
+    {
+        try {
+            return app(HouseholdFor::class)(Auth::user(), $this->householdId);
+        } catch (ModelNotFoundException) {
+            return null;
+        }
+    }
+
+    /**
+     * @return list<\App\Models\Place>
+     */
+    protected function places(): array
+    {
+        $household = $this->household();
+
+        return $household === null ? [] : $household->places()
+            ->orderBy('position')->orderBy('name')->orderBy('id')
+            ->get(['id', 'name'])->all();
+    }
+
+    /**
+     * Shapes a new product can be given; none lets Open Food Facts decide when it knows the barcode.
+     *
+     * @return array<string, string>
+     */
+    protected static function shapes(): array
+    {
+        return [
+            'jar' => __('Jar'),
+            'bottle' => __('Bottle'),
+            'can' => __('Can'),
+            'box' => __('Box'),
+            'carton' => __('Carton'),
+            'bag' => __('Bag'),
+            'tray' => __('Tray'),
+            'egg-carton' => __('Egg carton'),
+            'generic' => __('Other'),
+        ];
+    }
+
+    /**
+     * A form value as the contract wants a whole number; anything else is passed on as it is,
+     * so that the contract reports it on the field.
+     */
+    protected static function number(mixed $value): mixed
+    {
+        if ($value === null || is_int($value) || ! is_scalar($value)) {
+            return $value;
+        }
+
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        return preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : $value;
+    }
+
+    /**
+     * A text field trimmed, null when empty; anything but text is passed on for the contract.
+     */
+    protected static function text(mixed $value): mixed
+    {
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
+    }
+
+    /**
+     * A checkbox value as a boolean; anything else is passed on for the contract.
+     */
+    protected static function flag(mixed $value): mixed
+    {
+        return match (true) {
+            in_array($value, [true, 1, '1', 'true', 'on'], true) => true,
+            in_array($value, [false, null, 0, '0', '', 'false'], true) => false,
+            default => $value,
+        };
+    }
+
+    /**
+     * One line under a result: brand and quantity.
+     *
+     * @param  array<string, mixed>  $product
+     */
+    protected static function describe(array $product): string
+    {
+        return implode(' · ', array_filter([$product['brand'] ?? null, $product['quantity'] ?? null], fn ($part): bool => filled($part)));
+    }
+
+    public function render()
+    {
+        $places = $this->open ? $this->places() : [];
+
+        // The results with their line of details, for the list.
+        $found = $this->found;
+        foreach (['catalog', 'off'] as $source) {
+            $found[$source] = array_map(fn (array $product): array => $product + ['meta' => self::describe($product)], $found[$source] ?? []);
+        }
+        if (is_array($found['barcode'] ?? null)) {
+            $found['barcode'] += ['meta' => self::describe($found['barcode'])];
+        }
+
+        return $this->view([
+            'results' => $found,
+            'places' => $places,
+            'shapes' => self::shapes(),
+            'searched' => is_string($this->query) && trim($this->query) !== '',
+            'offTooShort' => is_string($this->query) && mb_strlen(trim($this->query)) < ProductSearch::OFF_MIN_LENGTH,
+            'chosenName' => $this->choice === [] ? '' : (($this->choice['name'] ?? null) ?? ($this->choice['barcode'] ?? '')),
+            'chosenDetails' => $this->choice === [] ? '' : self::describe($this->choice),
+            'barcodeMessage' => match ($this->found['barcodeProblem'] ?? null) {
+                'not_found' => __('Open Food Facts does not know this barcode.'),
+                'restricted' => __('This is an in-store code: it cannot be used as a product barcode.'),
+                'limited' => __('Too many barcode searches: try again in a minute.'),
+                'unavailable' => __('Open Food Facts cannot be reached right now: the barcode was not searched.'),
+                default => null,
+            },
+        ]);
+    }
+};
+?>
+
+<div class="entro-add-product">
+    @if ($notice !== null && ! $open)
+        <div
+            class="entro-toast"
+            wire:key="add-notice-{{ md5(json_encode($notice)) }}"
+            x-data="{ shown: true }"
+            x-show="shown"
+            x-init="setTimeout(() => shown = false, 8000)"
+            x-on:click="shown = false"
+        >
+            <x-entro.notice :type="$notice['type']">{{ $notice['message'] }}</x-entro.notice>
+        </div>
+    @endif
+
+    @if ($open)
+        <x-entro.sheet :title="__('Add product')" show="$wire.open" id="add-product" wire:key="add-product-{{ $step }}">
+            @if ($places === [])
+                <x-entro.notice type="info">{{ __('There is no place to put it yet: add a place first.') }}</x-entro.notice>
+            @elseif ($step === 'search')
+                <x-entro.field
+                    :label="__('Name or barcode')"
+                    name="query"
+                    id="add-product-query"
+                    type="search"
+                    autocomplete="off"
+                    :hint="__('Your products first, then Open Food Facts.')"
+                    wire:model.live.debounce.500ms="query"
+                    autofocus
+                />
+
+                <div class="entro-add-product__results" aria-live="polite">
+                    @if (($results['catalog'] ?? []) !== [])
+                        <h3 class="entro-add-product__group">{{ __('Your products') }}</h3>
+                        <ul class="entro-add-product__list">
+                            @foreach ($results['catalog'] as $index => $product)
+                                <li wire:key="catalog-{{ $product['product_id'] }}">
+                                    <button type="button" class="entro-add-product__result entro-focus" wire:click="choose('catalog', {{ $index }})">
+                                        <span class="entro-add-product__name">{{ $product['name'] }}</span>
+                                        <span class="entro-add-product__meta">{{ $product['meta'] }}</span>
+                                    </button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+
+                    @if (($results['barcode'] ?? null) !== null)
+                        <h3 class="entro-add-product__group">{{ __('Barcode :code', ['code' => $results['barcode']['barcode']]) }}</h3>
+                        <ul class="entro-add-product__list">
+                            <li wire:key="barcode-{{ $results['barcode']['barcode'] }}">
+                                <button type="button" class="entro-add-product__result entro-focus" wire:click="choose('barcode', 0)">
+                                    <span class="entro-add-product__name">{{ $results['barcode']['name'] ?? $results['barcode']['barcode'] }}</span>
+                                    <span class="entro-add-product__meta">{{ $results['barcode']['meta'] }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                        <x-entro.off-source />
+                    @elseif ($barcodeMessage !== null)
+                        <p class="entro-add-product__line">{{ $barcodeMessage }}</p>
+                    @endif
+
+                    @if (($results['off'] ?? []) !== [])
+                        <h3 class="entro-add-product__group">{{ __('On Open Food Facts') }}</h3>
+                        <x-entro.off-source />
+                        <ul class="entro-add-product__list">
+                            @foreach ($results['off'] as $index => $product)
+                                <li wire:key="off-{{ $product['barcode'] }}">
+                                    <button type="button" class="entro-add-product__result entro-focus" wire:click="choose('off', {{ $index }})">
+                                        <span class="entro-add-product__name">{{ $product['name'] }}</span>
+                                        <span class="entro-add-product__meta">{{ $product['meta'] }}</span>
+                                    </button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @elseif ($results['offUnavailable'] ?? false)
+                        <p class="entro-add-product__line">{{ __('Open Food Facts cannot be searched right now: only your products are shown.') }}</p>
+                    @elseif ($searched && $offTooShort && ($results['typedBarcode'] ?? null) === null)
+                        <p class="entro-add-product__line">{{ __('Type at least 3 letters to search Open Food Facts too.') }}</p>
+                    @endif
+
+                    <x-entro.button class="entro-add-product__new" wire:click="chooseNew">{{ __('New product') }}</x-entro.button>
+                </div>
+            @else
+                <form class="entro-item-sheet__form" wire:submit="add">
+                    <p class="entro-add-product__chosen">
+                        <span class="entro-add-product__name">{{ $choice['source'] === 'new' ? __('New product') : $chosenName }}</span>
+                        @if ($chosenDetails !== '')
+                            <span class="entro-add-product__meta">{{ $chosenDetails }}</span>
+                        @endif
+                    </p>
+
+                    @if ($notice !== null)
+                        <x-entro.notice :type="$notice['type']">{{ $notice['message'] }}</x-entro.notice>
+                    @endif
+
+                    @error(ContractErrorMap::GENERAL)
+                        <x-entro.notice type="error">{{ $message }}</x-entro.notice>
+                    @enderror
+
+                    @if ($choice['source'] === 'new')
+                        <x-entro.field :label="__('Name')" name="name" id="add-product-name" :error="$errors->first('name')" wire:model="name" :autofocus="true" />
+                        @if (($choice['barcode'] ?? null) !== null)
+                            <p class="entro-item-sheet__details">{{ __('Barcode :code', ['code' => $choice['barcode']]) }}</p>
+                        @endif
+                        <x-entro.field :label="__('Brand')" name="brand" id="add-product-brand" :error="$errors->first('brand')" wire:model="brand" />
+                        <div @class(['entro-field', 'has-error' => $errors->has('shape')])>
+                            <label for="add-product-shape" class="entro-field__label">{{ __('Shape') }}</label>
+                            <div class="entro-field__well">
+                                <select id="add-product-shape" name="shape" class="entro-field__input entro-field__input--select" wire:model="shape">
+                                    <option value="">{{ ($choice['barcode'] ?? null) === null ? __('Other') : __('As found on Open Food Facts') }}</option>
+                                    @foreach ($shapes as $value => $shapeName)
+                                        @continue(($choice['barcode'] ?? null) === null && $value === 'generic')
+                                        <option value="{{ $value }}">{{ $shapeName }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            @error('shape')
+                                <p class="entro-field__error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
+                    <x-entro.field
+                        :label="__('How many')"
+                        name="count"
+                        id="add-product-count"
+                        type="number"
+                        min="1"
+                        inputmode="numeric"
+                        :error="$errors->first('count')"
+                        wire:model="count"
+                        :autofocus="$choice['source'] !== 'new'"
+                    />
+                    <x-entro.field
+                        :label="__('Expiry date')"
+                        name="expiryDate"
+                        id="add-product-expiry"
+                        type="date"
+                        :hint="__('Leave it empty if it does not expire.')"
+                        :error="$errors->first('expiryDate')"
+                        wire:model="expiryDate"
+                    />
+                    <label class="entro-check">
+                        <input type="checkbox" class="entro-check__box entro-focus" wire:model="expiryMonthOnly">
+                        <span>{{ __('Only month and year') }}</span>
+                    </label>
+                    @error('expiryMonthOnly')
+                        <p class="entro-field__error">{{ $message }}</p>
+                    @enderror
+                    <div @class(['entro-field', 'has-error' => $errors->has('placeId')])>
+                        <label for="add-product-place" class="entro-field__label">{{ __('Place') }}</label>
+                        <div class="entro-field__well">
+                            <select id="add-product-place" name="placeId" class="entro-field__input entro-field__input--select" wire:model="placeId">
+                                @foreach ($places as $place)
+                                    <option value="{{ $place->getKey() }}" wire:key="place-{{ $place->getKey() }}">{{ $place->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @error('placeId')
+                            <p class="entro-field__error">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="entro-item-sheet__actions">
+                        <x-entro.button wire:click="back">{{ __('Back') }}</x-entro.button>
+                        <x-entro.button type="submit" variant="primary">{{ __('Add') }}</x-entro.button>
+                    </div>
+                </form>
+            @endif
+        </x-entro.sheet>
+    @endif
+</div>
