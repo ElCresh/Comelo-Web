@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Models\Household;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class PurgeDeletedHouseholds extends Command
 {
@@ -28,21 +30,35 @@ class PurgeDeletedHouseholds extends Command
     public function handle(): int
     {
         $purged = 0;
+        $failed = 0;
 
         Household::onlyTrashed()
             ->where('deleted_at', '<', now()->subDays(self::RETENTION_DAYS))
-            ->chunkById(100, function ($households) use (&$purged) {
+            ->chunkById(100, function ($households) use (&$purged, &$failed) {
                 foreach ($households as $household) {
-                    DB::transaction(function () use ($household) {
-                        foreach (self::CHILD_TABLES as $table) {
-                            DB::table($table)->where('household_id', $household->id)->delete();
-                        }
+                    // One household that cannot be removed must not keep the others forever.
+                    try {
+                        DB::transaction(function () use ($household) {
+                            foreach (self::CHILD_TABLES as $table) {
+                                DB::table($table)->where('household_id', $household->id)->delete();
+                            }
 
-                        $household->forceDelete();
-                    });
-                    $purged++;
+                            $household->forceDelete();
+                        });
+                        $purged++;
+                    } catch (Throwable $e) {
+                        $failed++;
+                        Log::error('Could not purge a deleted household.', ['household_id' => $household->id, 'exception' => $e]);
+                        $this->error("Could not purge household {$household->id}: {$e->getMessage()}");
+                    }
                 }
             });
+
+        if ($failed > 0) {
+            $this->error("Purged {$purged} deleted household(s), {$failed} failed.");
+
+            return self::FAILURE;
+        }
 
         $this->info("Purged {$purged} deleted household(s).");
 

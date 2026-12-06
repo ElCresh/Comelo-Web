@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -88,6 +89,28 @@ class PurgeDeletedHouseholdsTest extends TestCase
         $this->seedHousehold(now()->subDays(1));
 
         $this->artisan('entro:purge-deleted-households')->expectsOutput('Purged 0 deleted household(s).')->assertSuccessful();
+    }
+
+    public function test_a_failing_household_does_not_stop_the_others(): void
+    {
+        $failing = $this->seedHousehold(now()->subDays(31));
+        $other = $this->seedHousehold(now()->subDays(32));
+        $failingBefore = $this->rowsOf($failing);
+        Household::forceDeleting(function (Household $household) use ($failing) {
+            if ($household->is($failing)) {
+                throw new \RuntimeException('Disk full.');
+            }
+        });
+        Log::spy();
+
+        $this->artisan('entro:purge-deleted-households')
+            ->expectsOutputToContain("Could not purge household {$failing->id}: Disk full.")
+            ->expectsOutput('Purged 1 deleted household(s), 1 failed.')
+            ->assertFailed();
+
+        $this->assertSame($failingBefore, $this->rowsOf($failing));
+        $this->assertSame(0, $this->rowsOf($other)['households']);
+        Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context) => $context['household_id'] === $failing->id);
     }
 
     public function test_is_scheduled_daily(): void
