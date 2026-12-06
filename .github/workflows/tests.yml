@@ -87,7 +87,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -98,7 +98,7 @@ jobs:
           coverage: none
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -110,8 +110,10 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      - name: Copy the API contract
-        run: npm run contract
+      # Copies the API contract and builds the front-end assets (public/build) that the
+      # page tests render through the Vite manifest.
+      - name: Build assets and copy the API contract
+        run: npm run build
 
       - name: Install PHP dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -124,8 +126,16 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Show the database in use
-        run: php artisan tinker --execute="echo config('database.default').' / '.DB::connection()->getDriverName().' '.DB::connection()->getPdo()->getAttribute(PDO::ATTR_SERVER_VERSION).PHP_EOL;"
+      # Fails the job if the tests would not run on the engine of the matrix entry.
+      - name: Check the database in use
+        run: |
+          output="$(php artisan tinker --execute="echo 'driver='.DB::connection()->getDriverName().PHP_EOL.'version='.DB::connection()->getPdo()->getAttribute(PDO::ATTR_SERVER_VERSION).PHP_EOL;")"
+          echo "$output"
+          driver="$(echo "$output" | sed -n 's/^driver=//p')"
+          if [ "$driver" != "${{ matrix.connection }}" ]; then
+            echo "::error::Expected the ${{ matrix.connection }} driver, got '$driver'."
+            exit 1
+          fi
 
       - name: Run tests
         run: php artisan test
