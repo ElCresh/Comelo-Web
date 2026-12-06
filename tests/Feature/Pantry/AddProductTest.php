@@ -325,7 +325,7 @@ class AddProductTest extends TestCase
             ->call('add')
             ->assertHasNoErrors();
 
-        $items = Item::where('product_id', $this->milk->id)->orderBy('expiry_date')->get();
+        $items = Item::where('product_id', $this->milk->id)->get()->sortBy(fn (Item $item): string => (string) $item->expiry_date)->values();
         $this->assertCount(2, $items);
         $this->assertNull($items[0]->expiry_date);
         $this->assertFalse($items[0]->expiry_month_only);

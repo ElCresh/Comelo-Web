@@ -117,12 +117,12 @@ class ProductSearch
      */
     private function catalog(Household $household, string $text, ?string $barcode): array
     {
-        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $text).'%';
+        $like = '%'.mb_strtolower(str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $text)).'%';
 
         $products = Product::where('household_id', $household->getKey())
             ->where(function ($query) use ($like, $barcode): void {
-                $query->whereRaw("name like ? escape '!'", [$like])
-                    ->orWhereRaw("brand like ? escape '!'", [$like]);
+                $query->whereRaw("lower(name) like ? escape '!'", [$like])
+                    ->orWhereRaw("lower(brand) like ? escape '!'", [$like]);
 
                 if ($barcode !== null) {
                     $query->orWhere('barcode', $barcode);

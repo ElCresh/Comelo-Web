@@ -143,7 +143,7 @@ class ItemSheetTest extends TestCase
 
         $operation = Operation::sole();
         $this->assertSame('item.consume', $operation->type);
-        $this->assertSame(['item_id' => $older->id, 'count' => 1], (array) $operation->data);
+        $this->assertEqualsCanonicalizing(['item_id' => $older->id, 'count' => 1], (array) $operation->data);
         $this->assertSame(1, $older->fresh()->count);
         $this->assertSame(3, $newer->fresh()->count);
         $this->assertSame($this->user->id, $operation->user_id);

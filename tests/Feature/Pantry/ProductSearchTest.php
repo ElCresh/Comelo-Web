@@ -224,6 +224,17 @@ class ProductSearchTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_the_catalogue_match_ignores_case_in_name_and_brand(): void
+    {
+        Http::fake();
+        $this->product(['name' => 'Whole MILK', 'brand' => null]);
+        $this->product(['name' => 'Cereal', 'brand' => 'Barilla']);
+
+        $this->assertSame(['Whole MILK'], array_column($this->find('mi')->catalog, 'name'));
+        $this->assertSame(['Whole MILK'], array_column($this->find('MILK')->catalog, 'name'));
+        $this->assertSame(['Cereal'], array_column($this->find('BARI')->catalog, 'name'));
+    }
+
     public function test_a_looked_up_barcode_counts_as_an_open_food_facts_search(): void
     {
         Http::fake([self::PRODUCT => Http::response(['status' => 0], 404)]);
