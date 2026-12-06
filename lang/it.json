@@ -52,6 +52,7 @@
     "Another product already has this barcode.": "Un altro prodotto ha già questo codice a barre.",
     "A product needs a name or a barcode.": "Un prodotto deve avere un nome o un codice a barre.",
     "The change was not saved. Try again.": "La modifica non è stata salvata. Riprova.",
+    ":count item|:count items": ":count elemento|:count elementi",
     "There is only :count package.|There are only :count packages.": "C'è solo :count confezione.|Ci sono solo :count confezioni.",
     "Opened on :date": "Aperto il :date",
     "One less": "Una in meno",

@@ -67,7 +67,7 @@ new class extends Component {
     /**
      * Click handler that opens the product sheet on a line, optionally on a panel ("edit").
      */
-    public function sheetCall(string $key, ?string $mode = null): string
+    protected function sheetCall(string $key, ?string $mode = null): string
     {
         $parameters = 'key: '.Js::from($key).($mode === null ? '' : ', mode: '.Js::from($mode));
 
@@ -160,7 +160,6 @@ new class extends Component {
                             x-bind:aria-current="active === {{ $placeId }} ? 'true' : null"
                         />
                     @endforeach
-                    <button type="button" class="entro-pantry__places entro-focus" wire:click="$dispatchTo('pantry.places', 'open-places')">{{ __('Manage places') }}</button>
                 </nav>
 
                 <x-entro.pad :title="__('The whole pantry')">

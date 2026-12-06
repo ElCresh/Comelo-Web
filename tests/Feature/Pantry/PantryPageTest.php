@@ -57,7 +57,7 @@ class PantryPageTest extends TestCase
         $this->item('Greek yogurt', '2026-12-05');
         $this->item('Rice & beans <b>', null);
         $pantry = Place::factory()->create([
-            'household_id' => $this->household->id, 'name' => 'Cupboard', 'type' => 'pantry', 'position' => 1,
+            'household_id' => $this->household->id, 'name' => '<b>Cantina</b>', 'type' => 'pantry', 'position' => 1,
         ]);
 
         $response = $this->actingAs($this->user)->get('/');
@@ -77,7 +77,13 @@ class PantryPageTest extends TestCase
             ->assertSee('entro-wood-dark', false)
             ->assertSee('entro-shelf', false)
             ->assertSee('entro-pad', false)
-            ->assertSee('href="'.config('entro.source_url').'"', false);
+            ->assertSee('href="'.config('entro.source_url').'"', false)
+            ->assertSee('&lt;b&gt;Cantina&lt;/b&gt;', false)
+            ->assertDontSee('<b>Cantina</b>', false)
+            ->assertSee('2 items', false);
+
+        // Manage places is the footer button only, not a second link on the wall.
+        $this->assertSame(1, substr_count($response->getContent(), '>Manage places<'));
 
         // The item without a date is in the pad but not in the showcase.
         $this->assertSame(1, substr_count($response->getContent(), '>Rice &amp; beans'));
@@ -94,7 +100,8 @@ class PantryPageTest extends TestCase
         $this->actingAs($this->user)->get('/')->assertOk()
             ->assertSee('Da usare presto')
             ->assertSee('Tutta la dispensa')
-            ->assertSee('Scaduto');
+            ->assertSee('Scaduto')
+            ->assertSee('1 elemento', false);
     }
 
     public function test_dashboard_redirects_to_root(): void

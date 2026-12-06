@@ -14,7 +14,8 @@
     <{{ $heading }} @class(['entro-place-divider__strip', 'entro-place--'.$type, $material])>
         <span class="entro-place-divider__name">{{ $place->name }}</span>
         @if ($count !== null)
-            <span class="entro-place-divider__count">{{ $count }}</span>
+            <span class="entro-place-divider__count" aria-hidden="true">{{ $count }}</span>
+            <span class="entro-sr-only">{{ trans_choice(':count item|:count items', (int) $count) }}</span>
         @endif
     </{{ $heading }}>
 </div>
