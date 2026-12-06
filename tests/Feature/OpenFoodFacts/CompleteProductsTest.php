@@ -9,6 +9,7 @@ use App\Models\Household;
 use App\Models\Product;
 use App\Models\User;
 use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
@@ -148,6 +149,72 @@ class CompleteProductsTest extends TestCase
         $this->postSync($user, $household, [])->assertOk();
 
         Queue::assertPushed(CompleteProducts::class, 1);
+    }
+
+    public function test_barcode_changed_during_the_lookup_is_not_completed_with_the_old_data(): void
+    {
+        $household = Household::factory()->create(['last_seq' => 1]);
+        $product = $this->product($household, ['seq' => 1]);
+        Http::fake([self::OFF => function () use ($product) {
+            // A sync applies a barcode change while Open Food Facts is being asked.
+            Product::whereKey($product->id)->update(['barcode' => '0012345678905']);
+
+            return $this->found();
+        }]);
+
+        $this->complete($household);
+
+        $product->refresh();
+        $this->assertSame('0012345678905', $product->barcode);
+        $this->assertNull($product->name);
+        $this->assertNull($product->off_completed_at);
+        $this->assertSame(1, $product->seq);
+        $this->assertSame(1, (int) $household->fresh()->last_seq);
+    }
+
+    public function test_only_one_job_is_queued_per_household(): void
+    {
+        Queue::fake();
+        config(['queue.default' => 'database']);
+        [$user, $household] = $this->householdWithMember();
+        $this->product($household);
+
+        $this->postSync($user, $household, [])->assertOk();
+        $this->postSync($user, $household, [])->assertOk();
+
+        Queue::assertPushed(CompleteProducts::class, 1);
+    }
+
+    public function test_last_attempt_ends_without_releasing(): void
+    {
+        Http::fake([self::OFF => fn () => throw new ConnectionException('timeout')]);
+        $household = Household::factory()->create();
+        $this->product($household);
+
+        $job = new CompleteProducts($household->id);
+        $queued = \Mockery::mock(Job::class);
+        $queued->shouldReceive('attempts')->andReturn($job->tries);
+        $queued->shouldNotReceive('release');
+        $job->setJob($queued);
+
+        $job->handle(app(Lookup::class), app(Sequence::class));
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_earlier_attempts_release_with_growing_backoff(): void
+    {
+        Http::fake([self::OFF => fn () => throw new ConnectionException('timeout')]);
+        $household = Household::factory()->create();
+        $this->product($household);
+
+        $job = new CompleteProducts($household->id);
+        $queued = \Mockery::mock(Job::class);
+        $queued->shouldReceive('attempts')->andReturn(2);
+        $queued->shouldReceive('release')->once()->with(300);
+        $job->setJob($queued);
+
+        $job->handle(app(Lookup::class), app(Sequence::class));
     }
 
     public function test_sync_does_not_wait_for_open_food_facts(): void

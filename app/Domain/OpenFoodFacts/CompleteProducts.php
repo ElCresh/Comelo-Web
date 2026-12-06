@@ -5,8 +5,8 @@ namespace App\Domain\OpenFoodFacts;
 use App\Domain\Sync\Sequence;
 use App\Models\Household;
 use App\Models\Product;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -18,13 +18,22 @@ use Illuminate\Support\Facades\DB;
  * The completion is a change of the server: it takes a new seq, so devices receive it with
  * their next sync, and it is not recorded in operations.
  */
-class CompleteProducts implements ShouldQueue
+class CompleteProducts implements ShouldBeUnique, ShouldQueue
 {
-    use Dispatchable, Queueable;
+    use Queueable;
 
     public int $tries = 6;
 
     public function __construct(public readonly string $householdId) {}
+
+    /**
+     * One job per household at a time: a product Open Food Facts does not know stays
+     * pending, so every sync would otherwise queue another job and multiply the requests.
+     */
+    public function uniqueId(): string
+    {
+        return $this->householdId;
+    }
 
     /**
      * Waits (seconds) before each new attempt, growing.
@@ -55,7 +64,7 @@ class CompleteProducts implements ShouldQueue
             }
 
             if ($found->found) {
-                $this->complete($product->id, Lookup::fields($found), $sequence);
+                $this->complete($product->id, $product->barcode, Lookup::fields($found), $sequence);
             }
         }
     }
@@ -63,16 +72,16 @@ class CompleteProducts implements ShouldQueue
     /**
      * @param  array{name: ?string, brand: ?string, quantity: ?string, shape: ?string, categories: list<string>}  $fields
      */
-    private function complete(string $productId, array $fields, Sequence $sequence): void
+    private function complete(string $productId, string $barcode, array $fields, Sequence $sequence): void
     {
-        DB::transaction(function () use ($productId, $fields, $sequence): void {
+        DB::transaction(function () use ($productId, $barcode, $fields, $sequence): void {
             $household = Household::whereKey($this->householdId)->lockForUpdate()->first();
             if ($household === null) {
                 return;
             }
 
             $product = Product::where('household_id', $household->getKey())->whereKey($productId)->first();
-            if ($product === null || $product->barcode === null || $product->off_completed_at !== null) {
+            if ($product === null || $product->barcode !== $barcode || $product->off_completed_at !== null) {
                 return;
             }
 
@@ -101,6 +110,11 @@ class CompleteProducts implements ShouldQueue
      */
     private function retryLater(): void
     {
+        // The last attempt just ends: a long outage must not end in failed_jobs.
+        if ($this->attempts() >= $this->tries) {
+            return;
+        }
+
         $backoff = $this->backoff();
 
         $this->release($backoff[min(max($this->attempts(), 1), count($backoff)) - 1]);
