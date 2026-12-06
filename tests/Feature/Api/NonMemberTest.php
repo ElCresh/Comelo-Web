@@ -5,7 +5,6 @@ namespace Tests\Feature\Api;
 use App\Models\Household;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -15,8 +14,7 @@ use Tests\TestCase;
 
 /**
  * Every /households/{householdId}/... operation of the contract answers 404 to people who
- * are not (or are no longer) members, and for deleted households. Operations whose routes
- * do not exist yet are skipped and start running as soon as the route is registered.
+ * are not (or are no longer) members, and for deleted households.
  */
 class NonMemberTest extends TestCase
 {
@@ -54,16 +52,6 @@ class NonMemberTest extends TestCase
             [$household->id, '1', self::ID],
             $path,
         );
-
-        $normalize = fn (string $value) => preg_replace('/\{\w+\??\}/', '{}', $value);
-        $exists = collect(Route::getRoutes()->getRoutes())->contains(
-            fn ($route) => in_array(strtoupper($method), $route->methods(), true)
-                && $normalize($route->uri()) === $normalize('api/v1'.$path),
-        );
-
-        if (! $exists) {
-            $this->markTestSkipped('implemented in a later task');
-        }
 
         return $this->json($method, '/api/v1'.$uri, $method === 'get' || $method === 'delete' ? [] : $this->bodyFor($path));
     }
