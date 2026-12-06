@@ -155,6 +155,20 @@ class MembersTest extends TestCase
         $this->assertMatchesContract($denied, 'post', '/households/{householdId}/owner');
     }
 
+    public function test_transfer_to_a_user_id_beyond_64_bits_is_422(): void
+    {
+        $owner = User::factory()->create();
+        $household = $this->household($owner);
+        Sanctum::actingAs($owner);
+
+        $response = $this->call('POST', "/api/v1/households/{$household->id}/owner", [], [], [],
+            ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], '{"user_id": 100000000000000000000}');
+
+        $response->assertStatus(422)->assertJsonValidationErrors(['user_id' => 'must be an integer']);
+        $this->assertMatchesContract($response, 'post', '/households/{householdId}/owner');
+        $this->assertSame('owner', $this->roleOf($household, $owner));
+    }
+
     public function test_transfer_to_a_member_who_left_keeps_exactly_one_owner(): void
     {
         $owner = User::factory()->create();
