@@ -97,6 +97,39 @@ class ItemSheetTest extends TestCase
         $this->sheet($item->id, 'edit')->assertSet('open', true)->assertSet('mode', 'edit');
     }
 
+    public function test_a_tampered_array_value_is_reported_and_not_a_server_error(): void
+    {
+        $item = $this->item(['count' => 2]);
+
+        $this->sheet($item->id)
+            ->set('count', ['x' => 1])
+            ->call('consume')
+            ->assertHasErrors('count')
+            ->assertSet('open', true);
+
+        $this->sheet($item->id, 'edit')
+            ->set('productTypicalShelfLifeDays', ['x'])
+            ->call('saveProduct')
+            ->assertSet('open', true);
+
+        $this->assertSame(0, Operation::count());
+    }
+
+    public function test_panels_move_focus_and_escape_closes_from_anywhere(): void
+    {
+        $item = $this->item(['count' => 2]);
+
+        $html = $this->sheet($item->id)->html();
+
+        foreach (['actions', 'move', 'edit'] as $panel) {
+            $this->assertStringContainsString('data-panel="'.$panel.'"', $html);
+            $this->assertStringContainsString("[data-panel={$panel}]", $html);
+        }
+        $this->assertStringContainsString('$focus.within(', $html);
+        $this->assertStringContainsString('x-on:keydown.escape.window', $html);
+        $this->assertStringNotContainsString('x-on:keydown.escape.prevent.stop', $html);
+    }
+
     public function test_consumed_takes_one_package_by_default(): void
     {
         $older = $this->item(['count' => 2, 'created_at' => now()->subDays(3)]);

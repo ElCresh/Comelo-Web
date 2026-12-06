@@ -17,7 +17,13 @@
         <div class="entro-sheet__body">{{ $slot }}</div>
     </section>
 @else
-    <div class="entro-sheet-layer" x-show="{{ $show }}" x-cloak x-transition.opacity.duration.150ms>
+    <div
+        class="entro-sheet-layer"
+        x-show="{{ $show }}"
+        x-cloak
+        x-transition.opacity.duration.150ms
+        x-on:keydown.escape.window="if ({{ $show }} && $el === [...document.querySelectorAll('.entro-sheet-layer')].filter((layer) => layer.style.display !== 'none').pop()) { $event.preventDefault(); {{ $show }} = false }"
+    >
         <div class="entro-sheet-barrier" x-on:click="{{ $show }} = false" aria-hidden="true"></div>
         <section
             {{ $attributes->class(['entro-sheet']) }}
@@ -26,7 +32,6 @@
             aria-labelledby="{{ $id }}-title"
             tabindex="-1"
             x-trap.inert.noscroll="{{ $show }}"
-            x-on:keydown.escape.prevent.stop="{{ $show }} = false"
         >
             <div class="entro-sheet__handle" aria-hidden="true"></div>
             <header class="entro-sheet__header">

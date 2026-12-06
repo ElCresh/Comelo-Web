@@ -481,7 +481,7 @@ new class extends Component {
      */
     protected static function number(mixed $value): mixed
     {
-        if ($value === null || is_int($value)) {
+        if ($value === null || is_int($value) || ! is_scalar($value)) {
             return $value;
         }
 
@@ -613,15 +613,15 @@ new class extends Component {
                 <x-entro.notice type="error">{{ $errors->first('count') }}</x-entro.notice>
             @endif
 
-            <div class="entro-item-sheet__panel" x-show="$wire.mode === 'actions'">
+            <div class="entro-item-sheet__panel" data-panel="actions" x-show="$wire.mode === 'actions'">
                 <div class="entro-item-sheet__actions">
                     <x-entro.button variant="primary" class="is-wide" wire:click="consume" :autofocus="$mode === 'actions'">{{ __('Used up') }}</x-entro.button>
                     @unless ($row->opened)
                         <x-entro.button wire:click="useSome">{{ __('Use some') }}</x-entro.button>
                     @endunless
                     <x-entro.button wire:click="discard">{{ __('Thrown away') }}</x-entro.button>
-                    <x-entro.button x-on:click="$wire.mode = 'move'">{{ __('Move') }}</x-entro.button>
-                    <x-entro.button x-on:click="$wire.mode = 'edit'">{{ __('Edit') }}</x-entro.button>
+                    <x-entro.button x-on:click="$wire.mode = 'move'; $nextTick(() => $focus.within($el.closest('.entro-sheet').querySelector('[data-panel=move]')).first())">{{ __('Move') }}</x-entro.button>
+                    <x-entro.button x-on:click="$wire.mode = 'edit'; $nextTick(() => $focus.within($el.closest('.entro-sheet').querySelector('[data-panel=edit]')).first())">{{ __('Edit') }}</x-entro.button>
                     <x-entro.button wire:click="remove" @class(['is-wide' => ! $row->opened])>{{ __('Delete (added by mistake)') }}</x-entro.button>
                 </div>
 
@@ -640,7 +640,7 @@ new class extends Component {
                 @endunless
             </div>
 
-            <div class="entro-item-sheet__panel" x-show="$wire.mode === 'move'" x-cloak>
+            <div class="entro-item-sheet__panel" data-panel="move" x-show="$wire.mode === 'move'" x-cloak>
                 <h3 class="entro-item-sheet__heading">{{ __('Move to') }}</h3>
                 @if ($places === [])
                     <p class="entro-item-sheet__details">{{ __('There is no other place.') }}</p>
@@ -651,10 +651,10 @@ new class extends Component {
                         @endforeach
                     </div>
                 @endif
-                <x-entro.button x-on:click="$wire.mode = 'actions'">{{ __('Back') }}</x-entro.button>
+                <x-entro.button x-on:click="$wire.mode = 'actions'; $nextTick(() => $focus.within($el.closest('.entro-sheet').querySelector('[data-panel=actions]')).first())">{{ __('Back') }}</x-entro.button>
             </div>
 
-            <div class="entro-item-sheet__panel" x-show="$wire.mode === 'edit'" x-cloak>
+            <div class="entro-item-sheet__panel" data-panel="edit" x-show="$wire.mode === 'edit'" x-cloak>
                 <form class="entro-item-sheet__form" wire:submit="saveItem">
                     <h3 class="entro-item-sheet__heading">{{ __('This package') }}</h3>
                     <x-entro.field
@@ -734,7 +734,7 @@ new class extends Component {
                     <x-entro.button type="submit" variant="primary">{{ __('Save the product') }}</x-entro.button>
                 </form>
 
-                <x-entro.button x-on:click="$wire.mode = 'actions'">{{ __('Back') }}</x-entro.button>
+                <x-entro.button x-on:click="$wire.mode = 'actions'; $nextTick(() => $focus.within($el.closest('.entro-sheet').querySelector('[data-panel=actions]')).first())">{{ __('Back') }}</x-entro.button>
             </div>
         </x-entro.sheet>
     @endif

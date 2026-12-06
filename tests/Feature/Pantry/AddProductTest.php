@@ -277,6 +277,15 @@ class AddProductTest extends TestCase
             ->assertSeeHtml('wire:model.live.debounce.250ms="query"');
     }
 
+    public function test_each_step_focuses_its_first_field(): void
+    {
+        $this->form()
+            ->assertSeeHtml('x-init="$el.focus()"')
+            ->call('chooseNew')
+            ->assertSeeHtml('id="add-product-name"')
+            ->assertSeeHtml('x-init="$el.focus()"');
+    }
+
     public function test_changing_the_text_hides_the_open_food_facts_results(): void
     {
         Http::fake($this->offProduct());
