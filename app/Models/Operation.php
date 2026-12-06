@@ -22,7 +22,8 @@ class Operation extends Model
     protected function casts(): array
     {
         return [
-            'data' => 'array',
+            // As sent by the device: JSON objects stay objects, so "{}" is stored as "{}".
+            'data' => 'object',
             'occurred_at' => 'datetime',
             'received_at' => 'datetime',
             'applied_count' => 'integer',

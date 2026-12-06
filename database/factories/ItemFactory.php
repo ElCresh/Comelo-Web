@@ -16,14 +16,12 @@ class ItemFactory extends Factory
 {
     public function definition(): array
     {
-        // Product and place always belong to the same household as the item.
-        $household = Household::factory()->create();
-
+        // Product and place default to new rows of the item's household (given or created).
         return [
             'id' => (string) Str::uuid(),
-            'household_id' => $household->id,
-            'product_id' => Product::factory()->for($household),
-            'place_id' => Place::factory()->for($household),
+            'household_id' => Household::factory(),
+            'product_id' => fn (array $attributes) => Product::factory()->state(['household_id' => $attributes['household_id']]),
+            'place_id' => fn (array $attributes) => Place::factory()->state(['household_id' => $attributes['household_id']]),
             'count' => 1,
             'expiry_date' => null,
             'expiry_month_only' => false,

@@ -21,6 +21,7 @@ return [
         'already_member' => 'You are already a member of this household.',
         'registration_closed' => 'Registration is closed on this server.',
         'two_factor_required' => 'A two-factor authentication code is required.',
+        'invalid_cursor' => 'The cursor is not valid for this household.',
     ],
 
     /*

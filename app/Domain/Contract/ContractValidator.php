@@ -65,11 +65,13 @@ class ContractValidator
     /**
      * Validates an operation against the schema of its type (discriminator of Operation).
      *
-     * @param  array<string, mixed>  $operation
+     * Pass the decoded JSON object to tell an empty object from an empty list in "data".
+     *
+     * @param  array<string, mixed>|object  $operation
      */
-    public function validateOperation(array $operation): ContractResult
+    public function validateOperation(array|object $operation): ContractResult
     {
-        $type = $operation['type'] ?? null;
+        $type = is_array($operation) ? ($operation['type'] ?? null) : ($operation->type ?? null);
 
         if (! is_string($type) || ! $this->knowsOperationType($type)) {
             return ContractResult::invalid(['type' => [$this->message('enum', 'type')]]);

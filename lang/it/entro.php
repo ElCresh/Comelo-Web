@@ -21,6 +21,7 @@ return [
         'already_member' => 'Fai già parte di questa casa.',
         'registration_closed' => 'La registrazione è chiusa su questo server.',
         'two_factor_required' => 'È richiesto un codice di autenticazione a due fattori.',
+        'invalid_cursor' => 'Il cursore non è valido per questa casa.',
     ],
 
     /*

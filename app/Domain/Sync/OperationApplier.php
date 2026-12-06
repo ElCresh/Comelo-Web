@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Domain\Sync;
+
+use App\Domain\Contract\ContractValidator;
+use App\Domain\Sync\Operations\ItemAdd;
+use App\Domain\Sync\Operations\OperationHandler;
+use App\Domain\Sync\Operations\PlaceCreate;
+use App\Domain\Sync\Operations\PlaceDelete;
+use App\Domain\Sync\Operations\PlaceUpdate;
+use App\Domain\Sync\Operations\ProductCreate;
+use App\Models\Household;
+use App\Models\Operation;
+use App\Models\ProductAlias;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Container\Container;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use stdClass;
+
+/**
+ * Applies one operation of a sync request: duplicate check, type and data, product aliases,
+ * the rule of the type and the record in the operation log.
+ *
+ * Runs inside the sync transaction, under the household lock.
+ */
+class OperationApplier
+{
+    /**
+     * Rule of each operation type.
+     *
+     * @var array<string, class-string<OperationHandler>>
+     */
+    private const HANDLERS = [
+        'place.create' => PlaceCreate::class,
+        'place.update' => PlaceUpdate::class,
+        'place.delete' => PlaceDelete::class,
+        'product.create' => ProductCreate::class,
+        'item.add' => ItemAdd::class,
+    ];
+
+    /**
+     * Types that move packages: when rejected, they affected 0 packages (null for the others).
+     */
+    private const MOVEMENTS = ['item.add', 'item.consume', 'item.discard', 'item.remove', 'item.open', 'item.move'];
+
+    public function __construct(
+        private readonly ContractValidator $validator,
+        private readonly Container $container,
+    ) {}
+
+    /**
+     * @param  stdClass  $operation  The operation as sent (decoded JSON), with a valid envelope.
+     * @return array{operation_id: string, status: string, reason?: string}
+     */
+    public function apply(Household $household, User $user, stdClass $operation, CarbonImmutable $now): array
+    {
+        $id = $operation->id;
+
+        // 1. Duplicate in this household; an id of another household is never recorded.
+        $owner = DB::table('operations')->where('id', $id)->value('household_id');
+
+        if ($owner !== null) {
+            return ($owner === $household->getKey() ? Outcome::duplicate() : Outcome::rejected('id_conflict'))->result($id);
+        }
+
+        // Every change of one operation is undone together: a primary key taken meanwhile by
+        // another household (the id check and the insert are not atomic across households)
+        // becomes id_conflict and the next operation goes on.
+        try {
+            $outcome = DB::transaction(function () use ($household, $user, $operation, $now): Outcome {
+                $outcome = $this->outcome($household, $operation, $now);
+                $this->record($household, $user, $operation, $outcome, $now);
+
+                return $outcome;
+            });
+        } catch (UniqueConstraintViolationException) {
+            $outcome = Outcome::rejected('id_conflict');
+
+            try {
+                DB::transaction(fn () => $this->record($household, $user, $operation, $outcome, $now));
+            } catch (UniqueConstraintViolationException) {
+                // The operation id itself was taken by another household: not recorded.
+            }
+        }
+
+        return $outcome->result($id);
+    }
+
+    public function supports(string $type): bool
+    {
+        return isset(self::HANDLERS[$type]);
+    }
+
+    private function outcome(Household $household, stdClass $operation, CarbonImmutable $now): Outcome
+    {
+        // 2. Type and data.
+        if (! $this->validator->knowsOperationType($operation->type) || ! $this->supports($operation->type)) {
+            return Outcome::rejected('unsupported_operation');
+        }
+
+        if (! $this->validator->validateOperation($operation)->valid) {
+            return Outcome::rejected('invalid_data');
+        }
+
+        $data = json_decode(json_encode($operation->data, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+
+        // 3. Aliases. product.create keeps its own id: an alias id there is an id_conflict.
+        if ($operation->type !== 'product.create' && isset($data['product_id'])) {
+            $data['product_id'] = ProductAlias::where('household_id', $household->getKey())
+                ->where('old_product_id', $data['product_id'])
+                ->value('product_id') ?? $data['product_id'];
+        }
+
+        // 4. The rule of the type.
+        return $this->container->make(self::HANDLERS[$operation->type])->apply($household, $data, $now);
+    }
+
+    /**
+     * 5. Records the operation with the data as sent.
+     */
+    private function record(Household $household, User $user, stdClass $operation, Outcome $outcome, CarbonImmutable $now): void
+    {
+        $appliedCount = $outcome->status === Outcome::REJECTED
+            ? (in_array($operation->type, self::MOVEMENTS, true) ? 0 : null)
+            : $outcome->appliedCount;
+
+        Operation::create([
+            'id' => $operation->id,
+            'household_id' => $household->getKey(),
+            'user_id' => $user->getKey(),
+            'type' => $operation->type,
+            'data' => property_exists($operation, 'data') ? $operation->data : null,
+            'occurred_at' => Carbon::parse($operation->occurred_at)->utc(),
+            'received_at' => $now,
+            'status' => $outcome->status,
+            'reason' => $outcome->reason,
+            'applied_count' => $appliedCount,
+        ]);
+    }
+}

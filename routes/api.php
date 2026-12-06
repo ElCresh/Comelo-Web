@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\MembershipController;
 use App\Http\Controllers\Api\V1\OwnerController;
 use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Middleware\NoReferrer;
 use App\Models\Household;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -73,5 +74,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('invitations', [InvitationController::class, 'index']);
         Route::post('invitations', [InvitationController::class, 'store']);
         Route::delete('invitations/{invitationId}', [InvitationController::class, 'destroy']);
+
+        Route::get('snapshot', [SyncController::class, 'snapshot']);
+        Route::post('sync', [SyncController::class, 'sync']);
     });
 });
