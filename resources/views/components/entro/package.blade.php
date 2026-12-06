@@ -37,7 +37,7 @@
         '--label-tilt: '.round($tilt, 2).'deg',
     ]);
 
-    $due = $expiryLabel ?? $level->text() ?? '';
+    $due = $level->describe($expiryLabel);
     $tag = $href ? 'a' : 'button';
 @endphp
 
@@ -54,7 +54,9 @@
         <span class="entro-package__space"></span>
         <span class="entro-package__label">
             <span class="entro-package__name">{{ $name }}</span>
-            <span class="entro-package__due">{{ $due }}</span>
+            @if ($due !== '')
+                <span class="entro-package__due">{{ $due }}</span>
+            @endif
         </span>
         <span class="entro-package__space"></span>
         <span class="entro-package__push-bottom"></span>

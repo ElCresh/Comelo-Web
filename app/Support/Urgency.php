@@ -36,4 +36,14 @@ enum Urgency: string
             default => null,
         };
     }
+
+    /**
+     * What is written for an expiry: the level's word when it has one, followed by the caller's date.
+     */
+    public function describe(?string $label): string
+    {
+        $parts = array_filter([$this->text(), $label], fn (?string $part) => filled($part));
+
+        return implode(' · ', array_unique($parts));
+    }
 }

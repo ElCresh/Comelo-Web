@@ -919,9 +919,10 @@ a.entro-pad-row__main:hover {
     border-radius: var(--entro-radius-sheet);
     background-color: var(--entro-color-paper);
     background-image:
+        /* Flat paper: every text on the sheet keeps AA against paper, as checked by the shared tokens. */
         linear-gradient(
             color-mix(in srgb, var(--entro-color-paper) 75%, transparent),
-            color-mix(in srgb, color-mix(in srgb, var(--entro-color-paper), var(--entro-color-label-border) 25%) 75%, transparent)
+            color-mix(in srgb, var(--entro-color-paper) 75%, transparent)
         ),
         url('../../node_modules/entro-shared/assets/textures/paper.webp');
     background-size: auto, 256px auto;

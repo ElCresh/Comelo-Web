@@ -9,7 +9,7 @@
 
 @php
     $level = App\Support\Urgency::fromValue($urgency);
-    $due = $expiryLabel ?? $level->text() ?? '';
+    $due = $level->describe($expiryLabel);
     $tag = $href ? 'a' : 'div';
 @endphp
 

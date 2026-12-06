@@ -38,6 +38,28 @@ class PackageTest extends TestCase
         $view->assertSeeText('Today');
     }
 
+    public function test_urgency_word_stays_when_a_date_is_given(): void
+    {
+        app()->setLocale('it');
+
+        $this->blade('<x-entro.package name="Latte" urgency="expired" expiry-label="3 mar" shape="carton" uid="p7" />')
+            ->assertSeeText('Scaduto')
+            ->assertSeeText('3 mar');
+
+        $this->blade('<x-entro.pad-row name="Latte" urgency="expired" expiry-label="3 mar" />')
+            ->assertSeeText('Scaduto')
+            ->assertSeeText('3 mar');
+
+        $this->blade('<x-entro.pad-row name="Latte" urgency="today" expiry-label="6 dic" />')
+            ->assertSeeText('Oggi');
+    }
+
+    public function test_due_line_is_left_out_when_there_is_nothing_to_write(): void
+    {
+        $this->blade('<x-entro.package name="Riso" urgency="later" shape="box" uid="p8" />')
+            ->assertDontSee('entro-package__due', false);
+    }
+
     public function test_label_sits_on_the_label_zone_of_the_shape(): void
     {
         // jar label zone: x 11, y 38, w 42, h 26 on a 64 x 80 drawing.
