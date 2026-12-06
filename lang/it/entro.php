@@ -1,0 +1,60 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | API errors
+    |--------------------------------------------------------------------------
+    |
+    | Messages of the error bodies returned by the API, keyed by error code.
+    |
+    */
+
+    'errors' => [
+        'unauthenticated' => 'Non autenticato.',
+        'forbidden' => 'Questa azione non è consentita.',
+        'not_found' => 'Non trovato.',
+        'method_not_allowed' => 'Metodo non consentito.',
+        'too_many_requests' => 'Troppe richieste.',
+        'server_error' => 'Errore del server.',
+        'registration_closed' => 'La registrazione è chiusa su questo server.',
+        'two_factor_required' => 'È richiesto un codice di autenticazione a due fattori.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Accounts
+    |--------------------------------------------------------------------------
+    */
+
+    'auth' => [
+        'failed' => 'Le credenziali fornite non sono corrette.',
+        'two_factor_code_required' => 'Il codice a due fattori è obbligatorio.',
+        'two_factor_code_invalid' => 'Il codice a due fattori non è valido.',
+    ],
+
+    'invitations' => [
+        'invalid' => 'Il token di invito non è valido o è scaduto.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Households
+    |--------------------------------------------------------------------------
+    |
+    | Names given to the household and places created with a new account.
+    |
+    */
+
+    'households' => [
+        'default_name' => 'Casa mia',
+    ],
+
+    'places' => [
+        'fridge' => 'Frigo',
+        'freezer' => 'Freezer',
+        'pantry' => 'Dispensa',
+    ],
+
+];

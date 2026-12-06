@@ -146,7 +146,8 @@ return [
     'features' => [
         Features::registration(),
         Features::resetPasswords(),
-        Features::emailVerification(),
+        // Optional on Entro: ENTRO_EMAIL_VERIFICATION (see config/entro.php).
+        ...(env('ENTRO_EMAIL_VERIFICATION', false) ? [Features::emailVerification()] : []),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,

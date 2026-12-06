@@ -1,0 +1,5 @@
+{
+    "(and :count more error)": "(e :count altro errore)",
+    "(and :count more errors)": "(e altri :count errori)",
+    "The given data was invalid.": "I dati forniti non sono validi."
+}

@@ -24,4 +24,11 @@ class DashboardTest extends TestCase
         $response = $this->get(route('dashboard'));
         $response->assertOk();
     }
+
+    public function test_unverified_users_can_visit_the_dashboard_when_verification_is_off(): void
+    {
+        $this->actingAs(User::factory()->unverified()->create());
+
+        $this->get(route('dashboard'))->assertOk();
+    }
 }

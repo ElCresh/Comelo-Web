@@ -49,8 +49,33 @@ abstract class ContractRequest extends FormRequest
                         $validator->errors()->add($key, $message);
                     }
                 }
+
+                if ($result->valid && $validator->errors()->isEmpty()) {
+                    $this->afterContract($validator);
+                }
             },
         ];
+    }
+
+    /**
+     * Checks what the schema cannot express (uniqueness, passwords, ...). Runs only when the
+     * body matches the contract, so validated() has the documented shape.
+     */
+    protected function afterContract(Validator $validator): void
+    {
+        //
+    }
+
+    /**
+     * The decoded body as an array (objects become associative arrays).
+     *
+     * @param  array-key|null  $key
+     */
+    public function validated($key = null, $default = null): mixed
+    {
+        $body = json_decode(json_encode($this->body(), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+
+        return data_get(is_array($body) ? $body : [], $key, $default);
     }
 
     /**

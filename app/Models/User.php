@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, TwoFactorAuthenticatable;
@@ -32,6 +32,20 @@ class User extends Authenticatable
         'notifications_enabled',
         'notification_time',
         'notification_scope',
+    ];
+
+    /**
+     * Defaults of the personal settings, as in the database, so new models carry them too.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'locale' => 'en',
+        'timezone' => 'UTC',
+        'showcase_threshold_days' => 7,
+        'notifications_enabled' => true,
+        'notification_time' => '08:00',
+        'notification_scope' => 'due_soon',
     ];
 
     /**
@@ -65,6 +79,25 @@ class User extends Authenticatable
             'showcase_threshold_days' => 'integer',
             'notifications_enabled' => 'boolean',
         ];
+    }
+
+    /**
+     * Email verification applies only when the instance requires it (ENTRO_EMAIL_VERIFICATION);
+     * otherwise every address counts as verified.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return ! config('entro.email_verification') || parent::hasVerifiedEmail();
+    }
+
+    /**
+     * Sends the verification email only when the instance requires verification.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        if (config('entro.email_verification')) {
+            parent::sendEmailVerificationNotification();
+        }
     }
 
     /**

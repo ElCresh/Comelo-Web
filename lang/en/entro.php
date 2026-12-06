@@ -1,0 +1,60 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | API errors
+    |--------------------------------------------------------------------------
+    |
+    | Messages of the error bodies returned by the API, keyed by error code.
+    |
+    */
+
+    'errors' => [
+        'unauthenticated' => 'Unauthenticated.',
+        'forbidden' => 'This action is not allowed.',
+        'not_found' => 'Not found.',
+        'method_not_allowed' => 'Method not allowed.',
+        'too_many_requests' => 'Too many requests.',
+        'server_error' => 'Server error.',
+        'registration_closed' => 'Registration is closed on this server.',
+        'two_factor_required' => 'A two-factor authentication code is required.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Accounts
+    |--------------------------------------------------------------------------
+    */
+
+    'auth' => [
+        'failed' => 'The provided credentials are incorrect.',
+        'two_factor_code_required' => 'The two-factor code is required.',
+        'two_factor_code_invalid' => 'The two-factor code is invalid.',
+    ],
+
+    'invitations' => [
+        'invalid' => 'The invitation token is invalid or has expired.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Households
+    |--------------------------------------------------------------------------
+    |
+    | Names given to the household and places created with a new account.
+    |
+    */
+
+    'households' => [
+        'default_name' => 'My home',
+    ],
+
+    'places' => [
+        'fridge' => 'Fridge',
+        'freezer' => 'Freezer',
+        'pantry' => 'Pantry',
+    ],
+
+];

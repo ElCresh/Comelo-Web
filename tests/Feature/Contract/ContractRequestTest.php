@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\Contract;
 
-use Illuminate\Routing\Events\RouteMatched;
-use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Event;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\AssertionFailedError;
 use Tests\Concerns\AssertsContract;
@@ -18,14 +16,9 @@ class ContractRequestTest extends TestCase
     {
         parent::setUp();
 
-        // Minimal stand-in for the locale middleware: picks the locale from Accept-Language.
-        Event::listen(RouteMatched::class, function (RouteMatched $event): void {
-            App::setLocale($event->request->getPreferredLanguage(['en', 'it']) ?? 'en');
-        });
-
         Route::post('/_test/contract/households', fn (HouseholdCreateTestRequest $request) => response()->json([
             'name' => $request->json('name'),
-        ], 201));
+        ], 201))->middleware(SetLocale::class);
     }
 
     public function test_empty_body_fails_with_laravel_validation_format(): void
@@ -74,6 +67,13 @@ class ContractRequestTest extends TestCase
         $this->assertSame('The name field is required.', $english->json('errors.name.0'));
         $this->assertSame('Il campo name è obbligatorio.', $italian->json('errors.name.0'));
         $this->assertSame('Il campo name è obbligatorio.', $italian->json('message'));
+    }
+
+    public function test_summary_of_several_errors_is_in_the_locale(): void
+    {
+        $response = $this->postJson('/_test/contract/households', ['colour' => 'red'], ['Accept-Language' => 'it']);
+
+        $this->assertStringEndsWith('(e 1 altro errore)', $response->json('message'));
     }
 
     public function test_contract_assertion_fails_on_a_body_outside_the_contract(): void

@@ -134,6 +134,17 @@ class ContractValidatorTest extends TestCase
         $this->assertSame(['name'], array_keys($result->errors));
     }
 
+    public function test_required_properties_with_a_default_are_still_required(): void
+    {
+        $result = $this->validator->validate(['locale' => 'it'], 'Settings');
+
+        $this->assertFalse($result->valid);
+        $this->assertSame(
+            ['timezone', 'showcase_threshold_days', 'notifications_enabled', 'notification_time', 'notification_scope'],
+            array_keys($result->errors),
+        );
+    }
+
     public function test_unknown_schema_is_rejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);

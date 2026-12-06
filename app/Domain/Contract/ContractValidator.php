@@ -124,6 +124,9 @@ class ContractValidator
 
         $validator = new Validator(max_errors: self::MAX_ERRORS, stop_at_first_error: false);
 
+        // "default" documents the server's value; it must not fill in a missing required property.
+        $validator->parser()->setOption('allowDefaults', false);
+
         $validator->resolver()->registerRaw((object) [
             '$schema' => 'https://json-schema.org/draft/2020-12/schema',
             '$id' => self::BASE_ID,
