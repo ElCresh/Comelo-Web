@@ -283,7 +283,11 @@ class AddProductTest extends TestCase
             ->assertSeeHtml('x-init="$el.focus()"')
             ->call('chooseNew')
             ->assertSeeHtml('id="add-product-name"')
-            ->assertSeeHtml('x-init="$el.focus()"');
+            ->assertSeeHtml('autofocus');
+
+        $html = $this->form()->call('chooseNew')->html();
+        $this->assertMatchesRegularExpression('/<input[^>]*id="add-product-name"[^>]*autofocus/s', $html);
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*id="add-product-count"[^>]*autofocus/s', $html);
     }
 
     public function test_changing_the_text_hides_the_open_food_facts_results(): void

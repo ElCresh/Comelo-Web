@@ -535,7 +535,7 @@ new class extends Component {
                     @enderror
 
                     @if ($choice['source'] === 'new')
-                        <x-entro.field :label="__('Name')" name="name" id="add-product-name" :error="$errors->first('name')" wire:model="name" x-init="$el.focus()" />
+                        <x-entro.field :label="__('Name')" name="name" id="add-product-name" :error="$errors->first('name')" wire:model="name" autofocus x-init="$el.focus()" />
                         @if (($choice['barcode'] ?? null) !== null)
                             <p class="entro-item-sheet__details">{{ __('Barcode :code', ['code' => $choice['barcode']]) }}</p>
                         @endif
@@ -569,6 +569,7 @@ new class extends Component {
                         inputmode="numeric"
                         :error="$errors->first('count')"
                         wire:model="count"
+                        :autofocus="$choice['source'] !== 'new'"
                         :x-init="$choice['source'] !== 'new' ? '$el.focus()' : null"
                     />
                     <x-entro.field
