@@ -64,6 +64,32 @@ final class ContractErrorMap
      */
     private static function relabel(string $message, string $path): string
     {
-        return str_replace(str_replace('_', ' ', $path), self::label($path), $message);
+        $message = str_replace(str_replace('_', ' ', $path), self::label($path), $message);
+
+        return self::relabelOther($message, $path);
+    }
+
+    /**
+     * The dependentRequired message also names the field that needs this one (":other", the
+     * bare property name with spaces): it gets the label of that sibling property too.
+     */
+    private static function relabelOther(string $message, string $path): string
+    {
+        $template = preg_quote((string) __('contract.dependentRequired'), '/');
+        $pattern = '/^'.str_replace(
+            [preg_quote(':attribute', '/'), preg_quote(':other', '/')],
+            ['.+?', '(.+?)'],
+            $template,
+        ).'$/u';
+
+        if (preg_match($pattern, $message, $match, PREG_OFFSET_CAPTURE) !== 1 || ! isset($match[1])) {
+            return $message;
+        }
+
+        [$other, $offset] = $match[1];
+        $parent = implode('.', array_slice(explode('.', $path), 0, -1));
+        $label = self::label(ltrim($parent.'.'.str_replace(' ', '_', $other), '.'));
+
+        return substr_replace($message, $label, $offset, strlen($other));
     }
 }

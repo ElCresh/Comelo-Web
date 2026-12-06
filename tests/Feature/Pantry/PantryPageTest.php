@@ -80,8 +80,8 @@ class PantryPageTest extends TestCase
             ->assertSee('href="'.config('entro.source_url').'"', false);
 
         // The item without a date is in the pad but not in the showcase.
-        $this->assertSame(1, substr_count($response->getContent(), 'Rice &amp; beans'));
-        $this->assertSame(2, substr_count($response->getContent(), 'Greek yogurt'));
+        $this->assertSame(1, substr_count($response->getContent(), '>Rice &amp; beans'));
+        $this->assertSame(2, substr_count($response->getContent(), '>Greek yogurt'));
 
         $this->assertSame($this->household->id, $this->user->fresh()->web_household_id);
     }

@@ -1,0 +1,741 @@
+<?php
+
+use App\Domain\Households\HouseholdFor;
+use App\Domain\Pantry\ContractErrorMap;
+use App\Domain\Pantry\OperationNotice;
+use App\Domain\Pantry\PantryData;
+use App\Domain\Pantry\PantryRow;
+use App\Domain\Pantry\PantryView;
+use App\Domain\Pantry\WebOperations;
+use App\Models\Household;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
+use Livewire\Component;
+
+new class extends Component {
+    #[Locked]
+    public string $householdId;
+
+    /**
+     * Key of the pantry line the sheet was opened on, and the ids of its items at that time:
+     * if another device empties the oldest item, the line is found again by its other items.
+     */
+    #[Locked]
+    public ?string $rowKey = null;
+
+    #[Locked]
+    public array $itemIds = [];
+
+    /**
+     * Packages in the line when the sheet was opened: the counter goes up to this number.
+     */
+    #[Locked]
+    public int $rowCount = 0;
+
+    /**
+     * Values of the forms when the sheet was opened: only the fields changed are sent.
+     */
+    #[Locked]
+    public array $original = [];
+
+    /**
+     * Outcome of the last action that was not fully applied.
+     *
+     * @var array{type: string, message: string}|null
+     */
+    #[Locked]
+    public ?array $notice = null;
+
+    public bool $open = false;
+
+    /**
+     * Panel of the sheet: actions, move or edit. Switched in the browser.
+     */
+    public string $mode = 'actions';
+
+    public $count = 1;
+
+    public $openedShelfLifeDays = null;
+
+    public ?string $expiryDate = null;
+
+    public bool $expiryMonthOnly = false;
+
+    public ?string $openedOn = null;
+
+    public $itemOpenedShelfLifeDays = null;
+
+    public ?string $productName = null;
+
+    public ?string $productBrand = null;
+
+    public ?string $productShape = null;
+
+    public ?string $productBarcode = null;
+
+    public $productTypicalShelfLifeDays = null;
+
+    public function mount(string $householdId): void
+    {
+        $this->householdId = $householdId;
+    }
+
+    #[On('open-sheet')]
+    public function openSheet(string $key, string $mode = 'actions'): void
+    {
+        $this->resetErrorBag();
+        $this->notice = null;
+        $this->rowKey = $key;
+        $this->itemIds = [$key];
+
+        $pantry = $this->pantry();
+        $row = $pantry?->row($key);
+
+        if ($row === null) {
+            $this->gone($pantry !== null);
+
+            return;
+        }
+
+        $item = $row->oldest();
+        $product = $row->product;
+
+        $this->itemIds = $row->itemIds;
+        $this->rowCount = $row->count;
+        $this->mode = in_array($mode, ['actions', 'move', 'edit'], true) ? $mode : 'actions';
+        $this->count = 1;
+        $this->openedShelfLifeDays = $product->opened_shelf_life_days;
+
+        $this->expiryDate = $item->expiry_date;
+        $this->expiryMonthOnly = (bool) $item->expiry_month_only;
+        $this->openedOn = $item->opened_on;
+        $this->itemOpenedShelfLifeDays = $item->opened_shelf_life_days;
+
+        $this->productName = $product->name;
+        $this->productBrand = $product->brand;
+        $this->productShape = $product->shape;
+        $this->productBarcode = $product->barcode;
+        $this->productTypicalShelfLifeDays = $product->typical_shelf_life_days;
+
+        $this->original = [
+            'item' => [
+                'expiry_date' => $item->expiry_date,
+                'expiry_month_only' => (bool) $item->expiry_month_only,
+                'opened_on' => $item->opened_on,
+                'opened_shelf_life_days' => $item->opened_shelf_life_days,
+            ],
+            'product' => [
+                'name' => $product->name,
+                'brand' => $product->brand,
+                'shape' => $product->shape,
+                'barcode' => $product->barcode,
+                'typical_shelf_life_days' => $product->typical_shelf_life_days,
+            ],
+        ];
+
+        $this->open = true;
+    }
+
+    public function consume(): void
+    {
+        $this->take('item.consume');
+    }
+
+    public function discard(): void
+    {
+        $this->take('item.discard');
+    }
+
+    public function remove(): void
+    {
+        $this->take('item.remove');
+    }
+
+    /**
+     * Opens one package of the line; the rest stays closed.
+     */
+    public function useSome(): void
+    {
+        [$household, $row] = $this->current();
+
+        if ($row === null || $row->opened) {
+            return;
+        }
+
+        $data = [
+            'item_id' => $row->oldest()->getKey(),
+            'new_item_id' => WebOperations::newId(),
+            'opened_on' => $this->today(),
+        ];
+
+        $days = self::number($this->openedShelfLifeDays);
+
+        if ($days !== null) {
+            $data['opened_shelf_life_days'] = $days;
+        }
+
+        $this->apply($household, [['type' => 'item.open', 'data' => $data]], [
+            'data.opened_shelf_life_days' => 'openedShelfLifeDays',
+        ]);
+    }
+
+    /**
+     * Moves the packages of the counter to another place, into the identical line already there
+     * if there is one.
+     */
+    public function moveTo(string $placeId): void
+    {
+        [$household, $row, $pantry] = $this->current();
+
+        if ($row === null || ! $this->countFits()) {
+            return;
+        }
+
+        $this->apply($household, [['type' => 'item.move', 'data' => [
+            'item_id' => $row->oldest()->getKey(),
+            'count' => self::number($this->count),
+            'place_id' => $placeId,
+            'target_item_id' => self::identicalIn($pantry, $row, $placeId) ?? WebOperations::newId(),
+        ]]], ['data.count' => 'count']);
+    }
+
+    /**
+     * Writes the expiry and the opening data changed in the form on every item of the line.
+     */
+    public function saveItem(): void
+    {
+        [$household, $row] = $this->current();
+
+        if ($row === null) {
+            return;
+        }
+
+        $original = $this->original['item'];
+        $data = [];
+        $expiry = self::text($this->expiryDate);
+
+        if ($expiry !== $original['expiry_date'] || $this->expiryMonthOnly !== $original['expiry_month_only']) {
+            $data['expiry_date'] = $expiry;
+            $data['expiry_month_only'] = $this->expiryMonthOnly;
+        }
+
+        if ($row->opened) {
+            $openedOn = self::text($this->openedOn);
+            $days = self::number($this->itemOpenedShelfLifeDays);
+
+            if ($openedOn !== $original['opened_on']) {
+                $data['opened_on'] = $openedOn;
+            }
+
+            if ($days !== $original['opened_shelf_life_days']) {
+                $data['opened_shelf_life_days'] = $days;
+            }
+        }
+
+        if ($data === []) {
+            $this->open = false;
+
+            return;
+        }
+
+        $operations = array_map(
+            fn (string $itemId): array => ['type' => 'item.update', 'data' => ['item_id' => $itemId] + $data],
+            $row->itemIds,
+        );
+
+        $this->apply($household, $operations, [
+            'data.expiry_date' => 'expiryDate',
+            'data.expiry_month_only' => 'expiryMonthOnly',
+            'data.opened_on' => 'openedOn',
+            'data.opened_shelf_life_days' => 'itemOpenedShelfLifeDays',
+        ], keepOpenWhenRejected: true, reasonFields: ['opened_on_required' => 'openedOn']);
+    }
+
+    /**
+     * Writes the product fields changed in the form.
+     */
+    public function saveProduct(): void
+    {
+        [$household, $row] = $this->current();
+
+        if ($row === null) {
+            return;
+        }
+
+        $values = [
+            'name' => self::text($this->productName),
+            'brand' => self::text($this->productBrand),
+            'shape' => self::text($this->productShape),
+            'barcode' => self::text($this->productBarcode),
+            'typical_shelf_life_days' => self::number($this->productTypicalShelfLifeDays),
+        ];
+
+        $data = array_filter(
+            $values,
+            fn ($value, string $field): bool => $value !== $this->original['product'][$field],
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        if ($data === []) {
+            $this->open = false;
+
+            return;
+        }
+
+        $this->apply($household, [['type' => 'product.update', 'data' => ['product_id' => $row->product->getKey()] + $data]], [
+            'data.name' => 'productName',
+            'data.brand' => 'productBrand',
+            'data.shape' => 'productShape',
+            'data.barcode' => 'productBarcode',
+            'data.typical_shelf_life_days' => 'productTypicalShelfLifeDays',
+        ], keepOpenWhenRejected: true, reasonFields: [
+            'invalid_barcode' => 'productBarcode',
+            'barcode_in_use' => 'productBarcode',
+            'invalid_data' => 'productName',
+        ]);
+    }
+
+    /**
+     * consume, discard or remove the packages of the counter, oldest first.
+     */
+    protected function take(string $type): void
+    {
+        [$household, $row] = $this->current();
+
+        if ($row === null || ! $this->countFits()) {
+            return;
+        }
+
+        $this->apply($household, [['type' => $type, 'data' => [
+            'item_id' => $row->oldest()->getKey(),
+            'count' => self::number($this->count),
+        ]]], ['data.count' => 'count']);
+    }
+
+    /**
+     * The counter never goes past the packages the line had when the sheet was opened; fewer
+     * left by then is the contract's "reduced".
+     */
+    protected function countFits(): bool
+    {
+        $count = self::number($this->count);
+
+        if (is_int($count) && $count > $this->rowCount) {
+            $this->addError('count', trans_choice('There is only :count package.|There are only :count packages.', $this->rowCount, ['count' => $this->rowCount]));
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  list<array{type: string, data: array<string, mixed>}>  $operations
+     * @param  array<string, string>  $fieldMap  Contract path => form field, for contract errors.
+     * @param  array<string, string>  $reasonFields  Rejection reason => form field it is shown on.
+     */
+    protected function apply(Household $household, array $operations, array $fieldMap, bool $keepOpenWhenRejected = false, array $reasonFields = []): void
+    {
+        $this->resetErrorBag();
+
+        try {
+            $result = app(WebOperations::class)->apply($household, Auth::user(), $operations);
+        } catch (ModelNotFoundException) {
+            $this->gone(false);
+
+            return;
+        }
+
+        if (! $result->valid()) {
+            foreach (ContractErrorMap::toForm($result->errors(), $fieldMap) as $field => $messages) {
+                foreach ($messages as $message) {
+                    $this->addError($field, $message);
+                }
+            }
+
+            return;
+        }
+
+        $problem = $result->firstProblem();
+        $notice = OperationNotice::from($problem);
+
+        if ($notice !== null && $notice->type === 'error' && $keepOpenWhenRejected) {
+            $field = $reasonFields[$problem['reason'] ?? ''] ?? null;
+
+            if ($field === null) {
+                $this->notice = $notice->toArray();
+            } else {
+                $this->addError($field, $notice->message);
+            }
+
+            return;
+        }
+
+        $this->notice = $notice?->toArray();
+
+        $this->open = false;
+        $this->dispatch('pantry-changed');
+    }
+
+    /**
+     * The line is no longer there (or the household is no longer visible): close and reload.
+     */
+    protected function gone(bool $tell): void
+    {
+        $this->open = false;
+        $this->notice = $tell ? (new OperationNotice('warning', OperationNotice::message('item_closed')))->toArray() : null;
+        $this->dispatch('pantry-changed');
+    }
+
+    /**
+     * The household, the line of the sheet as it is now, and the pantry; the line is null (and
+     * the sheet closed) when it is gone.
+     *
+     * @return array{0: ?Household, 1: ?PantryRow, 2: ?PantryData}
+     */
+    protected function current(): array
+    {
+        $household = $this->household();
+        $pantry = $household === null ? null : app(PantryView::class)($household, Auth::user());
+        $row = $pantry === null ? null : $this->findRow($pantry);
+
+        if ($row === null) {
+            $this->gone($pantry !== null);
+        }
+
+        return [$household, $row, $pantry];
+    }
+
+    protected function findRow(PantryData $pantry): ?PantryRow
+    {
+        if ($this->rowKey === null) {
+            return null;
+        }
+
+        return $pantry->row($this->rowKey) ?? collect($pantry->rows())
+            ->first(fn (PantryRow $row): bool => array_intersect($row->itemIds, $this->itemIds) !== []);
+    }
+
+    protected function household(): ?Household
+    {
+        try {
+            return app(HouseholdFor::class)(Auth::user(), $this->householdId);
+        } catch (ModelNotFoundException) {
+            return null;
+        }
+    }
+
+    protected function pantry(): ?PantryData
+    {
+        $household = $this->household();
+
+        return $household === null ? null : app(PantryView::class)($household, Auth::user());
+    }
+
+    /**
+     * The person's calendar day, as the pantry counts days.
+     */
+    protected function today(): string
+    {
+        try {
+            return CarbonImmutable::now(Auth::user()->timezone ?: 'UTC')->toDateString();
+        } catch (\Throwable) {
+            return CarbonImmutable::now('UTC')->toDateString();
+        }
+    }
+
+    /**
+     * The oldest line of the destination identical to $row (same product and expiry, neither
+     * opened), whose item the moved packages join.
+     */
+    protected static function identicalIn(PantryData $pantry, PantryRow $row, string $placeId): ?string
+    {
+        if ($row->opened) {
+            return null;
+        }
+
+        foreach ($pantry->places as $group) {
+            if ($group['place']->getKey() !== $placeId) {
+                continue;
+            }
+
+            foreach ($group['rows'] as $candidate) {
+                if (! $candidate->opened
+                    && $candidate->product->getKey() === $row->product->getKey()
+                    && $candidate->expiryDate === $row->expiryDate
+                    && $candidate->monthOnly === $row->monthOnly) {
+                    return $candidate->oldest()->getKey();
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A form value as the contract wants a whole number; anything else is passed on as typed,
+     * so that the contract reports it on the field.
+     */
+    protected static function number(mixed $value): mixed
+    {
+        if ($value === null || is_int($value)) {
+            return $value;
+        }
+
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        return preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : $value;
+    }
+
+    /**
+     * Shapes a product can be given by hand, with their names; no shape keeps the one found on
+     * Open Food Facts.
+     *
+     * @return array<string, string>
+     */
+    protected static function shapes(): array
+    {
+        return [
+            'jar' => __('Jar'),
+            'bottle' => __('Bottle'),
+            'can' => __('Can'),
+            'box' => __('Box'),
+            'carton' => __('Carton'),
+            'bag' => __('Bag'),
+            'tray' => __('Tray'),
+            'egg-carton' => __('Egg carton'),
+            'generic' => __('Other'),
+        ];
+    }
+
+    protected static function text(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
+    }
+
+    public function render()
+    {
+        $pantry = $this->open ? $this->pantry() : null;
+        $row = $pantry === null ? null : $this->findRow($pantry);
+
+        if ($this->open && $row === null) {
+            $this->open = false;
+        }
+
+        $places = $row === null ? [] : array_values(array_filter(
+            array_column($pantry->places, 'place'),
+            fn ($place): bool => $place->getKey() !== $row->placeId,
+        ));
+
+        $placeName = $row === null ? null : collect($pantry->places)
+            ->first(fn (array $group): bool => $group['place']->getKey() === $row->placeId)['place']->name ?? null;
+
+        return $this->view([
+            'row' => $row,
+            'places' => $places,
+            'shapes' => self::shapes(),
+            'details' => $row === null ? '' : implode(' · ', array_filter([
+                $row->urgency->describe($row->expiryLabel),
+                $row->quantity,
+                $placeName,
+            ], fn (?string $part): bool => filled($part))),
+        ]);
+    }
+};
+?>
+
+<div class="entro-item-sheet">
+    @if ($notice !== null && ! $open)
+        <div
+            class="entro-toast"
+            wire:key="notice-{{ md5(json_encode($notice)) }}"
+            x-data="{ shown: true }"
+            x-show="shown"
+            x-init="setTimeout(() => shown = false, 8000)"
+            x-on:click="shown = false"
+        >
+            <x-entro.notice :type="$notice['type']">{{ $notice['message'] }}</x-entro.notice>
+        </div>
+    @endif
+
+    @if ($row !== null)
+        <x-entro.sheet :title="$row->name" show="$wire.open" id="item-sheet" wire:key="item-sheet-{{ $rowKey }}">
+            <p class="entro-item-sheet__details">
+                {{ $details }}
+                @if ($row->opened && $row->openedOn)
+                    <br>{{ __('Opened on :date', ['date' => \Carbon\Carbon::parse($row->openedOn)->isoFormat('ll')]) }}
+                @endif
+            </p>
+
+            @if ($notice !== null && $open)
+                <x-entro.notice :type="$notice['type']">{{ $notice['message'] }}</x-entro.notice>
+            @endif
+
+            @error(ContractErrorMap::GENERAL)
+                <x-entro.notice type="error">{{ $message }}</x-entro.notice>
+            @enderror
+
+            @if ($rowCount > 1)
+                <div class="entro-item-sheet__counter" x-show="$wire.mode !== 'edit'">
+                    <x-entro.button
+                        class="entro-item-sheet__step"
+                        aria-label="{{ __('One less') }}"
+                        x-on:click="$wire.count = Math.max(1, (parseInt($wire.count) || 1) - 1)"
+                    >−</x-entro.button>
+                    <x-entro.field
+                        :label="__('How many')"
+                        name="count"
+                        id="item-sheet-count"
+                        type="number"
+                        min="1"
+                        max="{{ $rowCount }}"
+                        inputmode="numeric"
+                        :hint="__('Out of :count', ['count' => $rowCount])"
+                        :error="$errors->first('count')"
+                        wire:model="count"
+                    />
+                    <x-entro.button
+                        class="entro-item-sheet__step"
+                        aria-label="{{ __('One more') }}"
+                        x-on:click="$wire.count = Math.min({{ $rowCount }}, (parseInt($wire.count) || 0) + 1)"
+                    >+</x-entro.button>
+                </div>
+            @elseif ($errors->has('count'))
+                <x-entro.notice type="error">{{ $errors->first('count') }}</x-entro.notice>
+            @endif
+
+            <div class="entro-item-sheet__panel" x-show="$wire.mode === 'actions'">
+                <div class="entro-item-sheet__actions">
+                    <x-entro.button variant="primary" class="is-wide" wire:click="consume" :autofocus="$mode === 'actions'">{{ __('Used up') }}</x-entro.button>
+                    @unless ($row->opened)
+                        <x-entro.button wire:click="useSome">{{ __('Use some') }}</x-entro.button>
+                    @endunless
+                    <x-entro.button wire:click="discard">{{ __('Thrown away') }}</x-entro.button>
+                    <x-entro.button x-on:click="$wire.mode = 'move'">{{ __('Move') }}</x-entro.button>
+                    <x-entro.button x-on:click="$wire.mode = 'edit'">{{ __('Edit') }}</x-entro.button>
+                    <x-entro.button wire:click="remove" @class(['is-wide' => ! $row->opened])>{{ __('Delete (added by mistake)') }}</x-entro.button>
+                </div>
+
+                @unless ($row->opened)
+                    <x-entro.field
+                        :label="__('Days it keeps once opened')"
+                        name="openedShelfLifeDays"
+                        id="item-sheet-opened-days"
+                        type="number"
+                        min="1"
+                        inputmode="numeric"
+                        :hint="__('Used by “Use some”; proposed from the last time.')"
+                        :error="$errors->first('openedShelfLifeDays')"
+                        wire:model="openedShelfLifeDays"
+                    />
+                @endunless
+            </div>
+
+            <div class="entro-item-sheet__panel" x-show="$wire.mode === 'move'" x-cloak>
+                <h3 class="entro-item-sheet__heading">{{ __('Move to') }}</h3>
+                @if ($places === [])
+                    <p class="entro-item-sheet__details">{{ __('There is no other place.') }}</p>
+                @else
+                    <div class="entro-item-sheet__actions">
+                        @foreach ($places as $place)
+                            <x-entro.button wire:key="move-{{ $place->getKey() }}" wire:click="moveTo({{ Js::from($place->getKey()) }})" :autofocus="$mode === 'move' && $loop->first">{{ $place->name }}</x-entro.button>
+                        @endforeach
+                    </div>
+                @endif
+                <x-entro.button x-on:click="$wire.mode = 'actions'">{{ __('Back') }}</x-entro.button>
+            </div>
+
+            <div class="entro-item-sheet__panel" x-show="$wire.mode === 'edit'" x-cloak>
+                <form class="entro-item-sheet__form" wire:submit="saveItem">
+                    <h3 class="entro-item-sheet__heading">{{ __('This package') }}</h3>
+                    <x-entro.field
+                        :label="__('Expiry date')"
+                        name="expiryDate"
+                        id="item-sheet-expiry"
+                        type="date"
+                        :error="$errors->first('expiryDate')"
+                        wire:model="expiryDate"
+                        :autofocus="$mode === 'edit'"
+                    />
+                    <label class="entro-check">
+                        <input type="checkbox" class="entro-check__box entro-focus" wire:model="expiryMonthOnly">
+                        <span>{{ __('Only month and year') }}</span>
+                    </label>
+                    @error('expiryMonthOnly')
+                        <p class="entro-field__error">{{ $message }}</p>
+                    @enderror
+                    @if ($row->opened)
+                        <x-entro.field
+                            :label="__('Opened on')"
+                            name="openedOn"
+                            id="item-sheet-opened-on"
+                            type="date"
+                            :error="$errors->first('openedOn')"
+                            wire:model="openedOn"
+                        />
+                        <x-entro.field
+                            :label="__('Days it keeps once opened')"
+                            name="itemOpenedShelfLifeDays"
+                            id="item-sheet-item-opened-days"
+                            type="number"
+                            min="1"
+                            inputmode="numeric"
+                            :error="$errors->first('itemOpenedShelfLifeDays')"
+                            wire:model="itemOpenedShelfLifeDays"
+                        />
+                    @endif
+                    <x-entro.button type="submit" variant="primary">{{ __('Save the package') }}</x-entro.button>
+                </form>
+
+                <form class="entro-item-sheet__form" wire:submit="saveProduct">
+                    <h3 class="entro-item-sheet__heading">{{ __('The product') }}</h3>
+                    <x-entro.field :label="__('Name')" name="productName" id="item-sheet-name" :error="$errors->first('productName')" wire:model="productName" />
+                    <x-entro.field :label="__('Brand')" name="productBrand" id="item-sheet-brand" :error="$errors->first('productBrand')" wire:model="productBrand" />
+                    <div @class(['entro-field', 'has-error' => $errors->has('productShape')])>
+                        <label for="item-sheet-shape" class="entro-field__label">{{ __('Shape') }}</label>
+                        <div class="entro-field__well">
+                            <select
+                                id="item-sheet-shape"
+                                name="productShape"
+                                class="entro-field__input entro-field__input--select"
+                                wire:model="productShape"
+                                @error('productShape') aria-invalid="true" aria-describedby="item-sheet-shape-error" @enderror
+                            >
+                                <option value="">{{ __('As found on Open Food Facts') }}</option>
+                                @foreach ($shapes as $shape => $shapeName)
+                                    <option value="{{ $shape }}">{{ $shapeName }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @error('productShape')
+                            <p id="item-sheet-shape-error" class="entro-field__error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <x-entro.field :label="__('Barcode')" name="productBarcode" id="item-sheet-barcode" inputmode="numeric" :error="$errors->first('productBarcode')" wire:model="productBarcode" />
+                    <x-entro.field
+                        :label="__('Typical shelf life in days')"
+                        name="productTypicalShelfLifeDays"
+                        id="item-sheet-typical-days"
+                        type="number"
+                        min="1"
+                        inputmode="numeric"
+                        :error="$errors->first('productTypicalShelfLifeDays')"
+                        wire:model="productTypicalShelfLifeDays"
+                    />
+                    <x-entro.button type="submit" variant="primary">{{ __('Save the product') }}</x-entro.button>
+                </form>
+
+                <x-entro.button x-on:click="$wire.mode = 'actions'">{{ __('Back') }}</x-entro.button>
+            </div>
+        </x-entro.sheet>
+    @endif
+</div>

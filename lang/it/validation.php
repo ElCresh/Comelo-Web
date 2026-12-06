@@ -194,7 +194,7 @@ return [
         'new_item_id' => 'confezione',
         'opened_on' => 'data di apertura',
         'opened_shelf_life_days' => 'giorni dopo l\'apertura',
-        'package_description' => 'confezione',
+        'package_description' => 'descrizione della confezione',
         'place_id' => 'posto',
         'position' => 'posizione',
         'product_id' => 'prodotto',

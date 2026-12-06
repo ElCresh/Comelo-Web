@@ -12,11 +12,11 @@ class ContractErrorMapTest extends TestCase
     /**
      * @return array<string, list<string>>
      */
-    private function contractErrors(array $data): array
+    private function contractErrors(array $data, string $type = 'item.add'): array
     {
         $result = app(ContractValidator::class)->validateOperation([
             'id' => '01939b7e-0f2a-7c3d-8e4f-5a6b7c8d9e0f',
-            'type' => 'item.add',
+            'type' => $type,
             'occurred_at' => '2026-12-06T10:00:00Z',
             'data' => $data,
         ]);
@@ -82,5 +82,35 @@ class ContractErrorMapTest extends TestCase
         $this->assertSame(['count', ContractErrorMap::GENERAL], array_keys($form));
         $this->assertCount(2, $form[ContractErrorMap::GENERAL]);
         $this->assertSame([], ContractErrorMap::toForm([], ['data.count' => 'count']));
+    }
+
+    public function test_the_other_field_of_a_dependent_message_is_labelled_too(): void
+    {
+        App::setLocale('it');
+        $errors = $this->contractErrors([
+            'item_id' => '01939b7e-0f2a-7c3d-8e4f-5a6b7c8d9e10',
+            'expiry_date' => '2027-03-01',
+        ], 'item.update');
+
+        $form = ContractErrorMap::toForm($errors, ['data.expiry_month_only' => 'monthOnly']);
+
+        $this->assertSame(['Il campo solo mese e anno è obbligatorio quando è presente data di scadenza.'], $form['monthOnly']);
+
+        App::setLocale('en');
+        $form = ContractErrorMap::toForm($this->contractErrors([
+            'item_id' => '01939b7e-0f2a-7c3d-8e4f-5a6b7c8d9e10',
+            'opened_shelf_life_days' => 3,
+            'expiry_month_only' => false,
+        ], 'item.update'), []);
+
+        $this->assertSame(['The expiry date field is required when expiry month only is present.'], $form[ContractErrorMap::GENERAL]);
+    }
+
+    public function test_package_description_has_its_own_label(): void
+    {
+        App::setLocale('it');
+
+        $this->assertSame('descrizione della confezione', ContractErrorMap::label('data.package_description'));
+        $this->assertNotSame(ContractErrorMap::label('data.item_id'), ContractErrorMap::label('data.package_description'));
     }
 }

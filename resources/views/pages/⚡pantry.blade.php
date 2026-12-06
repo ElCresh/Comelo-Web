@@ -6,7 +6,9 @@ use App\Domain\Pantry\PantryView;
 use App\Models\Household;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Js;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 new class extends Component {
@@ -54,6 +56,22 @@ new class extends Component {
         if ($household !== null && $household->last_seq === $this->cursor) {
             $this->skipRender();
         }
+    }
+
+    /**
+     * A sheet or form changed the pantry: render() reads it again (and the cursor with it).
+     */
+    #[On('pantry-changed')]
+    public function refresh(): void {}
+
+    /**
+     * Click handler that opens the product sheet on a line, optionally on a panel ("edit").
+     */
+    public function sheetCall(string $key, ?string $mode = null): string
+    {
+        $parameters = 'key: '.Js::from($key).($mode === null ? '' : ', mode: '.Js::from($mode));
+
+        return "\$dispatchTo('pantry.item-sheet', 'open-sheet', { {$parameters} })";
     }
 
     /**
@@ -122,6 +140,7 @@ new class extends Component {
                                 :uid="'package-'.$row->key"
                                 data-name="{{ $row->searchName }}"
                                 x-show="matches($el.dataset.name)"
+                                wire:click="{{ $this->sheetCall($row->key) }}"
                             />
                         @endforeach
                     </x-entro.shelf>
@@ -160,6 +179,8 @@ new class extends Component {
                                     :quantity="$row->quantity"
                                     :urgency="$row->urgency"
                                     :expiry-label="$row->expiryLabel"
+                                    :action="$this->sheetCall($row->key)"
+                                    :edit-action="$this->sheetCall($row->key, 'edit')"
                                     data-name="{{ $row->searchName }}"
                                     x-show="matches($el.dataset.name)"
                                 />
@@ -174,4 +195,8 @@ new class extends Component {
             </div>
         @endif
     </x-entro.wall>
+
+    @if ($pantry !== null)
+        <livewire:pantry.item-sheet :household-id="$pantry->household->getKey()" wire:key="item-sheet-{{ $pantry->household->getKey() }}" />
+    @endif
 </div>

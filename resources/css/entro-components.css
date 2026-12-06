@@ -536,8 +536,20 @@
     outline-offset: -0.1875rem;
 }
 
+button.entro-pad-row__main,
+button.entro-pad-row__edit {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+}
+
 /* Pointing at a row marks it like a highlighter pen. */
-a.entro-pad-row__main:hover {
+a.entro-pad-row__main:hover,
+button.entro-pad-row__main:hover {
     background: linear-gradient(
         transparent 35%,
         color-mix(in srgb, var(--entro-color-postit) 55%, transparent) 35% 85%,
@@ -1119,6 +1131,90 @@ a.entro-pad-row__main:hover {
     font-size: 0.8125rem;
     text-decoration: underline;
     text-underline-offset: 0.25em;
+}
+
+/* Product sheet ----------------------------------------------------------------------------- */
+
+.entro-item-sheet__details {
+    margin: -0.375rem 0 0;
+    color: var(--entro-color-ink-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.entro-item-sheet__heading {
+    margin: 0;
+    font-family: var(--entro-font-title), Georgia, serif;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.entro-item-sheet__panel,
+.entro-item-sheet__form {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.entro-item-sheet__form + .entro-item-sheet__form {
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--entro-color-label-border);
+}
+
+.entro-item-sheet__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+}
+
+.entro-item-sheet__actions .is-wide {
+    grid-column: 1 / -1;
+}
+
+/* Counter: the field between a "one less" and a "one more" button, aligned on the input. */
+.entro-item-sheet__counter {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.5rem;
+}
+
+.entro-item-sheet__step {
+    min-width: 2.875rem;
+    margin-top: calc(0.875rem * 1.5 + 0.375rem);
+    padding-inline: 0.75rem;
+    font-size: 1.125rem;
+}
+
+.entro-field__input--select {
+    appearance: auto;
+    cursor: pointer;
+}
+
+.entro-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--entro-color-ink);
+    font-size: 0.9375rem;
+    cursor: pointer;
+}
+
+.entro-check__box {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--entro-color-ink);
+}
+
+/* Outcome of an action, shown over the page once the sheet has closed. */
+.entro-toast {
+    position: fixed;
+    bottom: 1rem;
+    left: 50%;
+    z-index: 40;
+    width: min(calc(100% - 1.25rem), 28rem);
+    translate: -50% 0;
+    cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {
