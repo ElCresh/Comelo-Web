@@ -4,6 +4,7 @@ namespace App\Domain\OpenFoodFacts;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Asks Open Food Facts for one product (data-sources.md, "Open Food Facts").
@@ -17,6 +18,12 @@ class Client
     private const TIMEOUT_SECONDS = 5;
 
     /**
+     * Limiter shared by the whole instance (all people, the jobs and the barcode endpoint),
+     * kept under the limit Open Food Facts sets for product requests.
+     */
+    private const LIMITER = 'off-product';
+
+    /**
      * The Open Food Facts fields of the product, or null when it does not know the code.
      *
      * @return array<string, mixed>|null
@@ -25,6 +32,14 @@ class Client
      */
     public function product(string $barcode): ?array
     {
+        $perMinute = (int) config('entro.off_requests_per_minute');
+
+        if (RateLimiter::tooManyAttempts(self::LIMITER, $perMinute)) {
+            throw new OpenFoodFactsUnavailable('Too many requests to Open Food Facts from this instance.');
+        }
+
+        RateLimiter::hit(self::LIMITER, 60);
+
         try {
             $response = Http::withUserAgent((string) config('entro.off_user_agent'))
                 ->acceptJson()

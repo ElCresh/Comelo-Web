@@ -47,10 +47,13 @@ return [
     |--------------------------------------------------------------------------
     |
     | The user agent sent to Open Food Facts, which asks every client to
-    | identify itself.
+    | identify itself, and how many product requests the whole instance sends
+    | per minute at most (Open Food Facts allows 15 per IP address).
     |
     */
 
     'off_user_agent' => env('ENTRO_OFF_USER_AGENT', 'Entro/'.$version.' ('.env('APP_URL', 'http://localhost').')'),
+
+    'off_requests_per_minute' => (int) env('ENTRO_OFF_REQUESTS_PER_MINUTE', 15),
 
 ];

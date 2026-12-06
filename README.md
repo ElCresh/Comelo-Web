@@ -71,6 +71,7 @@ Entro reads these variables besides the usual Laravel ones:
 | `ENTRO_EMAIL_VERIFICATION` | `false` | When `true`, new accounts must verify their email address before using the web app. Requires working mail settings (`MAIL_*`). |
 | `ENTRO_SOURCE_URL` | `https://github.com/ElCresh/Entro-Web` | Where the source code of this instance is published. Shown as "Source code" in the web app. |
 | `ENTRO_OFF_USER_AGENT` | `Entro/<version> (<APP_URL>)` | User agent sent to Open Food Facts, which asks every client to identify itself. |
+| `ENTRO_OFF_REQUESTS_PER_MINUTE` | `15` | Product requests the whole instance sends to Open Food Facts per minute at most, the [limit Open Food Facts sets](https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits) per IP address. Beyond it, barcode lookups answer 503 (`lookup_unavailable`) and the completion job tries again later. The count is kept in the cache store. |
 
 ### Source code of modified instances
 

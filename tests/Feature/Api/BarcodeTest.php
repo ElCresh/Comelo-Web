@@ -131,6 +131,24 @@ class BarcodeTest extends TestCase
         $this->getJson('/api/v1/barcodes/8076809513753')->assertStatus(503);
     }
 
+    public function test_the_instance_wide_open_food_facts_limit_answers_503_without_asking(): void
+    {
+        Http::fake([self::OFF => Http::response('', 404)]);
+        config(['entro.off_requests_per_minute' => 2]);
+
+        $this->getJson('/api/v1/barcodes/8076809513753')->assertOk();
+        // Another person of the instance: the limit is not per user.
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/v1/barcodes/0012345678905')->assertOk();
+
+        $response = $this->getJson('/api/v1/barcodes/4006381333931');
+
+        $response->assertStatus(503)->assertJsonPath('error', 'lookup_unavailable');
+        $this->assertMatchesContract($response, 'get', '/barcodes/{code}');
+        Http::assertSentCount(2);
+        $this->assertSame(2, OffProduct::count());
+    }
+
     public function test_user_agent_header(): void
     {
         config(['entro.off_user_agent' => 'Entro/9.9 (https://pantry.example)']);
