@@ -1,28 +1,26 @@
-<x-layouts::auth :title="__('Confirm password')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header
-            :title="__('Confirm password')"
-            :description="__('This is a secure area of the application. Please confirm your password before continuing.')"
-        />
+<x-layouts::door :title="__('Confirm password')">
+    <main class="entro-door__main">
+        <h1 class="entro-door__title">{{ __('Confirm password') }}</h1>
+        <p class="entro-door__lead">{{ __('This is a secure area of the application. Please confirm your password before continuing.') }}</p>
 
-        <x-auth-session-status class="text-center" :status="session('status')" />
+        @if (session('status'))
+            <x-entro.notice type="info">{{ session('status') }}</x-entro.notice>
+        @endif
 
-        <form method="POST" action="{{ route('password.confirm.store') }}" class="flex flex-col gap-6">
+        <form method="POST" action="{{ route('password.confirm.store') }}">
             @csrf
 
-            <flux:input
+            <x-entro.field
                 name="password"
                 :label="__('Password')"
                 type="password"
+                :error="$errors->first('password')"
                 required
+                autofocus
                 autocomplete="current-password"
-                :placeholder="__('Password')"
-                viewable
             />
 
-            <flux:button variant="primary" type="submit" class="w-full" data-test="confirm-password-button">
-                {{ __('Confirm') }}
-            </flux:button>
+            <x-entro.button variant="primary" type="submit" data-test="confirm-password-button">{{ __('Confirm') }}</x-entro.button>
         </form>
-    </div>
-</x-layouts::auth>
+    </main>
+</x-layouts::door>

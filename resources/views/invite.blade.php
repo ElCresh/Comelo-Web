@@ -1,31 +1,33 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="referrer" content="no-referrer">
-    <title>{{ __('Invitation') }}</title>
-</head>
-<body>
-    <h1>{{ __('Invitation') }}</h1>
+<x-layouts::door :title="__('Invitation')">
+    @push('head')
+        <meta name="referrer" content="no-referrer">
+    @endpush
 
-    @if ($state === 'open' || $state === 'guest')
-        <p>{{ $inviter ? __(':inviter invited you to join :household.', ['inviter' => $inviter, 'household' => $household]) : __('You are invited to join :household.', ['household' => $household]) }}</p>
-        @if ($state === 'open')
-            <form method="POST" action="{{ route('invite.accept', ['token' => $token]) }}">
-                @csrf
-                <button type="submit">{{ __('Join the household') }}</button>
-            </form>
+    <main class="entro-door__main">
+        <h1 class="entro-door__title">{{ __('Invitation') }}</h1>
+
+        @if ($state === 'open' || $state === 'guest')
+            <p class="entro-door__lead">{{ $inviter ? __(':inviter invited you to join :household.', ['inviter' => $inviter, 'household' => $household]) : __('You are invited to join :household.', ['household' => $household]) }}</p>
+
+            @if ($state === 'open')
+                <form method="POST" action="{{ route('invite.accept', ['token' => $token]) }}">
+                    @csrf
+                    <x-entro.button variant="primary" type="submit">{{ __('Join the household') }}</x-entro.button>
+                </form>
+            @else
+                <x-entro.button variant="primary" :href="route('login')">{{ __('Log in') }}</x-entro.button>
+                {{-- A usable invitation always opens the registration, even when it is closed for everyone else. --}}
+                <x-entro.button :href="route('register')">{{ __('Create an account') }}</x-entro.button>
+            @endif
+        @elseif ($state === 'member')
+            <p class="entro-door__lead">{{ __('You are already a member of :household.', ['household' => $household]) }}</p>
+            <x-entro.button variant="primary" :href="route('home')">{{ __('Open the pantry') }}</x-entro.button>
+        @elseif ($state === 'invalid')
+            <x-entro.notice type="warning">{{ __('This invitation is no longer valid.') }}</x-entro.notice>
+            <x-entro.button :href="route('login')">{{ __('Log in') }}</x-entro.button>
         @else
-            <p><a href="{{ route('login') }}">{{ __('Log in') }}</a> | <a href="{{ route('register') }}">{{ __('Sign up') }}</a></p>
+            <x-entro.notice type="warning">{{ __('This invitation does not exist.') }}</x-entro.notice>
+            <x-entro.button :href="route('login')">{{ __('Log in') }}</x-entro.button>
         @endif
-    @elseif ($state === 'member')
-        <p>{{ __('You are already a member of :household.', ['household' => $household]) }}</p>
-        <p><a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a></p>
-    @elseif ($state === 'invalid')
-        <p>{{ __('This invitation is no longer valid.') }}</p>
-    @else
-        <p>{{ __('This invitation does not exist.') }}</p>
-    @endif
-</body>
-</html>
+    </main>
+</x-layouts::door>

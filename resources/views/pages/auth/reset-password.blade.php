@@ -1,52 +1,49 @@
-<x-layouts::auth :title="__('Reset password')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Reset password')" :description="__('Please enter your new password below')" />
+<x-layouts::door :title="__('Reset password')">
+    <main class="entro-door__main">
+        <h1 class="entro-door__title">{{ __('Reset password') }}</h1>
+        <p class="entro-door__lead">{{ __('Please enter your new password below') }}</p>
 
-        <!-- Session Status -->
-        <x-auth-session-status class="text-center" :status="session('status')" />
+        @if (session('status'))
+            <x-entro.notice type="info">{{ session('status') }}</x-entro.notice>
+        @endif
 
-        <form method="POST" action="{{ route('password.update') }}" class="flex flex-col gap-6">
+        @if ($errors->has('token'))
+            <x-entro.notice type="error">{{ $errors->first('token') }}</x-entro.notice>
+        @endif
+
+        <form method="POST" action="{{ route('password.update') }}">
             @csrf
-            <!-- Token -->
             <input type="hidden" name="token" value="{{ request()->route('token') }}">
 
-            <!-- Email Address -->
-            <flux:input
+            <x-entro.field
                 name="email"
-                value="{{ request('email') }}"
                 :label="__('Email')"
                 type="email"
+                :value="old('email', request('email'))"
+                :error="$errors->first('email')"
                 required
                 autocomplete="email"
             />
 
-            <!-- Password -->
-            <flux:input
+            <x-entro.field
                 name="password"
                 :label="__('Password')"
                 type="password"
+                :error="$errors->first('password')"
                 required
+                autofocus
                 autocomplete="new-password"
-                :placeholder="__('Password')"
-                viewable
             />
 
-            <!-- Confirm Password -->
-            <flux:input
+            <x-entro.field
                 name="password_confirmation"
                 :label="__('Confirm password')"
                 type="password"
                 required
                 autocomplete="new-password"
-                :placeholder="__('Confirm password')"
-                viewable
             />
 
-            <div class="flex items-center justify-end">
-                <flux:button type="submit" variant="primary" class="w-full" data-test="reset-password-button">
-                    {{ __('Reset password') }}
-                </flux:button>
-            </div>
+            <x-entro.button variant="primary" type="submit" data-test="reset-password-button">{{ __('Reset password') }}</x-entro.button>
         </form>
-    </div>
-</x-layouts::auth>
+    </main>
+</x-layouts::door>

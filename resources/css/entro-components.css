@@ -1843,6 +1843,62 @@ button.entro-pad-row__main:hover {
     gap: 0.875rem;
 }
 
+.entro-door__main {
+    display: grid;
+    gap: 0.875rem;
+}
+
+.entro-door__title {
+    margin: 0;
+    font-family: var(--entro-font-title), Georgia, serif;
+    font-size: 1.5rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.entro-door__lead {
+    margin: 0;
+    color: var(--entro-color-ink-muted);
+    line-height: 1.45;
+    text-align: center;
+}
+
+.entro-door__form form {
+    display: grid;
+    gap: 0.875rem;
+}
+
+.entro-door__form .entro-button {
+    width: 100%;
+}
+
+.entro-door__links {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--entro-color-ink-muted);
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+.entro-door__link {
+    color: var(--entro-color-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.entro-door__link:hover {
+    text-decoration-thickness: 2px;
+}
+
+.entro-door__source {
+    margin: 0;
+    font-size: 0.8125rem;
+    text-align: center;
+}
+
 /* Wide: the shelves fill the wall behind the card, which hangs a little askew. */
 @media (min-width: 48rem) {
     .entro-door {

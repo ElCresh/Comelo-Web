@@ -90,4 +90,61 @@ class RegistrationTest extends TestCase
         $this->assertGuest();
         $this->assertSame(0, User::count());
     }
+
+    public function test_registration_saves_the_browser_timezone(): void
+    {
+        $this->post(route('register.store'), [
+            'name' => 'Giulia',
+            'email' => 'giulia@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'timezone' => 'Europe/Rome',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Europe/Rome', User::where('email', 'giulia@example.com')->sole()->timezone);
+    }
+
+    public function test_registration_falls_back_to_utc_for_a_missing_or_invalid_timezone(): void
+    {
+        $this->post(route('register.store'), [
+            'name' => 'Giulia',
+            'email' => 'giulia@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'timezone' => 'Mars/Base',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('UTC', User::where('email', 'giulia@example.com')->sole()->timezone);
+
+        auth()->logout();
+
+        $this->post(route('register.store'), [
+            'name' => 'Marco',
+            'email' => 'marco@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('UTC', User::where('email', 'marco@example.com')->sole()->timezone);
+    }
+
+    public function test_registration_form_carries_the_timezone_field(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('name="timezone"', false)
+            ->assertSee('resolvedOptions().timeZone', false);
+    }
+
+    public function test_access_pages_are_free_of_flux_controls(): void
+    {
+        foreach (['login', 'register', 'password.request'] as $name) {
+            $html = $this->get(route($name))->assertOk()->getContent();
+
+            $this->assertStringNotContainsString('<flux:', $html);
+            $this->assertDoesNotMatchRegularExpression('/\bflux[-:\w]*/i', $html, $name);
+            $this->assertSame(1, substr_count($html, '<main'), $name);
+            $this->assertSame(1, substr_count($html, '<h1'), $name);
+        }
+    }
 }

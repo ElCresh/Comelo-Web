@@ -8,6 +8,7 @@ use App\Domain\Households\CreateHousehold;
 use App\Domain\Households\InvitationLookup;
 use App\Exceptions\CodedHttpException;
 use App\Models\User;
+use DateTimeZone;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -33,11 +34,12 @@ class RegisterUser
      * @param  array<string, mixed>  $input  name, email, password.
      * @param  string  $locale  The person's language ("en" or "it").
      * @param  string|null  $invitationToken  Token of an invitation to join a household.
+     * @param  string|null  $timezone  IANA identifier proposed by the browser; anything else becomes UTC.
      *
      * @throws CodedHttpException 403 registration_closed.
      * @throws ValidationException
      */
-    public function __invoke(array $input, string $locale, ?string $invitationToken = null): User
+    public function __invoke(array $input, string $locale, ?string $invitationToken = null, ?string $timezone = null): User
     {
         $open = (bool) config('entro.registration_open');
         $invitationToken = $invitationToken === '' ? null : $invitationToken;
@@ -61,12 +63,15 @@ class RegisterUser
             'password' => ['required', 'string', Password::default()],
         ])->validate();
 
-        return DB::transaction(function () use ($input, $locale, $invitationToken, $open): User {
+        $timezone = in_array($timezone, DateTimeZone::listIdentifiers(), true) ? $timezone : 'UTC';
+
+        return DB::transaction(function () use ($input, $locale, $timezone, $invitationToken, $open): User {
             $user = User::create([
                 'name' => $input['name'],
                 'email' => $input['email'],
                 'password' => $input['password'],
                 'locale' => $locale,
+                'timezone' => $timezone,
             ]);
 
             ($this->createHousehold)($user, __('entro.households.default_name', [], $locale), $locale);

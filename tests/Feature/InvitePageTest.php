@@ -100,4 +100,64 @@ class InvitePageTest extends TestCase
         $this->get("/invite/{$token}")->assertOk()->assertSee('no longer valid');
         $this->assertNull(session('invitation_token'));
     }
+
+    public function test_login_returns_to_the_invitation(): void
+    {
+        [, $token] = $this->invitation();
+        $user = User::factory()->create();
+
+        $this->get("/invite/{$token}")->assertOk();
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('invite.show', ['token' => $token]));
+    }
+
+    public function test_registration_with_invitation_lands_in_that_household(): void
+    {
+        [$household, $token] = $this->invitation();
+
+        $this->get("/invite/{$token}");
+        $this->post(route('register.store'), [
+            'name' => 'Marco', 'email' => 'marco@example.com',
+            'password' => 'correct horse battery', 'password_confirmation' => 'correct horse battery',
+        ])->assertRedirect('/');
+
+        $user = User::where('email', 'marco@example.com')->firstOrFail();
+        $this->assertSame($household->id, $user->web_household_id);
+    }
+
+    public function test_expired_invitation_page_says_so(): void
+    {
+        [, $token] = $this->invitation();
+        $invitation = HouseholdInvitation::query()->sole();
+
+        foreach ([
+            ['expires_at' => now()->subDay()],
+            ['expires_at' => now()->addDay(), 'accepted_at' => now(), 'accepted_by' => User::factory()->create()->id],
+            ['accepted_at' => null, 'accepted_by' => null, 'revoked_at' => now()],
+        ] as $change) {
+            $invitation->forceFill($change)->save();
+
+            $this->get("/invite/{$token}")
+                ->assertOk()
+                ->assertSee('no longer valid')
+                ->assertDontSee('Casa Rossi')
+                ->assertDontSee('Giulia')
+                ->assertDontSee(route('register'), false);
+        }
+    }
+
+    public function test_invitation_page_has_one_main_and_one_heading_and_no_flux(): void
+    {
+        [, $token] = $this->invitation();
+
+        $html = $this->get("/invite/{$token}")->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, '<main'));
+        $this->assertSame(1, substr_count($html, '<h1'));
+        $this->assertStringNotContainsString('<flux:', $html);
+        $this->assertStringNotContainsString('data-flux', $html);
+        $this->assertSame(1, substr_count($html, '<html'));
+        $this->assertStringContainsString('no-referrer', $html);
+    }
 }
