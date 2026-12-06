@@ -1,14 +1,17 @@
 # Entro Web
 
-Web application for Entro, an open source, self-hosted pantry and food expiry manager.
+Web application, API and sync server for Entro, an open source, self-hosted pantry and food
+expiry manager.
 
 Built with Laravel 12, Livewire, Flux and Tailwind CSS.
 
 ## Requirements
 
-- PHP 8.2+ with the `pdo_sqlite`, `mbstring`, `openssl` and `fileinfo` extensions
+- PHP 8.2+ (8.3 recommended) with the `mbstring`, `openssl`, `fileinfo` and PDO extensions
+  for your database (`pdo_sqlite`, `pdo_mysql` or `pdo_pgsql`)
 - Composer 2
-- Node.js 20+ and npm
+- Node.js 20+ and npm (to build the frontend and copy the API contract)
+- A database: SQLite, MySQL 8 or PostgreSQL 16
 
 ## Local setup
 
@@ -27,7 +30,106 @@ server, queue worker, log viewer and Vite together.
 composer run test
 ```
 
+The tests use an in-memory SQLite database by default. To run them on MySQL or PostgreSQL,
+set the `DB_*` variables in the environment; they take precedence over `phpunit.xml`:
+
+```bash
+DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=entro_test \
+DB_USERNAME=entro DB_PASSWORD=secret php artisan test
+```
+
+CI runs the suite on SQLite, MySQL and PostgreSQL.
+
+## Self-hosting
+
+### Install
+
+```bash
+git clone https://github.com/ElCresh/Entro-Web.git entro-web
+cd entro-web
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --force
+```
+
+`npm run build` also copies the API contract (`openapi.yaml`, from the pinned `entro-shared`
+package) into `resources/contract/`. The server validates requests against it, so run the
+build after every update, not only when the frontend changes.
+
+Point the web server at `public/`. Set `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL`
+to the public address of the instance.
+
+### Configuration
+
+Entro reads these variables besides the usual Laravel ones:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ENTRO_REGISTRATION_OPEN` | `true` | When `false`, only people with a valid household invitation can create an account (closed registration). |
+| `ENTRO_EMAIL_VERIFICATION` | `false` | When `true`, new accounts must verify their email address before using the web app. Requires working mail settings (`MAIL_*`). |
+| `ENTRO_SOURCE_URL` | `https://github.com/ElCresh/Entro-Web` | Where the source code of this instance is published. Shown as "Source code" in the web app. |
+| `ENTRO_OFF_USER_AGENT` | `Entro/<version> (<APP_URL>)` | User agent sent to Open Food Facts, which asks every client to identify itself. |
+
+### Source code of modified instances
+
+Entro is licensed under the AGPL-3.0. If you run a modified version and let people use it over
+a network, section 13 of the license requires you to offer them its source code. Publish your
+changes and set `ENTRO_SOURCE_URL` to that repository: the "Source code" link on the sign-in
+pages and in the app sidebar points there.
+
+### Queue worker
+
+After a sync, the server completes products that have a barcode with data from Open Food
+Facts. This runs as a queued job, so run a queue worker with the database queue:
+
+```env
+QUEUE_CONNECTION=database
+```
+
+```bash
+php artisan queue:work
+```
+
+Keep the worker running with a process manager (for example systemd or Supervisor) and restart
+it after every update (`php artisan queue:restart`).
+
+With `QUEUE_CONNECTION=sync` there is no worker: the completion runs in the PHP process after
+the response is sent, with up to 5 seconds per product while Open Food Facts answers, which
+keeps that PHP worker busy. Use it only for small, private instances.
+
+The completion job is unique per household, which relies on cache locks. In production use a
+cache store that all PHP processes and workers share, such as `CACHE_STORE=database` (the
+default in `.env.example`) or `redis`; not `file` across several servers, and never `array`.
+
+### Scheduler
+
+Run the Laravel scheduler every minute from cron:
+
+```cron
+* * * * * cd /path/to/entro-web && php artisan schedule:run >> /dev/null 2>&1
+```
+
+It runs `php artisan entro:purge-deleted-households` daily, which permanently removes households
+deleted more than 30 days ago, with all their data.
+
+### Rate limits
+
+The API limits registration and token requests to 10 per minute per IP, invitation preview and
+acceptance to 20 per minute per IP, barcode lookups to 30 per minute per person, and the rest
+of the API to 120 per minute per person. Behind a reverse proxy, configure trusted proxies so
+that Laravel sees the real client IP.
+
+## Credits
+
+- Product data from [Open Food Facts](https://world.openfoodfacts.org), available under the
+  [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).
+- The Instrument Sans font is loaded from [Bunny Fonts](https://fonts.bunny.net) and is
+  licensed under the SIL Open Font License 1.1; it is not distributed with this repository.
+
 ## License
 
-Copyright the Entro contributors. Licensed under the [GNU Affero General Public License v3.0 only](LICENSE).
-Contributions are accepted under the [Entro CLA](CLA.md); see [CONTRIBUTING.md](CONTRIBUTING.md).
+Copyright the Entro contributors. Licensed under the [GNU Affero General Public License v3.0 only](LICENSE)
+(AGPL-3.0-only). Contributions are accepted under the [Entro CLA](CLA.md); see
+[CONTRIBUTING.md](CONTRIBUTING.md).

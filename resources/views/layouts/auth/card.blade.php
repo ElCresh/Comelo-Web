@@ -19,6 +19,8 @@
                         <div class="px-10 py-8">{{ $slot }}</div>
                     </div>
                 </div>
+
+                @include('partials.source-link')
             </div>
         </div>
         @fluxScripts

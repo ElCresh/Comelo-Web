@@ -123,7 +123,8 @@ class SyncEnvelopeTest extends TestCase
         $recorded = Operation::findOrFail($operation['id']);
         $this->assertSame('rejected', $recorded->status);
         $this->assertSame('invalid_data', $recorded->reason);
-        $this->assertSame($operation['data'], json_decode(json_encode($recorded->data), true));
+        // MySQL stores JSON in its own key order, so compare the keys, not their order.
+        $this->assertEquals($operation['data'], json_decode(json_encode($recorded->data), true));
         $this->assertSame('2026-12-06 08:00:00', $recorded->occurred_at->utc()->format('Y-m-d H:i:s'));
     }
 
