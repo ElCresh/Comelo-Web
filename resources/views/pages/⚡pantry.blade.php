@@ -108,7 +108,7 @@ new class extends Component {
 <div class="entro-pantry" x-data="entroPantry">
     <x-entro.wood-bar
         :title="__('Use soon')"
-        :settings-href="route('profile.edit')"
+        :settings-href="route('settings')"
         :search="$pantry !== null"
         x-model="query"
     />

@@ -4,13 +4,18 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
 Route::middleware(['auth'])->group(function () {
-    Route::redirect('settings', 'settings/profile');
+    Route::livewire('settings', 'pages::settings.index')->name('settings');
 
-    Route::livewire('settings/profile', 'pages::settings.profile')->name('profile.edit');
+    // The profile page became the account page.
+    Route::permanentRedirect('settings/profile', 'settings/account');
+
+    Route::livewire('settings/account', 'pages::settings.account')->name('settings.account');
 });
 
 Route::middleware(config('entro.email_verification') ? ['auth', 'verified'] : ['auth'])->group(function () {
-    Route::livewire('settings/appearance', 'pages::settings.appearance')->name('appearance.edit');
+    Route::livewire('settings/appearance', 'pages::settings.appearance')->name('settings.appearance');
+
+    Route::livewire('settings/preferences', 'pages::settings.preferences')->name('settings.preferences');
 
     Route::livewire('settings/security', 'pages::settings.security')
         ->middleware(
@@ -21,5 +26,5 @@ Route::middleware(config('entro.email_verification') ? ['auth', 'verified'] : ['
                 [],
             ),
         )
-        ->name('security.edit');
+        ->name('settings.security');
 });

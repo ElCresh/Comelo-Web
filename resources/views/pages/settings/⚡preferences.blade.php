@@ -1,0 +1,210 @@
+<?php
+
+use App\Domain\Accounts\SettingsRules;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
+
+new class extends Component {
+    public string $locale = 'en';
+
+    public string $timezone = 'UTC';
+
+    public int|string $showcase_threshold_days = 7;
+
+    public bool $notifications_enabled = true;
+
+    public string $notification_time = '08:00';
+
+    public string $notification_scope = 'due_soon';
+
+    public bool $saved = false;
+
+    /**
+     * Mount the component.
+     */
+    public function mount(): void
+    {
+        $user = Auth::user();
+
+        $this->locale = $user->locale;
+        $this->timezone = $user->timezone;
+        $this->showcase_threshold_days = (int) $user->showcase_threshold_days;
+        $this->notifications_enabled = (bool) $user->notifications_enabled;
+        $this->notification_time = $user->notification_time;
+        $this->notification_scope = $user->notification_scope;
+    }
+
+    public function updated(): void
+    {
+        $this->saved = false;
+    }
+
+    /**
+     * Save the settings after the same checks as the API (the Settings schema of the contract).
+     */
+    public function save(SettingsRules $rules): void
+    {
+        $user = Auth::user();
+
+        $settings = [
+            'locale' => $this->locale,
+            'timezone' => $this->timezone,
+            'showcase_threshold_days' => is_numeric($this->showcase_threshold_days) ? (int) $this->showcase_threshold_days : $this->showcase_threshold_days,
+            'notifications_enabled' => $this->notifications_enabled,
+            'notification_time' => $this->notification_time,
+            'notification_scope' => $this->notification_scope,
+            // Not edited here: it has its own page.
+            'appearance' => $user->appearance,
+        ];
+
+        $this->resetErrorBag();
+
+        $errors = $rules->errors($settings);
+
+        if ($errors !== []) {
+            foreach ($errors as $field => $messages) {
+                $this->addError($field, $messages[0]);
+            }
+
+            return;
+        }
+
+        $changedLocale = $user->locale !== $settings['locale'];
+
+        $user->forceFill(collect($settings)->except('appearance')->all())->save();
+
+        // The page is written in the saved language: load it again to show the new one.
+        if ($changedLocale) {
+            $this->redirect(route('settings.preferences'));
+
+            return;
+        }
+
+        $this->saved = true;
+    }
+
+    /**
+     * IANA time zone names for the search list.
+     *
+     * @return list<string>
+     */
+    public function timezones(): array
+    {
+        return \DateTimeZone::listIdentifiers(\DateTimeZone::ALL);
+    }
+
+    public function render()
+    {
+        return $this->view()
+            ->layout('layouts::settings', ['active' => 'preferences'])
+            ->title(__('Preferences'));
+    }
+};
+?>
+
+<main class="entro-settings-page">
+    <h2 class="entro-settings-page__title">{{ __('Preferences') }}</h2>
+
+    <form wire:submit="save" class="entro-settings-page" novalidate>
+        <section class="entro-settings-section" aria-labelledby="language-title">
+            <h3 id="language-title" class="entro-settings-section__title">{{ __('Language and time') }}</h3>
+
+            <x-entro.choice-group
+                name="locale"
+                :label="__('Language')"
+                :options="['en' => 'English', 'it' => 'Italiano']"
+                :value="$locale"
+                :error="$errors->first('locale')"
+                wire:model="locale"
+            />
+
+            <div x-data="{ zone: '' }" x-init="zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''">
+                <x-entro.field
+                    name="timezone"
+                    :label="__('Time zone')"
+                    :hint="__('Start typing to search, for example Europe/Rome. Today is worked out in this time zone.')"
+                    wire:model="timezone"
+                    :error="$errors->first('timezone')"
+                    list="timezone-list"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    required
+                />
+                <datalist id="timezone-list" wire:ignore>
+                    @foreach ($this->timezones() as $zone)
+                        <option value="{{ $zone }}"></option>
+                    @endforeach
+                </datalist>
+
+                @if ($timezone === 'UTC')
+                    {{-- Shown by the script only when the browser reports another zone. --}}
+                    <p class="entro-settings-section__text" data-timezone-suggestion x-show="zone !== '' && zone !== $wire.timezone" x-cloak>
+                        <span x-text="@js(__('Your browser reports the time zone :zone.')).replace(':zone', zone)"></span>
+                        <button type="button" class="entro-door__link entro-focus" x-on:click="$wire.timezone = zone">{{ __('Use it') }}</button>
+                    </p>
+                @endif
+            </div>
+        </section>
+
+        <section class="entro-settings-section" aria-labelledby="showcase-title">
+            <h3 id="showcase-title" class="entro-settings-section__title">{{ __('Showcase') }}</h3>
+
+            <x-entro.field
+                name="showcase_threshold_days"
+                type="number"
+                :label="__('Days before the showcase')"
+                :hint="__('Items expiring within this many days (1 to 30) appear in the showcase.')"
+                wire:model="showcase_threshold_days"
+                :error="$errors->first('showcase_threshold_days')"
+                min="1"
+                max="30"
+                inputmode="numeric"
+                required
+            />
+        </section>
+
+        <section class="entro-settings-section" aria-labelledby="notifications-title">
+            <h3 id="notifications-title" class="entro-settings-section__title">{{ __('Notifications') }}</h3>
+            <p class="entro-settings-section__text">{{ __('Notifications are sent by the :app mobile app.', ['app' => config('app.name')]) }}</p>
+
+            <x-entro.switch
+                name="notifications_enabled"
+                :label="__('Daily notification')"
+                :checked="$notifications_enabled"
+                :error="$errors->first('notifications_enabled')"
+                wire:model="notifications_enabled"
+            />
+
+            <x-entro.time-field
+                name="notification_time"
+                :label="__('Notification time')"
+                :hint="__('In your time zone.')"
+                wire:model="notification_time"
+                :error="$errors->first('notification_time')"
+                required
+            />
+
+            <x-entro.choice-group
+                name="notification_scope"
+                :label="__('What to notify about')"
+                :options="['due_soon' => __('Expired, and expiring today or tomorrow'), 'threshold' => __('Everything within the showcase days')]"
+                :value="$notification_scope"
+                :error="$errors->first('notification_scope')"
+                wire:model="notification_scope"
+            />
+        </section>
+
+        <div class="entro-settings-section">
+            <div class="entro-settings-section__actions">
+                <x-entro.button variant="primary" type="submit" data-test="update-preferences-button">{{ __('Save') }}</x-entro.button>
+            </div>
+
+            <div role="status">
+                @if ($saved)
+                    <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+                @endif
+            </div>
+        </div>
+    </form>
+</main>

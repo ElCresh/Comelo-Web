@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Features;
 use Livewire\Livewire;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 class SecurityTest extends TestCase
@@ -31,7 +32,7 @@ class SecurityTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
-            ->get(route('security.edit'))
+            ->get(route('settings.security'))
             ->assertOk()
             ->assertSee('Two-factor authentication')
             ->assertSee('Enable 2FA');
@@ -42,7 +43,7 @@ class SecurityTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)
-            ->get(route('security.edit'));
+            ->get(route('settings.security'));
 
         $response->assertRedirect(route('password.confirm'));
     }
@@ -55,7 +56,7 @@ class SecurityTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
-            ->get(route('security.edit'))
+            ->get(route('settings.security'))
             ->assertOk()
             ->assertSee('Update password')
             ->assertDontSee('Two-factor authentication');
@@ -118,5 +119,85 @@ class SecurityTest extends TestCase
             ->call('updatePassword');
 
         $response->assertHasErrors(['current_password']);
+    }
+
+    private function startSetup(User $user)
+    {
+        $this->actingAs($user);
+
+        return Livewire::test('pages::settings.security')->call('startTwoFactorSetup');
+    }
+
+    public function test_two_factor_is_enabled_with_a_valid_code(): void
+    {
+        $user = User::factory()->create();
+
+        $component = $this->startSetup($user);
+
+        $user->refresh();
+        $component->assertSet('settingUp', true);
+        $this->assertNull($user->two_factor_confirmed_at);
+
+        $code = app(Google2FA::class)->getCurrentOtp(decrypt($user->two_factor_secret));
+
+        $component->set('code', $code)
+            ->call('confirmTwoFactor')
+            ->assertHasNoErrors()
+            ->assertSet('twoFactorEnabled', true)
+            ->assertSet('settingUp', false);
+
+        $this->assertNotNull($user->refresh()->two_factor_confirmed_at);
+    }
+
+    public function test_two_factor_is_refused_with_a_wrong_code(): void
+    {
+        $user = User::factory()->create();
+
+        $this->startSetup($user)
+            ->set('code', '000000')
+            ->call('confirmTwoFactor')
+            ->assertHasErrors(['code'])
+            ->assertSet('twoFactorEnabled', false);
+
+        $this->assertNull($user->refresh()->two_factor_confirmed_at);
+    }
+
+    public function test_recovery_codes_can_be_regenerated(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $before = $user->two_factor_recovery_codes;
+
+        $this->actingAs($user);
+
+        Livewire::test('pages::settings.two-factor.recovery-codes')->call('regenerateRecoveryCodes');
+
+        $this->assertNotSame($before, $user->refresh()->two_factor_recovery_codes);
+    }
+
+    public function test_two_factor_can_be_disabled(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test('pages::settings.security')
+            ->assertSet('twoFactorEnabled', true)
+            ->call('disable')
+            ->assertSet('twoFactorEnabled', false);
+
+        $user->refresh();
+        $this->assertNull($user->two_factor_secret);
+        $this->assertNull($user->two_factor_confirmed_at);
+    }
+
+    public function test_disabling_asks_for_confirmation_in_a_sheet_not_in_the_browser(): void
+    {
+        $this->actingAs(User::factory()->withTwoFactor()->create())
+            ->withSession(['auth.password_confirmed_at' => time()]);
+
+        $html = $this->get(route('settings.security'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('role="dialog"', $html);
+        $this->assertStringNotContainsString('wire:confirm', $html);
     }
 }

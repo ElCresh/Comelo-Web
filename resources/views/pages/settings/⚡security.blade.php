@@ -3,25 +3,43 @@
 use App\Concerns\PasswordValidationRules;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
+use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
-use Livewire\Attributes\On;
-use Livewire\Attributes\Title;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-new #[Title('Security settings')] class extends Component {
+new class extends Component {
     use PasswordValidationRules;
 
     public string $current_password = '';
+
     public string $password = '';
+
     public string $password_confirmation = '';
+
+    public bool $passwordSaved = false;
 
     public bool $canManageTwoFactor;
 
     public bool $twoFactorEnabled;
 
     public bool $requiresConfirmation;
+
+    /**
+     * True from the moment the secret is created until the person confirms it (or gives up).
+     */
+    public bool $settingUp = false;
+
+    public string $code = '';
+
+    #[Locked]
+    public string $qrCodeSvg = '';
+
+    #[Locked]
+    public string $manualSetupKey = '';
 
     /**
      * Mount the component.
@@ -62,16 +80,55 @@ new #[Title('Security settings')] class extends Component {
 
         $this->reset('current_password', 'password', 'password_confirmation');
 
-        $this->dispatch('password-updated');
+        $this->passwordSaved = true;
     }
 
     /**
-     * Handle the two-factor authentication enabled event.
+     * Create the secret and show the code to scan.
      */
-    #[On('two-factor-enabled')]
-    public function onTwoFactorEnabled(): void
+    public function startTwoFactorSetup(EnableTwoFactorAuthentication $enableTwoFactorAuthentication): void
     {
+        $enableTwoFactorAuthentication(auth()->user());
+
+        $this->reset('code');
+        $this->resetErrorBag();
+        $this->loadSetupData();
+
+        $this->settingUp = true;
+    }
+
+    /**
+     * Confirm two-factor authentication with a code from the authenticator app.
+     */
+    public function confirmTwoFactor(ConfirmTwoFactorAuthentication $confirmTwoFactorAuthentication): void
+    {
+        $this->validate(['code' => ['required', 'string', 'size:6']]);
+
+        $confirmTwoFactorAuthentication(auth()->user(), $this->code);
+
+        $this->finishSetup();
+    }
+
+    /**
+     * Without the confirmation step, the secret is active as soon as it exists.
+     */
+    public function finishSetup(): void
+    {
+        $this->reset('code', 'qrCodeSvg', 'manualSetupKey', 'settingUp');
+        $this->resetErrorBag();
+
         $this->twoFactorEnabled = true;
+    }
+
+    /**
+     * Give up the set-up: the secret is removed.
+     */
+    public function cancelTwoFactorSetup(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
+    {
+        $disableTwoFactorAuthentication(auth()->user());
+
+        $this->reset('code', 'qrCodeSvg', 'manualSetupKey', 'settingUp');
+        $this->resetErrorBag();
     }
 
     /**
@@ -83,96 +140,158 @@ new #[Title('Security settings')] class extends Component {
 
         $this->twoFactorEnabled = false;
     }
-}; ?>
 
-<section class="w-full">
-    @include('partials.settings-heading')
+    /**
+     * Load the two-factor authentication setup data for the user.
+     */
+    private function loadSetupData(): void
+    {
+        $user = auth()->user()?->fresh();
 
-    <flux:heading class="sr-only">{{ __('Security settings') }}</flux:heading>
+        try {
+            if (! $user || ! $user->two_factor_secret) {
+                throw new Exception('Two-factor setup secret is not available.');
+            }
 
-    <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
-        <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
-            <flux:input
-                wire:model="current_password"
-                :label="__('Current password')"
+            $this->qrCodeSvg = $user->twoFactorQrCodeSvg();
+            $this->manualSetupKey = decrypt($user->two_factor_secret);
+        } catch (Exception) {
+            $this->addError('setupData', __('Failed to fetch setup data.'));
+
+            $this->reset('qrCodeSvg', 'manualSetupKey');
+        }
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['current_password', 'password', 'password_confirmation'], true)) {
+            $this->passwordSaved = false;
+        }
+    }
+
+    public function render()
+    {
+        return $this->view()
+            ->layout('layouts::settings', ['active' => 'security'])
+            ->title(__('Security'));
+    }
+};
+?>
+
+<main class="entro-settings-page" x-data="{ open: false }">
+    <h2 class="entro-settings-page__title">{{ __('Security') }}</h2>
+
+    <section class="entro-settings-section" aria-labelledby="password-title">
+        <h3 id="password-title" class="entro-settings-section__title">{{ __('Update password') }}</h3>
+        <p class="entro-settings-section__text">{{ __('Ensure your account is using a long, random password to stay secure') }}</p>
+
+        <form wire:submit="updatePassword" class="entro-settings-section" novalidate>
+            <x-entro.field
+                name="current_password"
                 type="password"
+                :label="__('Current password')"
+                wire:model="current_password"
+                :error="$errors->first('current_password')"
                 required
                 autocomplete="current-password"
-                viewable
             />
-            <flux:input
-                wire:model="password"
+            <x-entro.field
+                name="password"
+                type="password"
                 :label="__('New password')"
-                type="password"
+                wire:model="password"
+                :error="$errors->first('password')"
                 required
                 autocomplete="new-password"
-                viewable
             />
-            <flux:input
-                wire:model="password_confirmation"
+            <x-entro.field
+                name="password_confirmation"
+                type="password"
                 :label="__('Confirm password')"
-                type="password"
+                wire:model="password_confirmation"
                 required
                 autocomplete="new-password"
-                viewable
             />
 
-            <div class="flex items-center gap-4">
-                <div class="flex items-center justify-end">
-                    <flux:button variant="primary" type="submit" class="w-full" data-test="update-password-button">
-                        {{ __('Save') }}
-                    </flux:button>
-                </div>
-
-                <x-action-message class="me-3" on="password-updated">
-                    {{ __('Saved.') }}
-                </x-action-message>
+            <div class="entro-settings-section__actions">
+                <x-entro.button variant="primary" type="submit" data-test="update-password-button">{{ __('Save') }}</x-entro.button>
             </div>
+
+            @if ($passwordSaved)
+                <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+            @endif
         </form>
+    </section>
 
-        @if ($canManageTwoFactor)
-            <section class="mt-12">
-                <flux:heading>{{ __('Two-factor authentication') }}</flux:heading>
-                <flux:subheading>{{ __('Manage your two-factor authentication settings') }}</flux:subheading>
+    @if ($canManageTwoFactor)
+        <section class="entro-settings-section" aria-labelledby="two-factor-title">
+            <h3 id="two-factor-title" class="entro-settings-section__title">{{ __('Two-factor authentication') }}</h3>
 
-                <div class="flex flex-col w-full mx-auto space-y-6 text-sm" wire:cloak>
-                    @if ($twoFactorEnabled)
-                        <div class="space-y-4">
-                            <flux:text>
-                                {{ __('You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.') }}
-                            </flux:text>
+            @if ($twoFactorEnabled)
+                <p class="entro-settings-section__text">{{ __('You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.') }}</p>
 
-                            <div class="flex justify-start">
-                                <flux:button
-                                    variant="danger"
-                                    wire:click="disable"
-                                >
-                                    {{ __('Disable 2FA') }}
-                                </flux:button>
-                            </div>
-
-                            <livewire:pages::settings.two-factor.recovery-codes :$requiresConfirmation />
-                        </div>
-                    @else
-                        <div class="space-y-4">
-                            <flux:text variant="subtle">
-                                {{ __('When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.') }}
-                            </flux:text>
-
-                            <flux:modal.trigger name="two-factor-setup-modal">
-                                <flux:button
-                                    variant="primary"
-                                    wire:click="$dispatch('start-two-factor-setup')"
-                                >
-                                    {{ __('Enable 2FA') }}
-                                </flux:button>
-                            </flux:modal.trigger>
-
-                            <livewire:pages::settings.two-factor-setup-modal :requires-confirmation="$requiresConfirmation" />
-                        </div>
-                    @endif
+                <div class="entro-settings-section__actions">
+                    <x-entro.button variant="danger" x-on:click="open = true" data-test="disable-two-factor-button">{{ __('Disable 2FA') }}</x-entro.button>
                 </div>
-            </section>
-        @endif
-    </x-pages::settings.layout>
-</section>
+
+                <livewire:pages::settings.two-factor.recovery-codes />
+
+                <x-entro.confirm-sheet
+                    id="disable-two-factor"
+                    :title="__('Disable two-factor authentication?')"
+                    :message="__('Your account will be protected by the password alone. You can enable two-factor authentication again at any time.')"
+                    :confirm-label="__('Disable 2FA')"
+                    danger
+                    wire:click="disable"
+                    x-on:click="open = false"
+                    data-test="confirm-disable-two-factor-button"
+                />
+            @elseif ($settingUp)
+                <p class="entro-settings-section__text">{{ __('To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app.') }}</p>
+
+                @error('setupData')
+                    <x-entro.notice type="error">{{ $message }}</x-entro.notice>
+                @enderror
+
+                @if ($qrCodeSvg !== '')
+                    <div class="entro-qr" role="img" aria-label="{{ __('QR code for your authenticator app') }}">{!! $qrCodeSvg !!}</div>
+
+                    <p class="entro-settings-section__text">{{ __('or, enter the code manually') }}</p>
+                    <p class="entro-settings-section__key" data-test="manual-setup-key">{{ $manualSetupKey }}</p>
+                @endif
+
+                @if ($requiresConfirmation)
+                    <form wire:submit="confirmTwoFactor" class="entro-settings-section" novalidate>
+                        <x-entro.field
+                            name="code"
+                            :label="__('Authentication code')"
+                            :hint="__('Enter the 6-digit code from your authenticator app.')"
+                            wire:model="code"
+                            :error="$errors->first('code')"
+                            inputmode="numeric"
+                            maxlength="6"
+                            autocomplete="one-time-code"
+                            required
+                        />
+
+                        <div class="entro-settings-section__actions">
+                            <x-entro.button variant="primary" type="submit" data-test="confirm-two-factor-button">{{ __('Confirm') }}</x-entro.button>
+                            <x-entro.button wire:click="cancelTwoFactorSetup">{{ __('Cancel') }}</x-entro.button>
+                        </div>
+                    </form>
+                @else
+                    <div class="entro-settings-section__actions">
+                        <x-entro.button variant="primary" wire:click="finishSetup">{{ __('Continue') }}</x-entro.button>
+                        <x-entro.button wire:click="cancelTwoFactorSetup">{{ __('Cancel') }}</x-entro.button>
+                    </div>
+                @endif
+            @else
+                <p class="entro-settings-section__text">{{ __('When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.') }}</p>
+
+                <div class="entro-settings-section__actions">
+                    <x-entro.button variant="primary" wire:click="startTwoFactorSetup" data-test="enable-two-factor-button">{{ __('Enable 2FA') }}</x-entro.button>
+                </div>
+            @endif
+        </section>
+    @endif
+</main>

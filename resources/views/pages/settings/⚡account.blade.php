@@ -1,0 +1,203 @@
+<?php
+
+use App\Concerns\PasswordValidationRules;
+use App\Concerns\ProfileValidationRules;
+use App\Domain\Households\DeleteAccount;
+use App\Livewire\Actions\Logout;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
+use Livewire\Component;
+
+new class extends Component {
+    use PasswordValidationRules, ProfileValidationRules;
+
+    public string $name = '';
+
+    public string $email = '';
+
+    /**
+     * The password that confirms the deletion of the account.
+     */
+    public string $password = '';
+
+    public bool $saved = false;
+
+    public bool $verificationSent = false;
+
+    /**
+     * Mount the component.
+     */
+    public function mount(): void
+    {
+        $this->name = Auth::user()->name;
+        $this->email = Auth::user()->email;
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['name', 'email'], true)) {
+            $this->saved = false;
+        }
+    }
+
+    /**
+     * Update the profile information for the currently authenticated user.
+     */
+    public function updateProfileInformation(): void
+    {
+        $user = Auth::user();
+
+        $validated = $this->validate($this->profileRules($user->id));
+
+        $user->fill($validated);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
+
+        $this->saved = true;
+        $this->verificationSent = false;
+    }
+
+    /**
+     * Send an email verification notification to the current user.
+     */
+    public function resendVerificationNotification(): void
+    {
+        $user = Auth::user();
+
+        if ($user->hasVerifiedEmail()) {
+            $this->redirect(route('home'), navigate: true);
+
+            return;
+        }
+
+        $user->sendEmailVerificationNotification();
+
+        $this->verificationSent = true;
+    }
+
+    /**
+     * Delete the account with the same rules as the API: owners hand their households over, or
+     * delete them when nobody else is left.
+     */
+    public function deleteAccount(Logout $logout, DeleteAccount $deleteAccount): void
+    {
+        $this->validate([
+            'password' => $this->currentPasswordRules(),
+        ]);
+
+        $user = Auth::user();
+
+        $logout();
+        $deleteAccount($user);
+
+        $this->redirect('/');
+    }
+
+    #[Computed]
+    public function hasUnverifiedEmail(): bool
+    {
+        return Auth::user() instanceof MustVerifyEmail && ! Auth::user()->hasVerifiedEmail();
+    }
+
+    #[Computed]
+    public function showDeleteUser(): bool
+    {
+        return ! $this->hasUnverifiedEmail;
+    }
+
+    public function render()
+    {
+        return $this->view()
+            ->layout('layouts::settings', ['active' => 'account'])
+            ->title(__('Account'));
+    }
+};
+?>
+
+<main class="entro-settings-page" x-data="{ open: false }">
+    <h2 class="entro-settings-page__title">{{ __('Account') }}</h2>
+
+    <section class="entro-settings-section" aria-labelledby="profile-title">
+        <h3 id="profile-title" class="entro-settings-section__title">{{ __('Profile') }}</h3>
+        <p class="entro-settings-section__text">{{ __('Update your name and email address') }}</p>
+
+        <form wire:submit="updateProfileInformation" class="entro-settings-section" novalidate>
+            <x-entro.field
+                name="name"
+                :label="__('Name')"
+                wire:model="name"
+                :error="$errors->first('name')"
+                required
+                autocomplete="name"
+            />
+
+            <x-entro.field
+                name="email"
+                type="email"
+                :label="__('Email')"
+                wire:model="email"
+                :error="$errors->first('email')"
+                required
+                autocomplete="email"
+            />
+
+            @if ($this->hasUnverifiedEmail)
+                <x-entro.notice type="warning">
+                    {{ __('Your email address is unverified.') }}
+                    <button type="button" class="entro-door__link entro-focus" wire:click="resendVerificationNotification">{{ __('Click here to re-send the verification email.') }}</button>
+                </x-entro.notice>
+            @endif
+
+            @if ($verificationSent)
+                <x-entro.notice type="info">{{ __('A new verification link has been sent to your email address.') }}</x-entro.notice>
+            @endif
+
+            <div class="entro-settings-section__actions">
+                <x-entro.button variant="primary" type="submit" data-test="update-profile-button">{{ __('Save') }}</x-entro.button>
+            </div>
+
+            @if ($saved)
+                <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+            @endif
+        </form>
+    </section>
+
+    @if ($this->showDeleteUser)
+        <section class="entro-settings-section" aria-labelledby="delete-title">
+            <h3 id="delete-title" class="entro-settings-section__title">{{ __('Delete account') }}</h3>
+            <p class="entro-settings-section__text">{{ __('Delete your account and all of its resources') }}</p>
+
+            <form class="entro-settings-section" x-on:submit.prevent="open = true" novalidate>
+                <x-entro.field
+                    name="password"
+                    type="password"
+                    :label="__('Password')"
+                    :hint="__('Enter your password to confirm.')"
+                    wire:model="password"
+                    :error="$errors->first('password')"
+                    autocomplete="current-password"
+                />
+
+                <div class="entro-settings-section__actions">
+                    <x-entro.button variant="danger" type="submit" data-test="delete-user-button">{{ __('Delete account') }}</x-entro.button>
+                </div>
+            </form>
+
+            <x-entro.confirm-sheet
+                id="delete-account"
+                :title="__('Delete your account?')"
+                :message="__('Your account will be deleted for good and this cannot be undone. A household where you are the only member is deleted with everything in it. In a household with other members where you are the owner, ownership passes to the member who joined first.')"
+                :confirm-label="__('Delete account')"
+                danger
+                wire:click="deleteAccount"
+                x-on:click="open = false"
+                data-test="confirm-delete-user-button"
+            />
+        </section>
+    @endif
+</main>

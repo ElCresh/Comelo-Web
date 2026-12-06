@@ -1945,3 +1945,90 @@ button.entro-pad-row__main:hover {
         transition: none;
     }
 }
+
+/* Settings pages: the content of a section inside the large sheet ------------------------------ */
+
+.entro-settings-page {
+    display: grid;
+    gap: 1.5rem;
+    font-family: var(--entro-font-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+.entro-settings-page__title {
+    margin: 0;
+    color: var(--entro-color-ink);
+    font-family: var(--entro-font-title), Georgia, serif;
+    font-size: 1.3125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-shadow: var(--entro-shadow-engrave-on-light);
+}
+
+.entro-settings-section {
+    display: grid;
+    gap: 0.875rem;
+    max-width: 34rem;
+}
+
+.entro-settings-section + .entro-settings-section {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--entro-color-paper-line);
+}
+
+.entro-settings-section__title {
+    margin: 0;
+    color: var(--entro-color-ink);
+    font-family: var(--entro-font-title), Georgia, serif;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.entro-settings-section__text {
+    margin: 0;
+    color: var(--entro-color-ink-muted);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.entro-settings-section__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* Two-factor set-up: the code on a white label so that it scans in the evening as well. */
+.entro-qr {
+    justify-self: start;
+    padding: 0.75rem;
+    border: 1px solid var(--entro-color-label-border);
+    border-radius: var(--entro-radius-field);
+    background: var(--entro-color-label);
+    line-height: 0;
+}
+
+.entro-qr svg {
+    width: 12rem;
+    height: 12rem;
+}
+
+.entro-codes {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--entro-color-paper-line);
+    border-radius: var(--entro-radius-field);
+    background: var(--entro-color-label);
+    color: var(--entro-color-ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9375rem;
+    list-style: none;
+    user-select: all;
+}
+
+.entro-settings-section__key {
+    overflow-wrap: anywhere;
+    color: var(--entro-color-ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9375rem;
+}

@@ -2,6 +2,7 @@
     'title',
     'backHref',
     'backLabel',
+    'backGlyph' => '←',
     'menuOnly' => false,
 ])
 
@@ -9,7 +10,7 @@
 <div {{ $attributes->class(['entro-settings', 'entro-settings--index' => $menuOnly]) }}>
     <header class="entro-bar entro-settings__bar entro-wood-dark">
         <a href="{{ $backHref }}" class="entro-bar__brand entro-settings__back entro-focus">
-            <span aria-hidden="true">←</span> {{ $backLabel }}
+            <span aria-hidden="true">{{ $backGlyph }}</span> {{ $backLabel }}
         </a>
         <h1 class="entro-bar__title">{{ $title }}</h1>
     </header>
