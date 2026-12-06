@@ -80,6 +80,15 @@ class AuthTest extends TestCase
         $this->assertMatchesContract($response, 'post', '/auth/register');
     }
 
+    public function test_register_rejects_a_taken_email_in_italian(): void
+    {
+        User::factory()->create(['email' => 'giulia@example.com']);
+
+        $this->postJson('/api/v1/auth/register', $this->registration(), ['Accept-Language' => 'it'])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.email.0', 'Il valore del campo email è già utilizzato.');
+    }
+
     public function test_register_validates_against_the_contract(): void
     {
         $response = $this->postJson('/api/v1/auth/register', $this->registration(['password' => 'short', 'extra' => true]));
