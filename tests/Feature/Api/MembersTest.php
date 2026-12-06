@@ -73,15 +73,18 @@ class MembersTest extends TestCase
         $this->getJson('/api/v1/households/'.$household->id)->assertNotFound();
     }
 
-    public function test_last_member_leaving_deletes_household(): void
+    public function test_last_member_cannot_leave(): void
     {
         $owner = User::factory()->create();
         $household = $this->household($owner);
 
         Sanctum::actingAs($owner);
-        $this->deleteJson("/api/v1/households/{$household->id}/members/{$owner->id}")->assertNoContent();
+        $response = $this->deleteJson("/api/v1/households/{$household->id}/members/{$owner->id}");
 
-        $this->assertSoftDeleted($household);
+        $response->assertStatus(409)->assertJsonPath('error', 'last_member');
+        $this->assertMatchesContract($response, 'delete', '/households/{householdId}/members/{userId}');
+        $this->assertNotSoftDeleted($household);
+        $this->assertSame('owner', $this->roleOf($household, $owner));
     }
 
     public function test_member_leaves_and_loses_access(): void

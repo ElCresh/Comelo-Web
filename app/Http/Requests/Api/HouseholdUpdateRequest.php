@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Domain\Households\RequireOwner;
 use App\Http\Requests\ContractRequest;
 
 /** Rename: owner only. */
@@ -14,6 +15,9 @@ class HouseholdUpdateRequest extends ContractRequest
 
     public function authorize(): bool
     {
-        return $this->route('householdId')->pivot->role === 'owner';
+        // Runs before validation, so a non-owner gets 403 whatever the body.
+        app(RequireOwner::class)($this->route('householdId'));
+
+        return true;
     }
 }

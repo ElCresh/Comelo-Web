@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Households\AcceptInvitation;
+use App\Domain\Households\CancelInvitation;
 use App\Domain\Households\CreateInvitation;
 use App\Domain\Households\HouseholdFor;
 use App\Domain\Households\InvitationLookup;
+use App\Domain\Households\PendingInvitations;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\OwnerRequest;
 use App\Http\Resources\HouseholdSummaryResource;
@@ -17,21 +19,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Str;
 
 class InvitationController extends Controller
 {
-    public function index(OwnerRequest $request, Household $householdId): AnonymousResourceCollection
+    public function index(OwnerRequest $request, Household $householdId, PendingInvitations $pending): AnonymousResourceCollection
     {
-        $invitations = $householdId->invitations()
-            ->whereNull('accepted_at')
-            ->whereNull('revoked_at')
-            ->where('expires_at', '>', now())
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->get();
-
-        return InvitationSummaryResource::collection($invitations);
+        return InvitationSummaryResource::collection($pending($householdId));
     }
 
     public function store(OwnerRequest $request, Household $householdId, CreateInvitation $create): JsonResponse
@@ -41,18 +34,9 @@ class InvitationController extends Controller
             ->setStatusCode(201);
     }
 
-    public function destroy(OwnerRequest $request, Household $householdId, string $invitationId): Response
+    public function destroy(OwnerRequest $request, Household $householdId, string $invitationId, CancelInvitation $cancel): Response
     {
-        $revoked = Str::isUuid($invitationId)
-            ? $householdId->invitations()
-                ->whereKey(strtolower($invitationId))
-                ->whereNull('accepted_at')
-                ->whereNull('revoked_at')
-                ->update(['revoked_at' => now()])
-            : 0;
-
-        // Zero rows: unknown, already used or revoked (also when a concurrent acceptance won).
-        abort_if($revoked === 0, 404);
+        $cancel($householdId, $invitationId);
 
         return response()->noContent();
     }

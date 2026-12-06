@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Domain\Households\RemoveMember;
-use App\Exceptions\CodedHttpException;
+use App\Domain\Households\RemoveMemberAs;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MemberResource;
 use App\Models\Household;
@@ -20,17 +19,9 @@ class MemberController extends Controller
         return MemberResource::collection($members);
     }
 
-    public function destroy(Request $request, Household $householdId, int $userId, RemoveMember $removeMember): Response
+    public function destroy(Request $request, Household $householdId, int $userId, RemoveMemberAs $removeMember): Response
     {
-        $user = $request->user();
-
-        if ($userId !== $user->getKey() && $householdId->pivot->role !== 'owner') {
-            throw new CodedHttpException(403, 'forbidden');
-        }
-
-        $member = $householdId->members()->whereKey($userId)->firstOrFail();
-
-        $removeMember($householdId, $member);
+        $removeMember($householdId, $request->user(), $userId);
 
         return response()->noContent();
     }

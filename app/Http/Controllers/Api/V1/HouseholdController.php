@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Households\CreateHousehold;
 use App\Domain\Households\DeleteHousehold;
 use App\Domain\Households\HouseholdFor;
+use App\Domain\Households\HouseholdList;
 use App\Domain\Households\RenameHousehold;
-use App\Exceptions\CodedHttpException;
+use App\Domain\Households\RequireOwner;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\HouseholdCreateRequest;
 use App\Http\Requests\Api\HouseholdUpdateRequest;
@@ -20,11 +21,9 @@ use Illuminate\Support\Facades\App;
 
 class HouseholdController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, HouseholdList $list): AnonymousResourceCollection
     {
-        $households = $request->user()->households()->withCount('members')->orderBy('households.name')->orderBy('households.id')->get();
-
-        return HouseholdSummaryResource::collection($households);
+        return HouseholdSummaryResource::collection($list($request->user()));
     }
 
     public function store(HouseholdCreateRequest $request, CreateHousehold $createHousehold, HouseholdFor $householdFor): JsonResponse
@@ -48,11 +47,9 @@ class HouseholdController extends Controller
         return new HouseholdSummaryResource($householdId);
     }
 
-    public function destroy(Household $householdId, DeleteHousehold $delete): Response
+    public function destroy(Household $householdId, RequireOwner $requireOwner, DeleteHousehold $delete): Response
     {
-        if ($householdId->pivot->role !== 'owner') {
-            throw new CodedHttpException(403, 'forbidden');
-        }
+        $requireOwner($householdId);
 
         $delete($householdId);
 
