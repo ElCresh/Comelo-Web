@@ -48,6 +48,7 @@ return [
     */
 
     'households' => [
+        'not_a_member' => 'La persona non è un membro di questa casa.',
         'default_name' => 'Casa mia',
     ],
 
