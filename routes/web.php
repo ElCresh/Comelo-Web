@@ -11,7 +11,7 @@ Route::middleware([NoReferrer::class, 'throttle:invitations'])
     ->where(['token' => '[A-Za-z0-9_-]{16,128}'])
     ->group(function () {
         Route::get('invite/{token}', [InviteController::class, 'show'])->name('invite.show');
-        Route::post('invite/{token}/accept', [InviteController::class, 'accept'])->middleware('auth')->name('invite.accept');
+        Route::post('invite/{token}/accept', [InviteController::class, 'accept'])->middleware(config('entro.email_verification') ? ['auth', 'verified'] : ['auth'])->name('invite.accept');
     });
 
 Route::middleware(config('entro.email_verification') ? ['auth', 'verified'] : ['auth'])->group(function () {

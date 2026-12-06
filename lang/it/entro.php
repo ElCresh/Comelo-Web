@@ -18,7 +18,7 @@ return [
         'method_not_allowed' => 'Metodo non consentito.',
         'too_many_requests' => 'Troppe richieste.',
         'server_error' => 'Errore del server.',
-        'already_member' => 'Fai gi� parte di questa casa.',
+        'already_member' => 'Fai già parte di questa casa.',
         'registration_closed' => 'La registrazione è chiusa su questo server.',
         'two_factor_required' => 'È richiesto un codice di autenticazione a due fattori.',
     ],

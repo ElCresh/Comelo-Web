@@ -4,12 +4,9 @@ namespace App\Providers;
 
 use App\Domain\Contract\Contract;
 use App\Domain\Contract\ContractValidator;
-use App\Domain\Households\AcceptInvitation;
-use App\Exceptions\CodedHttpException;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Date;
@@ -41,21 +38,17 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * After a web sign-in, accepts the invitation whose link the person opened as a guest.
+     * After a web sign-in, sends the person to the invitation page they opened as a guest, where
+     * they confirm joining; signing in never joins a household by itself.
      */
     protected function configureInvitations(): void
     {
         Event::listen(function (Login $event): void {
-            $token = request()->hasSession() ? request()->session()->pull('invitation_token') : null;
+            $session = request()->hasSession() ? request()->session() : null;
+            $token = $session?->get('invitation_token');
 
-            if (! is_string($token)) {
-                return;
-            }
-
-            try {
-                app(AcceptInvitation::class)($event->user, $token);
-            } catch (ModelNotFoundException|CodedHttpException) {
-                // Expired, used, revoked, or already a member: signing in goes on regardless.
+            if (is_string($token)) {
+                $session->put('url.intended', route('invite.show', ['token' => $token]));
             }
         });
     }

@@ -29,23 +29,32 @@ class InviteController extends Controller
 
         $user = $request->user();
 
+        $details = [
+            'token' => $token,
+            'household' => $invitation->household->name,
+            'inviter' => $invitation->creator?->name,
+        ];
+
         if ($user === null) {
             // Kept for the registration or sign-in that follows.
             $request->session()->put('invitation_token', $token);
 
-            return redirect()->route('register');
+            return view('invite', ['state' => 'guest', ...$details]);
         }
+
+        // Shown to a signed-in person: the confirmation below replaces what was kept.
+        $request->session()->forget('invitation_token');
 
         return view('invite', [
             'state' => $invitation->household->members()->whereKey($user->getKey())->exists() ? 'member' : 'open',
-            'token' => $token,
-            'household' => $invitation->household->name,
-            'inviter' => $invitation->creator?->name,
+            ...$details,
         ]);
     }
 
     public function accept(Request $request, string $token, AcceptInvitation $accept): RedirectResponse
     {
+        $request->session()->forget('invitation_token');
+
         try {
             $accept($request->user(), $token);
         } catch (CodedHttpException $e) {

@@ -23,21 +23,35 @@ class InvitePageTest extends TestCase
         return [$household, $token];
     }
 
-    public function test_invite_page_redirects_guest_to_register_and_accepts_after_sign_in(): void
+    public function test_guest_sees_the_invitation_and_sign_in_does_not_join_by_itself(): void
     {
         [$household, $token] = $this->invitation();
         $user = User::factory()->create();
 
         $this->get("/invite/{$token}")
-            ->assertRedirect(route('register'))
+            ->assertOk()
+            ->assertSee('Casa Rossi')
+            ->assertSee('Giulia')
+            ->assertSee(route('register'), false)
+            ->assertSee(route('login'), false)
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertSessionHas('invitation_token', $token);
 
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect(route('invite.show', ['token' => $token]));
 
-        $this->assertDatabaseHas('household_members', ['household_id' => $household->id, 'user_id' => $user->id]);
+        $this->assertDatabaseMissing('household_members', ['household_id' => $household->id, 'user_id' => $user->id]);
+
+        $this->get("/invite/{$token}")->assertOk()->assertSee('Join the household');
         $this->assertNull(session('invitation_token'));
+
+        $this->post("/invite/{$token}/accept")->assertRedirect(route('dashboard', absolute: false));
+        $this->assertDatabaseHas('household_members', ['household_id' => $household->id, 'user_id' => $user->id]);
+    }
+
+    public function test_accept_route_requires_verified_email_when_verification_is_on(): void
+    {
+        $this->assertContains('auth', app('router')->getRoutes()->getByName('invite.accept')->gatherMiddleware());
     }
 
     public function test_registration_after_invite_page_joins_the_household(): void

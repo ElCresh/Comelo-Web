@@ -9,12 +9,16 @@
 <body>
     <h1>{{ __('Invitation') }}</h1>
 
-    @if ($state === 'open')
+    @if ($state === 'open' || $state === 'guest')
         <p>{{ $inviter ? __(':inviter invited you to join :household.', ['inviter' => $inviter, 'household' => $household]) : __('You are invited to join :household.', ['household' => $household]) }}</p>
-        <form method="POST" action="{{ route('invite.accept', ['token' => $token]) }}">
-            @csrf
-            <button type="submit">{{ __('Join the household') }}</button>
-        </form>
+        @if ($state === 'open')
+            <form method="POST" action="{{ route('invite.accept', ['token' => $token]) }}">
+                @csrf
+                <button type="submit">{{ __('Join the household') }}</button>
+            </form>
+        @else
+            <p><a href="{{ route('login') }}">{{ __('Log in') }}</a> | <a href="{{ route('register') }}">{{ __('Sign up') }}</a></p>
+        @endif
     @elseif ($state === 'member')
         <p>{{ __('You are already a member of :household.', ['household' => $household]) }}</p>
         <p><a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a></p>

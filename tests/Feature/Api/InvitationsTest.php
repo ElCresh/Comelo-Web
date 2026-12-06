@@ -237,4 +237,35 @@ class InvitationsTest extends TestCase
 
         $this->getJson("/api/v1/invitations/{$token}")->assertStatus(429);
     }
+
+    public function test_already_member_in_italian_is_a_valid_json_409(): void
+    {
+        [$owner, $household] = $this->ownerWithHousehold();
+        [, $token] = $this->invite($owner, $household);
+
+        $owner->update(['locale' => 'it']);
+
+        $this->postJson("/api/v1/invitations/{$token}/accept")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Fai già parte di questa casa.');
+    }
+
+    public function test_every_language_file_is_valid_utf8(): void
+    {
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(lang_path(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $this->assertTrue(mb_check_encoding(file_get_contents($file->getPathname()), 'UTF-8'), $file->getPathname());
+        }
+    }
+
+    public function test_revoke_does_not_undo_an_acceptance(): void
+    {
+        [$owner, $household] = $this->ownerWithHousehold();
+        [$id, $token] = $this->invite($owner, $household);
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson("/api/v1/invitations/{$token}/accept")->assertOk();
+
+        Sanctum::actingAs($owner);
+        $this->deleteJson("/api/v1/households/{$household->id}/invitations/{$id}")->assertNotFound();
+        $this->assertNull(HouseholdInvitation::findOrFail($id)->revoked_at);
+    }
 }

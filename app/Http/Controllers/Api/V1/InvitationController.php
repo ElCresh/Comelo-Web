@@ -43,15 +43,16 @@ class InvitationController extends Controller
 
     public function destroy(OwnerRequest $request, Household $householdId, string $invitationId): Response
     {
-        $invitation = Str::isUuid($invitationId)
+        $revoked = Str::isUuid($invitationId)
             ? $householdId->invitations()
                 ->whereKey($invitationId)
                 ->whereNull('accepted_at')
                 ->whereNull('revoked_at')
-                ->firstOrFail()
-            : abort(404);
+                ->update(['revoked_at' => now()])
+            : 0;
 
-        $invitation->update(['revoked_at' => now()]);
+        // Zero rows: unknown, already used or revoked (also when a concurrent acceptance won).
+        abort_if($revoked === 0, 404);
 
         return response()->noContent();
     }
