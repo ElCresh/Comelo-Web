@@ -5,15 +5,17 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use HasApiTokens, HasFactory, Notifiable, TwoFactorAuthenticatable;
 
     /**
      * The attributes that are mass assignable.
@@ -24,6 +26,12 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'locale',
+        'timezone',
+        'showcase_threshold_days',
+        'notifications_enabled',
+        'notification_time',
+        'notification_scope',
     ];
 
     /**
@@ -33,6 +41,12 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'password',
+        'locale',
+        'timezone',
+        'showcase_threshold_days',
+        'notifications_enabled',
+        'notification_time',
+        'notification_scope',
         'two_factor_secret',
         'two_factor_recovery_codes',
         'remember_token',
@@ -48,6 +62,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'showcase_threshold_days' => 'integer',
+            'notifications_enabled' => 'boolean',
         ];
     }
 
@@ -61,5 +77,17 @@ class User extends Authenticatable
             ->take(2)
             ->map(fn ($word) => Str::substr($word, 0, 1))
             ->implode('');
+    }
+
+    /**
+     * Households the user belongs to, with their membership data.
+     *
+     * @return BelongsToMany<Household, $this>
+     */
+    public function households(): BelongsToMany
+    {
+        return $this->belongsToMany(Household::class, 'household_members')
+            ->using(HouseholdMember::class)
+            ->withPivot(['role', 'notifications_muted', 'joined_at']);
     }
 }
