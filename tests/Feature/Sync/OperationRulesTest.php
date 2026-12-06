@@ -15,8 +15,8 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * Rules of place.create/update/delete, product.create, item.add and the movements not covered
- * by the shared fixtures enabled so far.
+ * Rules of every operation type beyond what the shared fixtures cover: check order, packages
+ * recorded, fields written and seq consumed.
  */
 class OperationRulesTest extends TestCase
 {
@@ -237,6 +237,210 @@ class OperationRulesTest extends TestCase
         $this->assertSame(0, $origin->fresh()->count);
         $this->assertNotNull($origin->fresh()->closed_at);
         $this->assertSame(5, $this->household->fresh()->last_seq);
+    }
+
+    public function test_item_move_rejections_in_check_order(): void
+    {
+        $product = Product::factory()->for($this->household)->create();
+        $other = Product::factory()->for($this->household)->create();
+        $fridge = Place::factory()->for($this->household)->create();
+        $freezer = Place::factory()->for($this->household)->create();
+        $pantry = Place::factory()->for($this->household)->create();
+        $deleted = Place::factory()->for($this->household)->create(['deleted_at' => now()]);
+        $item = fn (array $attributes) => Item::factory()->create($attributes + [
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $fridge->id,
+        ]);
+        $closed = $item(['count' => 0, 'closed_at' => now(), 'expiry_date' => '2026-12-20']);
+        $plain = $item(['count' => 2]);
+        $opened = $item(['opened_on' => '2026-12-01']);
+        $otherExpiry = $item(['place_id' => $freezer->id, 'expiry_date' => '2026-12-31']);
+        $otherProduct = $item(['place_id' => $freezer->id, 'product_id' => $other->id]);
+        $openedTarget = $item(['place_id' => $freezer->id, 'opened_on' => '2026-12-01']);
+        $identical = $item(['place_id' => $freezer->id]);
+        $elsewhere = $item(['place_id' => $pantry->id]);
+        $foreign = Item::factory()->create();
+        $free = '30000000-0000-4000-8000-0000000000ff';
+        $move = fn (string $itemId, string $placeId, string $targetId) => $this->apply('item.move', [
+            'item_id' => $itemId, 'count' => 1, 'place_id' => $placeId, 'target_item_id' => $targetId,
+        ]);
+
+        $this->assertReason('unknown_item', $move($foreign->id, $freezer->id, $free));
+        $this->assertReason('item_closed', $move($closed->id, $deleted->id, $foreign->id));
+        $this->assertReason('place_deleted', $move($plain->id, $deleted->id, $foreign->id));
+        $this->assertReason('unknown_place', $move($plain->id, $foreign->place_id, $foreign->id));
+        $this->assertReason('same_place', $move($plain->id, $fridge->id, $foreign->id));
+        $this->assertReason('target_mismatch', $move($plain->id, $freezer->id, $otherExpiry->id));
+        $this->assertReason('target_mismatch', $move($plain->id, $freezer->id, $otherProduct->id));
+        $this->assertReason('target_mismatch', $move($plain->id, $freezer->id, $openedTarget->id));
+        // Identical to the source, but not in the destination.
+        $this->assertReason('target_mismatch', $move($plain->id, $freezer->id, $elsewhere->id));
+        // An opened source never matches an existing target.
+        $this->assertReason('target_mismatch', $move($opened->id, $freezer->id, $identical->id));
+        $this->assertReason('id_conflict', $move($plain->id, $freezer->id, $foreign->id));
+
+        $this->assertSame(2, $plain->fresh()->count);
+        $this->assertSame([1, 1], [$identical->fresh()->count, $elsewhere->fresh()->count]);
+        $this->assertSame(9, Item::count());
+        $this->assertSame(array_fill(0, 11, 0), Operation::orderBy('id')->pluck('applied_count')->all());
+        $this->assertSame(0, $this->household->fresh()->last_seq);
+    }
+
+    public function test_item_move_into_a_closed_target_reopens_it(): void
+    {
+        $product = Product::factory()->for($this->household)->create();
+        $fridge = Place::factory()->for($this->household)->create();
+        $freezer = Place::factory()->for($this->household)->create();
+        $source = Item::factory()->create([
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $fridge->id,
+            'count' => 3, 'expiry_date' => '2026-12-01', 'expiry_month_only' => true,
+        ]);
+        $target = Item::factory()->create([
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $freezer->id,
+            'count' => 0, 'closed_at' => now(), 'expiry_date' => '2026-12-01', 'expiry_month_only' => true,
+            'created_at' => '2026-11-01 00:00:00',
+        ]);
+
+        $this->apply('item.move', [
+            'item_id' => $source->id, 'count' => 2, 'place_id' => $freezer->id, 'target_item_id' => $target->id,
+        ])->assertJsonPath('results.0.status', 'applied');
+
+        $this->assertSame([1, null], [$source->fresh()->count, $source->fresh()->closed_at]);
+        $this->assertSame([2, null], [$target->fresh()->count, $target->fresh()->closed_at]);
+        $this->assertSame('2026-11-01 00:00:00', $target->fresh()->created_at->format('Y-m-d H:i:s'));
+        $this->assertSame(2, Operation::findOrFail($this->lastOperationId())->applied_count);
+        $this->assertSame(2, $this->household->fresh()->last_seq);
+    }
+
+    public function test_item_move_of_an_opened_item_copies_the_opening(): void
+    {
+        $product = Product::factory()->for($this->household)->create();
+        $fridge = Place::factory()->for($this->household)->create();
+        $freezer = Place::factory()->for($this->household)->create();
+        $source = Item::factory()->create([
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $fridge->id,
+            'expiry_date' => '2026-12-20', 'opened_on' => '2026-12-02', 'opened_shelf_life_days' => 5,
+        ]);
+        $this->travelTo('2026-12-06 09:00:00');
+
+        $this->apply('item.move', [
+            'item_id' => $source->id, 'count' => 2, 'place_id' => $freezer->id, 'target_item_id' => '30000000-0000-4000-8000-000000000021',
+        ])->assertJsonPath('results.0', ['operation_id' => $this->lastOperationId(), 'status' => 'reduced', 'reason' => 'insufficient_count']);
+
+        $moved = Item::findOrFail('30000000-0000-4000-8000-000000000021');
+        $this->assertSame(
+            [$product->id, $freezer->id, 1, '2026-12-20', false, '2026-12-02', 5, null, '2026-12-06 09:00:00'],
+            [$moved->product_id, $moved->place_id, $moved->count, $moved->expiry_date, $moved->expiry_month_only, $moved->opened_on, $moved->opened_shelf_life_days, $moved->closed_at, $moved->created_at->format('Y-m-d H:i:s')],
+        );
+        $this->assertSame(0, $source->fresh()->count);
+        $this->assertNotNull($source->fresh()->closed_at);
+        $this->assertSame(1, Operation::findOrFail($this->lastOperationId())->applied_count);
+    }
+
+    public function test_item_update_rejections_apply_no_field(): void
+    {
+        $product = Product::factory()->for($this->household)->create();
+        $place = Place::factory()->for($this->household)->create();
+        $closed = Item::factory()->create([
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $place->id,
+            'count' => 0, 'closed_at' => now(), 'opened_on' => '2026-12-01',
+        ]);
+        $plain = Item::factory()->create([
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $place->id, 'expiry_date' => '2026-12-20',
+        ]);
+        $opened = Item::factory()->create([
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $place->id,
+            'expiry_date' => '2026-12-20', 'opened_on' => '2026-12-01', 'opened_shelf_life_days' => 3,
+        ]);
+        $update = fn (string $itemId, array $data) => $this->apply('item.update', ['item_id' => $itemId] + $data);
+        $expiry = ['expiry_date' => '2027-01-15', 'expiry_month_only' => false];
+
+        $this->assertReason('unknown_item', $update(Item::factory()->create()->id, $expiry));
+        $this->assertReason('item_closed', $update($closed->id, $expiry));
+        $this->assertReason('not_opened', $update($plain->id, $expiry + ['opened_shelf_life_days' => 4]));
+        // not_opened comes before opened_on_required.
+        $this->assertReason('not_opened', $update($plain->id, $expiry + ['opened_on' => null]));
+        $this->assertReason('opened_on_required', $update($opened->id, $expiry + ['opened_on' => null]));
+
+        $this->assertSame('2026-12-20', $plain->fresh()->expiry_date);
+        $this->assertSame(['2026-12-20', '2026-12-01', 3], [$opened->fresh()->expiry_date, $opened->fresh()->opened_on, $opened->fresh()->opened_shelf_life_days]);
+        $this->assertSame(array_fill(0, 5, null), Operation::orderBy('id')->pluck('applied_count')->all());
+        $this->assertSame(0, $this->household->fresh()->last_seq);
+    }
+
+    public function test_item_update_writes_present_fields(): void
+    {
+        $product = Product::factory()->for($this->household)->create();
+        $place = Place::factory()->for($this->household)->create();
+        $opened = Item::factory()->create([
+            'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $place->id,
+            'expiry_date' => '2026-12-20', 'opened_on' => '2026-12-01', 'opened_shelf_life_days' => 3, 'seq' => 0,
+        ]);
+
+        $this->apply('item.update', ['item_id' => $opened->id])->assertJsonPath('results.0.status', 'applied');
+        $this->assertSame([0, 0], [$opened->fresh()->seq, $this->household->fresh()->last_seq]);
+
+        $this->apply('item.update', ['item_id' => $opened->id, 'expiry_date' => '2027-03-17', 'expiry_month_only' => true])
+            ->assertJsonPath('results.0.status', 'applied');
+        $this->assertSame(['2027-03-01', true, '2026-12-01', 3], [$opened->fresh()->expiry_date, $opened->fresh()->expiry_month_only, $opened->fresh()->opened_on, $opened->fresh()->opened_shelf_life_days]);
+
+        $this->apply('item.update', ['item_id' => $opened->id, 'expiry_date' => null, 'expiry_month_only' => false, 'opened_on' => '2026-12-03', 'opened_shelf_life_days' => null])
+            ->assertJsonPath('results.0.status', 'applied');
+        $fresh = $opened->fresh();
+        $this->assertSame([null, false, '2026-12-03', null, 1], [$fresh->expiry_date, $fresh->expiry_month_only, $fresh->opened_on, $fresh->opened_shelf_life_days, $fresh->count]);
+        $this->assertSame(2, $this->household->fresh()->last_seq);
+        $this->assertNull(Operation::findOrFail($this->lastOperationId())->applied_count);
+    }
+
+    public function test_product_update_rejections_apply_no_field(): void
+    {
+        $product = Product::factory()->for($this->household)->create(['barcode' => '4006381333931', 'name' => 'Milk', 'brand' => 'Dairy']);
+        Product::factory()->for($this->household)->create(['barcode' => '0000096385074', 'name' => 'Ham']);
+        $nameless = Product::factory()->for($this->household)->create(['barcode' => '5901234123457', 'name' => null]);
+        $foreign = Product::factory()->create(['barcode' => '9780201379624']);
+        $update = fn (string $productId, array $data) => $this->apply('product.update', ['product_id' => $productId] + $data);
+
+        $this->assertReason('unknown_product', $update($foreign->id, ['brand' => 'X']));
+        $this->assertReason('invalid_barcode', $update($product->id, ['brand' => 'X', 'barcode' => '12345']));
+        $this->assertReason('invalid_barcode', $update($product->id, ['brand' => 'X', 'barcode' => '2012345678901']));
+        // Normalized before the comparison: EAN-8 96385074 is 0000096385074.
+        $this->assertReason('barcode_in_use', $update($product->id, ['brand' => 'X', 'barcode' => '96385074']));
+        $this->assertReason('invalid_data', $update($product->id, ['brand' => 'X', 'barcode' => null, 'name' => null]));
+        $this->assertReason('invalid_data', $update($nameless->id, ['brand' => 'X', 'barcode' => null]));
+
+        $fresh = $product->fresh();
+        $this->assertSame(['4006381333931', 'Milk', 'Dairy'], [$fresh->barcode, $fresh->name, $fresh->brand]);
+        $this->assertSame('5901234123457', $nameless->fresh()->barcode);
+        $this->assertSame(array_fill(0, 6, null), Operation::orderBy('id')->pluck('applied_count')->all());
+        $this->assertSame(0, $this->household->fresh()->last_seq);
+    }
+
+    public function test_product_update_writes_present_fields_and_resets_completion_on_a_new_barcode(): void
+    {
+        $product = Product::factory()->for($this->household)->create([
+            'barcode' => '4006381333931', 'name' => 'Milk', 'brand' => 'Dairy', 'shape' => null, 'off_shape' => 'bottle',
+            'off_completed_at' => '2026-12-01 10:00:00', 'seq' => 0,
+        ]);
+
+        // The same barcode is not a change and not in use.
+        $this->apply('product.update', ['product_id' => $product->id, 'barcode' => '4006381333931', 'brand' => null, 'shape' => 'jar'])
+            ->assertJsonPath('results.0.status', 'applied')
+            ->assertJsonPath('changes.products.0.resolved_shape', 'jar');
+        $fresh = $product->fresh();
+        $this->assertSame([null, 'jar', 'bottle', 'Milk'], [$fresh->brand, $fresh->shape, $fresh->off_shape, $fresh->name]);
+        $this->assertNotNull($fresh->off_completed_at);
+        $this->assertSame(1, $fresh->seq);
+
+        $this->apply('product.update', ['product_id' => $product->id, 'barcode' => '96385074', 'typical_shelf_life_days' => 7])
+            ->assertJsonPath('results.0.status', 'applied');
+        $fresh = $product->fresh();
+        $this->assertSame(['0000096385074', 7, 'bottle'], [$fresh->barcode, $fresh->typical_shelf_life_days, $fresh->off_shape]);
+        $this->assertNull($fresh->off_completed_at);
+
+        // A barcode can be cleared while the name stays.
+        $this->apply('product.update', ['product_id' => $product->id, 'barcode' => null])->assertJsonPath('results.0.status', 'applied');
+        $this->assertNull($product->fresh()->barcode);
+        $this->assertNull(Operation::findOrFail($this->lastOperationId())->applied_count);
+        $this->assertSame(3, $this->household->fresh()->last_seq);
     }
 
     /**

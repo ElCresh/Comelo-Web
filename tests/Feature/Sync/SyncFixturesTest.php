@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Sync;
 
+use App\Domain\Contract\Contract;
+use App\Domain\Sync\OperationApplier;
 use App\Models\Household;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,11 +21,6 @@ class SyncFixturesTest extends TestCase
     use AssertsContract, RefreshDatabase;
 
     /**
-     * Fixtures whose operation types are implemented so far (file name prefixes).
-     */
-    private const IMPLEMENTED = ['01', '02', '03', '04', '05', '06', '07', '08', '12', '13', '14', '15', '16', '17', '18', '19'];
-
-    /**
      * @return array<string, array{string}>
      */
     public static function fixtures(): array
@@ -32,17 +29,28 @@ class SyncFixturesTest extends TestCase
         $cases = [];
 
         foreach ($files as $file) {
-            if (in_array(substr(basename($file), 0, 2), self::IMPLEMENTED, true)) {
-                $cases[basename($file, '.json')] = [$file];
-            }
+            $cases[basename($file, '.json')] = [$file];
         }
 
         return $cases;
     }
 
-    public function test_every_implemented_fixture_is_present(): void
+    public function test_every_shared_fixture_is_present(): void
     {
-        $this->assertCount(count(self::IMPLEMENTED), self::fixtures());
+        $this->assertCount(22, self::fixtures());
+    }
+
+    public function test_every_operation_type_of_the_contract_has_a_rule(): void
+    {
+        $mapping = $this->app->make(Contract::class)->document()['components']['schemas']['Operation']['discriminator']['mapping'];
+        $types = array_keys($mapping);
+
+        sort($types);
+        $handled = OperationApplier::types();
+        sort($handled);
+
+        $this->assertCount(12, $types);
+        $this->assertSame($types, $handled);
     }
 
     #[DataProvider('fixtures')]

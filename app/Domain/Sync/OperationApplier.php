@@ -6,13 +6,16 @@ use App\Domain\Contract\ContractValidator;
 use App\Domain\Sync\Operations\ItemAdd;
 use App\Domain\Sync\Operations\ItemConsume;
 use App\Domain\Sync\Operations\ItemDiscard;
+use App\Domain\Sync\Operations\ItemMove;
 use App\Domain\Sync\Operations\ItemOpen;
 use App\Domain\Sync\Operations\ItemRemove;
+use App\Domain\Sync\Operations\ItemUpdate;
 use App\Domain\Sync\Operations\OperationHandler;
 use App\Domain\Sync\Operations\PlaceCreate;
 use App\Domain\Sync\Operations\PlaceDelete;
 use App\Domain\Sync\Operations\PlaceUpdate;
 use App\Domain\Sync\Operations\ProductCreate;
+use App\Domain\Sync\Operations\ProductUpdate;
 use App\Models\Household;
 use App\Models\Operation;
 use App\Models\ProductAlias;
@@ -42,11 +45,14 @@ class OperationApplier
         'place.update' => PlaceUpdate::class,
         'place.delete' => PlaceDelete::class,
         'product.create' => ProductCreate::class,
+        'product.update' => ProductUpdate::class,
         'item.add' => ItemAdd::class,
         'item.consume' => ItemConsume::class,
         'item.discard' => ItemDiscard::class,
         'item.remove' => ItemRemove::class,
         'item.open' => ItemOpen::class,
+        'item.move' => ItemMove::class,
+        'item.update' => ItemUpdate::class,
     ];
 
     /**
@@ -97,15 +103,20 @@ class OperationApplier
         return $outcome->result($id);
     }
 
-    public function supports(string $type): bool
+    /**
+     * Operation types with a rule.
+     *
+     * @return list<string>
+     */
+    public static function types(): array
     {
-        return isset(self::HANDLERS[$type]);
+        return array_keys(self::HANDLERS);
     }
 
     private function outcome(Household $household, stdClass $operation, CarbonImmutable $now): Outcome
     {
-        // 2. Type and data.
-        if (! $this->validator->knowsOperationType($operation->type) || ! $this->supports($operation->type)) {
+        // 2. Type and data. Every type of the contract has a rule.
+        if (! $this->validator->knowsOperationType($operation->type)) {
             return Outcome::rejected('unsupported_operation');
         }
 
