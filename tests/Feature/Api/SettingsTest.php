@@ -19,6 +19,7 @@ class SettingsTest extends TestCase
         'notifications_enabled' => false,
         'notification_time' => '07:30',
         'notification_scope' => 'threshold',
+        'appearance' => 'dark',
     ];
 
     public function test_settings_have_defaults(): void
@@ -34,6 +35,7 @@ class SettingsTest extends TestCase
             'notifications_enabled' => true,
             'notification_time' => '08:00',
             'notification_scope' => 'due_soon',
+            'appearance' => 'system',
         ]);
         $this->assertMatchesContract($response, 'get', '/me/settings');
     }
@@ -53,6 +55,26 @@ class SettingsTest extends TestCase
         $this->assertMatchesContract($response, 'put', '/me/settings');
 
         $this->getJson('/api/v1/me/settings')->assertOk()->assertExactJson(self::SETTINGS);
+    }
+
+    public function test_appearance_is_read_and_written(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/me/settings')->assertOk()->assertJsonPath('appearance', 'system');
+
+        $this->putJson('/api/v1/me/settings', [...self::SETTINGS, 'appearance' => 'dark'])
+            ->assertOk()->assertJsonPath('appearance', 'dark');
+        $this->assertSame('dark', $user->fresh()->appearance);
+
+        $this->putJson('/api/v1/me/settings', [...self::SETTINGS, 'appearance' => 'night'])
+            ->assertStatus(422)->assertJsonValidationErrors(['appearance']);
+
+        $settings = self::SETTINGS;
+        unset($settings['appearance']);
+        $this->putJson('/api/v1/me/settings', $settings)
+            ->assertStatus(422)->assertJsonValidationErrors(['appearance']);
     }
 
     public function test_settings_reject_an_unknown_time_zone(): void

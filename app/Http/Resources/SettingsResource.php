@@ -25,6 +25,7 @@ class SettingsResource extends JsonResource
             'notifications_enabled' => (bool) $this->notifications_enabled,
             'notification_time' => $this->notification_time,
             'notification_scope' => $this->notification_scope,
+            'appearance' => $this->appearance,
         ];
     }
 }

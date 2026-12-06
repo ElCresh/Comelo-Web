@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Contract\Contract;
 use App\Domain\Contract\ContractValidator;
+use App\Http\Middleware\SetWebLocale;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,6 +38,15 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureApi();
         $this->configureInvitations();
+        $this->configureLivewire();
+    }
+
+    /**
+     * Component updates are separate requests: they apply the same language rule as the pages.
+     */
+    protected function configureLivewire(): void
+    {
+        Livewire::addPersistentMiddleware([SetWebLocale::class]);
     }
 
     /**

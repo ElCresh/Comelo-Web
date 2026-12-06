@@ -140,7 +140,7 @@ class ContractValidatorTest extends TestCase
 
         $this->assertFalse($result->valid);
         $this->assertSame(
-            ['timezone', 'showcase_threshold_days', 'notifications_enabled', 'notification_time', 'notification_scope'],
+            ['timezone', 'showcase_threshold_days', 'notifications_enabled', 'notification_time', 'notification_scope', 'appearance'],
             array_keys($result->errors),
         );
     }

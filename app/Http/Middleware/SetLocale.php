@@ -31,9 +31,15 @@ class SetLocale
 
     public static function forRequest(Request $request): string
     {
-        $locale = Auth::guard('sanctum')->user()?->locale;
+        return self::resolve(Auth::guard('sanctum')->user()?->locale, $request);
+    }
 
-        return in_array($locale, self::LOCALES, true) ? $locale : self::fromHeader($request);
+    /**
+     * The saved locale when it is supported, otherwise the one preferred by Accept-Language.
+     */
+    public static function resolve(?string $saved, Request $request): string
+    {
+        return in_array($saved, self::LOCALES, true) ? $saved : self::fromHeader($request);
     }
 
     /**

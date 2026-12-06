@@ -1,0 +1,1 @@
+@if ((auth()->user()?->appearance ?? 'system') === 'dark') class="dark"@endif

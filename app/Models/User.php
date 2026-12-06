@@ -32,6 +32,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'notifications_enabled',
         'notification_time',
         'notification_scope',
+        'appearance',
     ];
 
     /**
@@ -46,6 +47,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'notifications_enabled' => true,
         'notification_time' => '08:00',
         'notification_scope' => 'due_soon',
+        'appearance' => 'system',
     ];
 
     /**
@@ -61,6 +63,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'notifications_enabled',
         'notification_time',
         'notification_scope',
+        'appearance',
         'web_household_id',
         'two_factor_secret',
         'two_factor_recovery_codes',

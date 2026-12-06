@@ -26,6 +26,7 @@ class SettingsController extends Controller
             'notifications_enabled',
             'notification_time',
             'notification_scope',
+            'appearance',
         ]))->save();
 
         return new SettingsResource($user);

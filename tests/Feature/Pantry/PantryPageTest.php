@@ -94,7 +94,7 @@ class PantryPageTest extends TestCase
 
     public function test_root_is_translated(): void
     {
-        app()->setLocale('it');
+        $this->user->update(['locale' => 'it']);
         $this->item('Yogurt', '2026-12-05');
 
         $this->actingAs($this->user)->get('/')->assertOk()

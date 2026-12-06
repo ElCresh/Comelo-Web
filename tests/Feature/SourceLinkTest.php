@@ -25,8 +25,6 @@ class SourceLinkTest extends TestCase
 
     public function test_source_link_is_translated(): void
     {
-        app()->setLocale('it');
-
-        $this->get('/login')->assertOk()->assertSee('Codice sorgente');
+        $this->get('/login', ['Accept-Language' => 'it'])->assertOk()->assertSee('Codice sorgente');
     }
 }
