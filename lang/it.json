@@ -63,7 +63,7 @@
     "Mark :count package of :name as thrown away.|Mark :count packages of :name as thrown away.": "Togli :count confezione di :name come buttata.|Togli :count confezioni di :name come buttate.",
     "Throw away": "Butta",
     "Delete this product?": "Eliminare questo prodotto?",
-    "Delete :name: use this only if you added it by mistake. This cannot be undone.": "Elimina :name: usalo solo se l'avevi inserito per errore. Non si può annullare.",
+    "Delete :name only if you added it by mistake. This cannot be undone.": "Elimina :name solo se l'avevi inserito per errore. Non si può annullare.",
     "Days it keeps once opened": "Giorni dopo l'apertura",
     "Used by “Use some”; proposed from the last time.": "Per «Usane una parte»; proposti dall'ultima volta.",
     "Move to": "Sposta in",

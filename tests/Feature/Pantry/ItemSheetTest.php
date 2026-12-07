@@ -231,7 +231,7 @@ class ItemSheetTest extends TestCase
         $sheet = $this->sheet($item->id)->set('count', 2)->call('askRemove')
             ->assertSet('confirmRemove', true)
             ->assertSee('Delete this product?')
-            ->assertSee('Delete Milk: use this only if you added it by mistake. This cannot be undone.');
+            ->assertSee('Delete Milk only if you added it by mistake. This cannot be undone.');
 
         $this->assertSame(0, Operation::count());
         $this->assertSame(4, $item->fresh()->count);

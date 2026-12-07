@@ -779,7 +779,7 @@ new class extends Component {
                 id="item-sheet-confirm-remove"
                 show="$wire.confirmRemove"
                 :title="__('Delete this product?')"
-                :message="__('Delete :name: use this only if you added it by mistake. This cannot be undone.', ['name' => $row->name])"
+                :message="__('Delete :name only if you added it by mistake. This cannot be undone.', ['name' => $row->name])"
                 :confirm-label="__('Delete')"
                 danger
                 wire:click="remove"
