@@ -119,12 +119,23 @@ deleted more than 30 days ago, with all their data.
 
 ### Appearance
 
-The pantry has a day look and an evening look, with darker wood and wall. It follows the
-"Appearance" setting (Settings → Appearance: light, dark or system), which each browser keeps;
-with "system" it follows the device's light or dark mode.
+The pantry has a day look and an evening look, with darker wood and wall. The choice (Day,
+Evening or Automatic) is saved in the account, so it follows the person to every browser and is
+the same one the mobile app uses. With Automatic, the pantry follows the device's light or dark
+mode. Change it in Settings → Appearance.
 
 During development, `/styleguide` shows every pantry component in both looks. It is available
 only when `APP_ENV=local` or `APP_DEBUG=true`.
+
+### Account settings
+
+Everyone's settings live at `/settings`, in five pages: account (name, email, deleting the
+account), security (password and two-factor authentication), appearance, preferences (language,
+time zone, showcase threshold and notifications) and households (the households of the account
+and their members and invitations).
+
+The interface follows the language saved in the account (English or Italian). Before sign-in,
+and on the registration page, it follows the browser's language, with English as the fallback.
 
 ### Rate limits
 
