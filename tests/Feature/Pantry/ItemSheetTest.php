@@ -182,6 +182,86 @@ class ItemSheetTest extends TestCase
         $this->assertSame(1, $item->fresh()->count);
     }
 
+    public function test_throwing_away_asks_first_and_changes_nothing(): void
+    {
+        $item = $this->item(['count' => 4]);
+
+        $this->sheet($item->id)->set('count', 3)->call('askDiscard')
+            ->assertSet('confirmDiscard', true)
+            ->assertSee('Mark 3 packages of Milk as thrown away.')
+            ->assertSee('Throw this product away?');
+
+        $this->assertSame(0, Operation::count());
+        $this->assertSame(4, $item->fresh()->count);
+    }
+
+    public function test_confirming_throws_away_exactly_the_chosen_count(): void
+    {
+        $item = $this->item(['count' => 4]);
+
+        $this->sheet($item->id)->set('count', 3)->call('askDiscard')->call('discard')
+            ->assertHasNoErrors()->assertSet('confirmDiscard', false);
+
+        $this->assertSame(['item.discard'], Operation::pluck('type')->all());
+        $this->assertSame(1, $item->fresh()->count);
+    }
+
+    public function test_cancelling_the_discard_confirmation_changes_nothing(): void
+    {
+        $item = $this->item(['count' => 4]);
+
+        $this->sheet($item->id)->call('askDiscard')->set('confirmDiscard', false);
+
+        $this->assertSame(0, Operation::count());
+        $this->assertSame(4, $item->fresh()->count);
+    }
+
+    public function test_discard_confirmation_refuses_a_count_past_the_line(): void
+    {
+        $item = $this->item(['count' => 2]);
+
+        $this->sheet($item->id)->set('count', 5)->call('askDiscard')
+            ->assertSet('confirmDiscard', false)->assertHasErrors('count');
+    }
+
+    public function test_deleting_asks_first_and_confirming_deletes_the_chosen_count(): void
+    {
+        $item = $this->item(['count' => 4]);
+
+        $sheet = $this->sheet($item->id)->set('count', 2)->call('askRemove')
+            ->assertSet('confirmRemove', true)
+            ->assertSee('Delete this product?')
+            ->assertSee('Delete Milk: use this only if you added it by mistake. This cannot be undone.');
+
+        $this->assertSame(0, Operation::count());
+        $this->assertSame(4, $item->fresh()->count);
+
+        $sheet->call('remove')->assertHasNoErrors()->assertSet('confirmRemove', false);
+
+        $this->assertSame(['item.remove'], Operation::pluck('type')->all());
+        $this->assertSame(2, $item->fresh()->count);
+    }
+
+    public function test_cancelling_the_delete_confirmation_changes_nothing(): void
+    {
+        $item = $this->item(['count' => 4]);
+
+        $this->sheet($item->id)->call('askRemove')->set('confirmRemove', false);
+
+        $this->assertSame(0, Operation::count());
+        $this->assertSame(4, $item->fresh()->count);
+    }
+
+    public function test_consuming_still_runs_immediately(): void
+    {
+        $item = $this->item(['count' => 4]);
+
+        $this->sheet($item->id)->set('count', 2)->call('consume')->assertHasNoErrors();
+
+        $this->assertSame(['item.consume'], Operation::pluck('type')->all());
+        $this->assertSame(2, $item->fresh()->count);
+    }
+
     public function test_use_some_opens_one_package_with_last_shelf_life(): void
     {
         $item = $this->item(['count' => 3]);

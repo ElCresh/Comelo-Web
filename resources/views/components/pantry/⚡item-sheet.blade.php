@@ -52,6 +52,13 @@ new class extends Component {
     public bool $open = false;
 
     /**
+     * Confirmation sheets of the actions that cannot be taken back easily.
+     */
+    public bool $confirmDiscard = false;
+
+    public bool $confirmRemove = false;
+
+    /**
      * Panel of the sheet: actions, move or edit. Switched in the browser.
      */
     public string $mode = 'actions';
@@ -88,6 +95,8 @@ new class extends Component {
     {
         $this->resetErrorBag();
         $this->notice = null;
+        $this->confirmDiscard = false;
+        $this->confirmRemove = false;
         $this->rowKey = $key;
         $this->itemIds = [$key];
 
@@ -144,13 +153,31 @@ new class extends Component {
         $this->take('item.consume');
     }
 
+    /**
+     * Asks to confirm throwing away the packages of the counter; nothing is changed yet.
+     */
+    public function askDiscard(): void
+    {
+        $this->confirmDiscard = $this->countFits();
+    }
+
     public function discard(): void
     {
+        $this->confirmDiscard = false;
         $this->take('item.discard');
+    }
+
+    /**
+     * Asks to confirm deleting the packages of the counter; nothing is changed yet.
+     */
+    public function askRemove(): void
+    {
+        $this->confirmRemove = $this->countFits();
     }
 
     public function remove(): void
     {
+        $this->confirmRemove = false;
         $this->take('item.remove');
     }
 
@@ -619,10 +646,10 @@ new class extends Component {
                     @unless ($row->opened)
                         <x-comelo.button wire:click="useSome">{{ __('Use some') }}</x-comelo.button>
                     @endunless
-                    <x-comelo.button wire:click="discard">{{ __('Thrown away') }}</x-comelo.button>
+                    <x-comelo.button wire:click="askDiscard">{{ __('Thrown away') }}</x-comelo.button>
                     <x-comelo.button x-on:click="$wire.mode = 'move'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=move]')).first())">{{ __('Move') }}</x-comelo.button>
                     <x-comelo.button x-on:click="$wire.mode = 'edit'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=edit]')).first())">{{ __('Edit') }}</x-comelo.button>
-                    <x-comelo.button wire:click="remove" @class(['is-wide' => ! $row->opened])>{{ __('Delete (added by mistake)') }}</x-comelo.button>
+                    <x-comelo.button wire:click="askRemove" @class(['is-wide' => ! $row->opened])>{{ __('Delete (added by mistake)') }}</x-comelo.button>
                 </div>
 
                 @unless ($row->opened)
@@ -736,6 +763,28 @@ new class extends Component {
 
                 <x-comelo.button x-on:click="$wire.mode = 'actions'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=actions]')).first())">{{ __('Back') }}</x-comelo.button>
             </div>
+
+            <x-comelo.confirm-sheet
+                id="item-sheet-confirm-discard"
+                show="$wire.confirmDiscard"
+                :title="__('Throw this product away?')"
+                :message="trans_choice('Mark :count package of :name as thrown away.|Mark :count packages of :name as thrown away.', is_numeric($count) ? max(1, (int) $count) : 1, ['name' => $row->name])"
+                :confirm-label="__('Throw away')"
+                danger
+                wire:click="discard"
+                data-test="confirm-discard"
+            />
+
+            <x-comelo.confirm-sheet
+                id="item-sheet-confirm-remove"
+                show="$wire.confirmRemove"
+                :title="__('Delete this product?')"
+                :message="__('Delete :name: use this only if you added it by mistake. This cannot be undone.', ['name' => $row->name])"
+                :confirm-label="__('Delete')"
+                danger
+                wire:click="remove"
+                data-test="confirm-remove"
+            />
         </x-comelo.sheet>
     @endif
 </div>
