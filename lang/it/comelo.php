@@ -26,6 +26,8 @@ return [
         'invalid_barcode' => 'Il codice a barre non è valido.',
         'restricted_barcode' => 'Questo codice a barre è usato solo all\'interno di un negozio e non identifica un prodotto.',
         'lookup_unavailable' => 'I dati del prodotto non sono disponibili in questo momento.',
+        'search_unavailable' => 'La ricerca dei prodotti non è disponibile in questo momento.',
+        'invalid_data' => 'I dati forniti non sono validi.',
     ],
 
     /*

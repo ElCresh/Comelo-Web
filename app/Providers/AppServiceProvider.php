@@ -81,6 +81,9 @@ class AppServiceProvider extends ServiceProvider
         // Barcode lookups, per person.
         RateLimiter::for('barcodes', fn (Request $request) => Limit::perMinute(30)->by($this->rateLimitKey($request)));
 
+        // Product searches by name, per person; Open Food Facts has its own instance limit.
+        RateLimiter::for('product-search', fn (Request $request) => Limit::perMinute(10)->by($this->rateLimitKey($request)));
+
         // Barcodes typed in the web pages, per person, as for the API. Components resolve it
         // with the person; as a route middleware it receives the request.
         RateLimiter::for('web-barcodes', fn (Request|User $by) => Limit::perMinute(30)->by(

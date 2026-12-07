@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\MembershipController;
 use App\Http\Controllers\Api\V1\OwnerController;
+use App\Http\Controllers\Api\V1\ProductSearchController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Middleware\NoReferrer;
@@ -41,6 +42,9 @@ Route::middleware(['auth:sanctum', 'throttle:invitations'])->group(function () {
 
 Route::get('barcodes/{code}', [BarcodeController::class, 'show'])
     ->middleware(['auth:sanctum', 'throttle:barcodes']);
+
+Route::get('products/search', ProductSearchController::class)
+    ->middleware(['auth:sanctum', 'throttle:product-search']);
 
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::delete('auth/token', [AuthController::class, 'destroy']);

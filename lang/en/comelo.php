@@ -26,6 +26,8 @@ return [
         'invalid_barcode' => 'The barcode is not valid.',
         'restricted_barcode' => 'This barcode is used only inside a store and does not identify a product.',
         'lookup_unavailable' => 'Product data is not available right now.',
+        'search_unavailable' => 'The product search is not available right now.',
+        'invalid_data' => 'The given data is not valid.',
     ],
 
     /*
