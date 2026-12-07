@@ -82,8 +82,40 @@ class DomainTest extends TestCase
         $household = $this->household($owner);
         $this->join($household, $member);
 
-        app(RequireOwner::class)(app(HouseholdFor::class)($owner, $household->id));
-        $this->assertCoded(403, 'forbidden', fn () => app(RequireOwner::class)(app(HouseholdFor::class)($member, $household->id)));
+        app(RequireOwner::class)(app(HouseholdFor::class)($owner, $household->id), $owner);
+        $this->assertCoded(403, 'forbidden', fn () => app(RequireOwner::class)(app(HouseholdFor::class)($member, $household->id), $member));
+    }
+
+    public function test_require_owner_refuses_a_membership_that_is_not_the_actors(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $household = $this->household($owner);
+        $this->join($household, $member);
+
+        // The owner's membership, handed over with the member as the actor.
+        $ownersHousehold = app(HouseholdFor::class)($owner, $household->id);
+        $this->assertCoded(403, 'forbidden', fn () => app(RequireOwner::class)($ownersHousehold, $member));
+
+        // No membership at all.
+        $this->assertCoded(403, 'forbidden', fn () => app(RequireOwner::class)(Household::findOrFail($household->id), $owner));
+    }
+
+    public function test_remove_member_as_refuses_a_membership_that_is_not_the_actors(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $other = User::factory()->create();
+        $household = $this->household($owner);
+        $this->join($household, $member);
+        $this->join($household, $other);
+
+        // The owner's pivot with the member as the actor: it must not allow removing someone else.
+        $ownersHousehold = app(HouseholdFor::class)($owner, $household->id);
+        $this->assertCoded(403, 'forbidden', fn () => app(RemoveMemberAs::class)($ownersHousehold, $member, $other->id));
+        $this->assertCoded(403, 'forbidden', fn () => app(RemoveMemberAs::class)(Household::findOrFail($household->id), $owner, $other->id));
+
+        $this->assertTrue($household->members()->whereKey($other->id)->exists());
     }
 
     public function test_member_leaves_on_their_own(): void

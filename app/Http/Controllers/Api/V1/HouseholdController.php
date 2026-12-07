@@ -47,9 +47,9 @@ class HouseholdController extends Controller
         return new HouseholdSummaryResource($householdId);
     }
 
-    public function destroy(Household $householdId, RequireOwner $requireOwner, DeleteHousehold $delete): Response
+    public function destroy(Request $request, Household $householdId, RequireOwner $requireOwner, DeleteHousehold $delete): Response
     {
-        $requireOwner($householdId);
+        $requireOwner($householdId, $request->user());
 
         $delete($householdId);
 

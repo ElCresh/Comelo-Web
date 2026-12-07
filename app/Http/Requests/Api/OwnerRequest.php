@@ -11,7 +11,7 @@ class OwnerRequest extends FormRequest
     public function authorize(): bool
     {
         // Runs before validation, so a non-owner gets 403 whatever the body.
-        app(RequireOwner::class)($this->route('householdId'));
+        app(RequireOwner::class)($this->route('householdId'), $this->user());
 
         return true;
     }

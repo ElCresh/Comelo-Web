@@ -16,16 +16,23 @@ class RemoveMemberAs
     public function __construct(private readonly RemoveMember $removeMember) {}
 
     /**
-     * @param  Household  $household  loaded with the actor's membership in "pivot"
+     * @param  Household  $household  loaded with the actor's own membership in "pivot"
      *
      * @throws CodedHttpException
      * @throws ModelNotFoundException
      */
     public function __invoke(Household $household, User $actor, int $userId): void
     {
+        $pivot = $household->pivot;
+
+        // Fail closed: the membership must be the actor's own, whoever loaded the household.
+        if ($pivot === null || (int) $pivot->user_id !== (int) $actor->getKey()) {
+            throw new CodedHttpException(403, 'forbidden');
+        }
+
         $leaving = $userId === $actor->getKey();
 
-        if (! $leaving && $household->pivot?->role !== 'owner') {
+        if (! $leaving && $pivot->role !== 'owner') {
             throw new CodedHttpException(403, 'forbidden');
         }
 
