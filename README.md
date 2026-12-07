@@ -70,6 +70,7 @@ Comelo reads these variables besides the usual Laravel ones:
 | `COMELO_REGISTRATION_OPEN` | `true` | When `false`, only people with a valid household invitation can create an account (closed registration). |
 | `COMELO_EMAIL_VERIFICATION` | `false` | When `true`, new accounts must verify their email address before using the web app. Requires working mail settings (`MAIL_*`). |
 | `COMELO_SOURCE_URL` | `https://github.com/ElCresh/Comelo-Web` | Where the source code of this instance is published. Shown as "Source code" in the web app. |
+| `TRUSTED_PROXIES` | empty | Reverse proxies whose `X-Forwarded-*` headers are trusted, so that the server sees the real client IP, scheme and host: a comma-separated list of addresses or CIDR ranges (for example `127.0.0.1` when nginx runs on the same machine), or `*` for any. Leave it empty when the server is exposed directly: otherwise anyone could forge those headers, get around the rate limits and alter the links in emails. |
 | `COMELO_OFF_USER_AGENT` | `Comelo/<version> (<APP_URL>)` | User agent sent to Open Food Facts, which asks every client to identify itself. |
 | `COMELO_OFF_REQUESTS_PER_MINUTE` | `15` | Product requests the whole instance sends to Open Food Facts per minute at most, the [limit Open Food Facts sets](https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits) per IP address. Beyond it, barcode lookups answer 503 (`lookup_unavailable`) and the completion job tries again later. The count is kept in the cache store. |
 | `COMELO_OFF_SEARCHES_PER_MINUTE` | `8` | Name searches the whole instance sends to Open Food Facts per minute at most, below the limit of 10 per minute per IP that Open Food Facts sets for its search. Results are cached for 7 days and only uncached searches count. The web app searches Open Food Facts only when someone asks for it (a button or Enter), never while typing; beyond the limit it shows only the household's own products. |
@@ -141,8 +142,9 @@ and on the registration page, it follows the browser's language, with English as
 
 The API limits registration and token requests to 10 per minute per IP, invitation preview and
 acceptance to 20 per minute per IP, barcode lookups to 30 per minute per person (in the API and
-in the web app), and the rest of the API to 120 per minute per person. Behind a reverse proxy, configure trusted proxies so
-that Laravel sees the real client IP.
+in the web app), and the rest of the API to 120 per minute per person. Behind a reverse proxy, set `TRUSTED_PROXIES` and
+have the proxy send `X-Forwarded-For`, otherwise every request seems to come from the proxy and
+all clients share the same limits.
 
 ## Credits
 

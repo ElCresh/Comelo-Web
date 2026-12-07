@@ -43,6 +43,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted proxies
+    |--------------------------------------------------------------------------
+    |
+    | The reverse proxies whose X-Forwarded-* headers are trusted, so that the
+    | server sees the real client IP, scheme and host: a comma-separated list
+    | of addresses or CIDR ranges, or "*" for any. Leave it empty when the
+    | server is exposed directly, otherwise anyone could forge those headers.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Open Food Facts
     |--------------------------------------------------------------------------
     |
