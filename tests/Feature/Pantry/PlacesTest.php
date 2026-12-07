@@ -161,6 +161,18 @@ class PlacesTest extends TestCase
         $this->assertSame(['Freezer' => 0, 'Cupboard' => 1, 'Fridge' => 2], $positions);
     }
 
+    public function test_deleting_a_place_asks_for_confirmation_in_the_styled_sheet(): void
+    {
+        $html = $this->sheet()->html();
+
+        $this->assertStringNotContainsString('wire:confirm', $html);
+        $this->assertStringContainsString('entro-confirm', $html);
+        $this->assertStringContainsString('id="delete-place-'.$this->pantry->id.'-title"', $html);
+        $this->assertStringContainsString('Delete Cupboard? Only an empty place can be deleted.', $html);
+        $this->assertStringContainsString('data-test="confirm-delete-place"', $html);
+        $this->assertStringContainsString('wire:click="delete(\''.$this->pantry->id.'\')"', $html);
+    }
+
     public function test_delete_empty_place(): void
     {
         $this->sheet()

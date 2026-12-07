@@ -385,7 +385,7 @@ new class extends Component {
             @else
                 <ul class="entro-places__list">
                     @foreach ($places as $place)
-                        <li class="entro-places__item" wire:key="place-{{ $place->getKey() }}">
+                        <li class="entro-places__item" wire:key="place-{{ $place->getKey() }}" x-data="{ deleteOpen: false }">
                             <span class="entro-places__text">
                                 <span class="entro-places__name">{{ $place->name }}</span>
                                 <span class="entro-places__type">{{ $types[$place->type] ?? $types['other'] }}</span>
@@ -401,11 +401,22 @@ new class extends Component {
                                 <button
                                     type="button"
                                     class="entro-places__button entro-places__button--text entro-focus"
-                                    wire:click="delete('{{ $place->getKey() }}')"
-                                    wire:confirm="{{ __('Delete :name? Only an empty place can be deleted.', ['name' => $place->name]) }}"
+                                    x-on:click="deleteOpen = true"
                                     aria-label="{{ __('Delete :name', ['name' => $place->name]) }}"
                                 >{{ __('Delete') }}</button>
                             </span>
+
+                            <x-entro.confirm-sheet
+                                :id="'delete-place-'.$place->getKey()"
+                                show="deleteOpen"
+                                :title="__('Delete this place?')"
+                                :message="__('Delete :name? Only an empty place can be deleted.', ['name' => $place->name])"
+                                :confirm-label="__('Delete')"
+                                danger
+                                wire:click="delete('{{ $place->getKey() }}')"
+                                x-on:click="deleteOpen = false"
+                                data-test="confirm-delete-place"
+                            />
                         </li>
                     @endforeach
                 </ul>

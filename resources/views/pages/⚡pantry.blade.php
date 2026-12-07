@@ -1,6 +1,9 @@
 <?php
 
+use App\Domain\Contract\ContractValidator;
+use App\Domain\Households\CreateHousehold;
 use App\Domain\Households\HouseholdFor;
+use App\Domain\Households\HouseholdList;
 use App\Domain\Pantry\ActiveHousehold;
 use App\Domain\Pantry\PantryView;
 use App\Models\Household;
@@ -25,6 +28,11 @@ new class extends Component {
     public int $cursor = 0;
 
     /**
+     * The name typed on the empty page for the first household.
+     */
+    public string $name = '';
+
+    /**
      * The household as loaded during this request, once its access has been checked.
      */
     protected ?Household $household = null;
@@ -37,6 +45,54 @@ new class extends Component {
             $activeHousehold->remember(Auth::user(), $household);
             $this->householdId = $household->getKey();
         }
+    }
+
+    /**
+     * Shows another household of the person. A household they do not belong to is a 404 and
+     * nothing changes.
+     */
+    public function switchHousehold(string $id, ActiveHousehold $activeHousehold): void
+    {
+        $household = app(HouseholdFor::class)(Auth::user(), $id);
+
+        $activeHousehold->remember(Auth::user(), $household);
+
+        $this->household = $household;
+        $this->householdId = $household->getKey();
+    }
+
+    /**
+     * Creates the first household from the empty page, with the default places in the person's
+     * language, and shows it.
+     */
+    public function createHousehold(CreateHousehold $createHousehold, ContractValidator $contract, ActiveHousehold $activeHousehold): void
+    {
+        $user = Auth::user();
+
+        // Someone who already belongs to a household has nothing to create here.
+        if ($this->householdId !== null || $user->households()->exists()) {
+            return;
+        }
+
+        $name = trim($this->name) === '' ? __('My household', [], $user->locale) : trim($this->name);
+
+        $this->resetErrorBag();
+
+        $result = $contract->validate(['name' => $name], 'HouseholdCreate');
+
+        if (! $result->valid) {
+            $this->addError('name', $result->errors['name'][0] ?? __('The name is not valid.'));
+
+            return;
+        }
+
+        $household = $createHousehold($user, $name, $user->locale);
+
+        $activeHousehold->remember($user, $household);
+
+        $this->name = '';
+        $this->household = $household;
+        $this->householdId = $household->getKey();
     }
 
     /**
@@ -96,9 +152,10 @@ new class extends Component {
         $pantry = $household === null ? null : app(PantryView::class)($household, Auth::user());
 
         $this->householdId = $household?->getKey();
+        $switchable = $household === null ? collect() : app(HouseholdList::class)(Auth::user());
         $this->cursor = $pantry->cursor ?? 0;
 
-        return $this->view(['pantry' => $pantry])
+        return $this->view(['pantry' => $pantry, 'households' => $switchable])
             ->layout('layouts::pantry')
             ->title(__('Use soon'));
     }
@@ -111,13 +168,46 @@ new class extends Component {
         :settings-href="route('settings')"
         :search="$pantry !== null"
         x-model="query"
-    />
+    >
+        @if ($households->count() > 1)
+            <x-slot:switcher>
+                <div class="entro-bar__switcher" data-test="household-switcher">
+                    <label for="household-switcher" class="entro-sr-only">{{ __('Household') }}</label>
+                    <select
+                        id="household-switcher"
+                        class="entro-focus"
+                        x-on:change="$wire.switchHousehold($event.target.value)"
+                    >
+                        @foreach ($households as $option)
+                            <option value="{{ $option->getKey() }}" @selected($option->getKey() === $pantry->household->getKey())>{{ $option->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </x-slot:switcher>
+        @endif
+    </x-entro.wood-bar>
 
     <x-entro.wall class="entro-pantry__wall">
         @if ($pantry === null)
             <div class="entro-pantry__pad entro-pantry__pad--alone">
                 <x-entro.pad :title="__('You are not in a household yet')">
-                    <p class="entro-pantry__note">{{ __('Create a household in the Entro app, or open the invitation link a member sent you.') }}</p>
+                    <p class="entro-pantry__note">{{ __('Create a household here, or open the invitation link a member sent you.') }}</p>
+
+                    <form class="entro-pantry__create" wire:submit="createHousehold" novalidate data-test="create-household">
+                        <x-entro.field
+                            name="name"
+                            id="first-household-name"
+                            :label="__('Household name')"
+                            :hint="__('Leave it empty to call it :name.', ['name' => __('My household')])"
+                            wire:model="name"
+                            :error="$errors->first('name')"
+                            maxlength="100"
+                            autocomplete="off"
+                        />
+                        <div class="entro-pantry__create-actions">
+                            <x-entro.button variant="primary" type="submit" data-test="create-household-button">{{ __('Create a household') }}</x-entro.button>
+                        </div>
+                    </form>
 
                     <x-slot:footer>
                         <a class="entro-pantry__source entro-focus" href="{{ config('entro.source_url') }}" target="_blank" rel="noopener">{{ __('Source code') }}</a>

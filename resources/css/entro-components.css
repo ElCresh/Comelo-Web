@@ -72,8 +72,15 @@
     font-family: var(--entro-font-body), ui-sans-serif, system-ui, sans-serif;
 }
 
-.entro-bar__brand {
+.entro-bar__start {
     grid-area: brand;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    min-width: 0;
+}
+
+.entro-bar__brand {
     font-family: var(--entro-font-title), Georgia, serif;
     font-size: 1.125rem;
     font-weight: 600;
@@ -93,6 +100,25 @@
     text-overflow: ellipsis;
     text-shadow: var(--entro-shadow-engrave-on-dark);
     white-space: nowrap;
+}
+
+.entro-bar__switcher {
+    display: flex;
+    min-width: 0;
+}
+
+.entro-bar__switcher select {
+    min-width: 0;
+    max-width: 12rem;
+    min-height: 2.5rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--entro-color-bar-edge-dark);
+    border-radius: var(--entro-radius-field);
+    background: var(--entro-color-shelf-edge-dark);
+    color: var(--entro-color-cream);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-overflow: ellipsis;
 }
 
 .entro-bar__search {
@@ -1124,6 +1150,16 @@ button.entro-pad-row__main:hover {
     margin: 0;
     padding: 0 1rem 0 calc(var(--entro-pad-margin) + 0.625rem);
     line-height: var(--entro-size-pad-line);
+}
+
+.entro-pantry__create {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem 0 calc(var(--entro-pad-margin) + 0.625rem);
+}
+
+.entro-pantry__create-actions {
+    display: flex;
 }
 
 .entro-pantry__source {

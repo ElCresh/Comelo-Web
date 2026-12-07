@@ -233,7 +233,7 @@ class HouseholdPageTest extends TestCase
         $this->actingAs($owner);
 
         $this->page($household)
-            ->assertDontSeeHtml('data-test="leave-household"')
+            ->assertSeeHtml('data-test="leave-household"')
             ->assertSeeHtml('data-test="delete-household"')
             ->call('leave')
             ->assertSeeHtml('entro-notice--error')

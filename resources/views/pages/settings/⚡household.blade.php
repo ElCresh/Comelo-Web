@@ -91,6 +91,11 @@ new class extends Component {
     public function removeMember(int $userId, RemoveMemberAs $removeMember): void
     {
         $this->attempt(function () use ($userId, $removeMember): void {
+            // Leaving has its own action, its own confirmation and its own redirect.
+            if ($userId === Auth::id()) {
+                throw new CodedHttpException(403, 'forbidden');
+            }
+
             $removeMember($this->loadHousehold(), Auth::user(), $userId);
         });
     }
@@ -192,6 +197,8 @@ new class extends Component {
             'household' => $household,
             'isOwner' => $isOwner,
             'isLastMember' => $members->count() === 1,
+            // Who becomes the owner if the owner leaves: the first to join, as RemoveMember decides.
+            'nextOwner' => $isOwner ? $members->first(fn ($member) => ! $member->is(Auth::user())) : null,
             'members' => $members,
             'invitations' => $isOwner ? app(PendingInvitations::class)($household) : collect(),
         ])
@@ -359,15 +366,19 @@ new class extends Component {
         <h3 id="household-leave-title" class="entro-settings-section__title">{{ $isLastMember ? __('Delete household') : __('Leave or delete') }}</h3>
 
         @if ($isLastMember)
-            <p class="entro-settings-section__text">{{ __('You are the only member, so you cannot leave: delete the household instead.') }}</p>
+            <p id="leave-household-hint" class="entro-settings-section__text">{{ __('You are the only member, so you cannot leave. Use "Delete the household" instead.') }}</p>
         @endif
 
         <div class="entro-settings-section__actions">
-            @unless ($isLastMember)
-                <x-entro.button type="button" x-on:click="leaveOpen = true" data-test="leave-household">{{ __('Leave household') }}</x-entro.button>
-            @endunless
+            <x-entro.button
+                type="button"
+                x-on:click="leaveOpen = true"
+                data-test="leave-household"
+                :disabled="$isLastMember"
+                :aria-describedby="$isLastMember ? 'leave-household-hint' : null"
+            >{{ __('Leave household') }}</x-entro.button>
             @if ($isOwner)
-                <x-entro.button type="button" variant="danger" x-on:click="deleteOpen = true" data-test="delete-household">{{ __('Delete household') }}</x-entro.button>
+                <x-entro.button type="button" variant="danger" x-on:click="deleteOpen = true" data-test="delete-household">{{ $isLastMember ? __('Delete the household') : __('Delete household') }}</x-entro.button>
             @endif
         </div>
 
@@ -376,7 +387,9 @@ new class extends Component {
                 id="leave-household"
                 show="leaveOpen"
                 :title="__('Leave this household?')"
-                :message="__('Leave :household? You lose access to everything in it. If you are the owner, ownership passes to the member who joined first.', ['household' => $household->name])"
+                :message="$nextOwner === null
+                    ? __('Leave :household? You lose access to everything in it.', ['household' => $household->name])
+                    : __('Leave :household? You lose access to everything in it. :name becomes the owner.', ['household' => $household->name, 'name' => $nextOwner->name])"
                 :confirm-label="__('Leave household')"
                 danger
                 wire:click="leave"

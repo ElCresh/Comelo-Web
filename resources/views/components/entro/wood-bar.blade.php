@@ -1,6 +1,6 @@
 @props([
     'title',
-    'brand' => 'Entro',
+    'brand' => null,
     'search' => true,
     'searchName' => 'q',
     'searchValue' => null,
@@ -14,7 +14,12 @@
 @endphp
 
 <header {{ $attributes->except($searchBindings)->class(['entro-bar', 'entro-wood-dark']) }}>
-    <span class="entro-bar__brand">{{ $brand }}</span>
+    <div class="entro-bar__start">
+        <span class="entro-bar__brand">{{ $brand ?? config('app.name') }}</span>
+        @isset($switcher)
+            {{ $switcher }}
+        @endisset
+    </div>
     <{{ $heading }} class="entro-bar__title">{{ $title }}</{{ $heading }}>
     @if ($search)
         <div class="entro-bar__search" role="search">
