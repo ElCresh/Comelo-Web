@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Accounts\SettingsRules;
+use App\Domain\Accounts\TimeZones;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -72,6 +73,9 @@ new class extends Component {
             return;
         }
 
+        // A legacy name is stored under its current one.
+        $settings['timezone'] = $this->timezone = (new TimeZones)->canonical($settings['timezone']);
+
         $changedLocale = $user->locale !== $settings['locale'];
 
         $user->forceFill(collect($settings)->except('appearance')->all())->save();
@@ -113,13 +117,13 @@ new class extends Component {
     }
 
     /**
-     * Accepted time zone names (IANA names and aliases) for the search list.
+     * IANA time zone names for the search list.
      *
      * @return list<string>
      */
     public function timezones(): array
     {
-        return \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC);
+        return \DateTimeZone::listIdentifiers(\DateTimeZone::ALL);
     }
 
     public function render()
@@ -147,7 +151,7 @@ new class extends Component {
                 wire:model="locale"
             />
 
-            <div x-data="{ zone: '' }" x-init="zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; $nextTick(() => { if (! Array.from(document.getElementById('timezone-list').options).some((option) => option.value === zone)) zone = '' })">
+            <div x-data="{ zone: '' }" x-init="zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; zone = @js((new TimeZones)->aliases())[zone] ?? zone; $nextTick(() => { if (! Array.from(document.getElementById('timezone-list').options).some((option) => option.value === zone)) zone = '' })">
                 <x-entro.field
                     name="timezone"
                     :label="__('Time zone')"

@@ -104,7 +104,7 @@ class RegistrationTest extends TestCase
         $this->assertSame('Europe/Rome', User::where('email', 'giulia@example.com')->sole()->timezone);
     }
 
-    public function test_registration_accepts_a_browser_timezone_alias(): void
+    public function test_registration_stores_a_browser_timezone_alias_under_its_current_name(): void
     {
         $this->post(route('register.store'), [
             'name' => 'Ravi',
@@ -114,7 +114,7 @@ class RegistrationTest extends TestCase
             'timezone' => 'Asia/Calcutta',
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('Asia/Calcutta', User::where('email', 'ravi@example.com')->sole()->timezone);
+        $this->assertSame('Asia/Kolkata', User::where('email', 'ravi@example.com')->sole()->timezone);
     }
 
     public function test_registration_falls_back_to_utc_for_a_missing_or_invalid_timezone(): void

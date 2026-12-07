@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Accounts\TimeZones;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ReplaceSettingsRequest;
 use App\Http\Resources\SettingsResource;
@@ -19,7 +20,11 @@ class SettingsController extends Controller
     {
         $user = $request->user();
         // Only the settings columns, whatever the schema allows in the future.
-        $user->forceFill(Arr::only($request->validated(), [
+        $settings = $request->validated();
+        // A legacy name is stored under its current one.
+        $settings['timezone'] = (new TimeZones)->canonical($settings['timezone']);
+
+        $user->forceFill(Arr::only($settings, [
             'locale',
             'timezone',
             'showcase_threshold_days',

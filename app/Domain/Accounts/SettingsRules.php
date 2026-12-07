@@ -3,7 +3,6 @@
 namespace App\Domain\Accounts;
 
 use App\Domain\Contract\ContractValidator;
-use DateTimeZone;
 
 /**
  * The rules of the personal settings, shared by the API (PUT /me/settings) and the web pages:
@@ -33,11 +32,11 @@ class SettingsRules
     }
 
     /**
-     * The message for a time zone that is not an accepted identifier (IANA names and their backward-compatible aliases), or null when it is one.
+     * The message for a time zone that is not an accepted name (see TimeZones), or null when it is one.
      */
     public function timezoneError(mixed $timezone): ?string
     {
-        return in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)
+        return (new TimeZones)->canonical($timezone) !== null
             ? null
             : __('validation.timezone', ['attribute' => 'timezone']);
     }
