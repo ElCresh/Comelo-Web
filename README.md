@@ -153,8 +153,6 @@ all clients share the same limits.
 - The pantry fonts (Inter, Lora, Patrick Hand; SIL Open Font License 1.1), textures (CC0) and
   package shapes come from [Comelo-Shared](https://github.com/ElCresh/Comelo-Shared) and are
   bundled into the build; their sources are listed in its `assets/CREDITS.md`.
-- The Instrument Sans font is loaded from [Bunny Fonts](https://fonts.bunny.net) and is
-  licensed under the SIL Open Font License 1.1; it is not distributed with this repository.
 
 ## License
 
