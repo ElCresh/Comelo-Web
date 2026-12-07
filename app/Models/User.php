@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Http\Middleware\SetLocale;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,7 +14,7 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, TwoFactorAuthenticatable;
@@ -83,6 +85,14 @@ class User extends Authenticatable implements MustVerifyEmail
             'showcase_threshold_days' => 'integer',
             'notifications_enabled' => 'boolean',
         ];
+    }
+
+    /**
+     * Language of the notifications and mails sent to the person: their saved locale when supported.
+     */
+    public function preferredLocale(): ?string
+    {
+        return in_array($this->locale, SetLocale::LOCALES, true) ? $this->locale : null;
     }
 
     /**
