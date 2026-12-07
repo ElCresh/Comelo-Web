@@ -85,6 +85,17 @@ class InvitePageTest extends TestCase
         $this->assertDatabaseHas('household_members', ['household_id' => $household->id, 'user_id' => $user->id]);
     }
 
+    public function test_accepting_while_signed_in_makes_the_joined_household_the_active_one(): void
+    {
+        [$household, $token] = $this->invitation();
+        $user = User::factory()->create();
+        Household::factory()->withOwner($user)->create();
+
+        $this->actingAs($user)->post("/invite/{$token}/accept")->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertSame($household->id, $user->fresh()->web_household_id);
+    }
+
     public function test_unknown_token_is_404_with_no_referrer(): void
     {
         $this->get('/invite/'.str_repeat('a', 22))

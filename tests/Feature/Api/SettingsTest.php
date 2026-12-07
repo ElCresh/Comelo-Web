@@ -86,6 +86,19 @@ class SettingsTest extends TestCase
             ->assertJsonValidationErrors(['timezone']);
     }
 
+    public function test_settings_accept_a_time_zone_alias_and_still_reject_an_unknown_name(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/v1/me/settings', [...self::SETTINGS, 'timezone' => 'Asia/Calcutta'])->assertOk();
+        $this->assertSame('Asia/Calcutta', $user->refresh()->timezone);
+
+        $this->putJson('/api/v1/me/settings', [...self::SETTINGS, 'timezone' => 'Mars/Base'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['timezone']);
+    }
+
     public function test_settings_require_every_field(): void
     {
         Sanctum::actingAs(User::factory()->create());

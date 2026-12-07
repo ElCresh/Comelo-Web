@@ -5,6 +5,8 @@ namespace Tests\Feature\Settings;
 use App\Models\Household;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -100,6 +102,27 @@ class AccountTest extends TestCase
         $this->assertNull($user->fresh());
         $this->assertFalse(auth()->check());
         $this->assertSame('owner', $household->members()->whereKey($other->id)->first()->pivot->role);
+    }
+
+    public function test_deleting_the_account_forgets_the_remember_me_cookie(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test('pages::settings.account')
+            ->set('password', 'password')
+            ->call('deleteAccount')
+            ->assertHasNoErrors();
+
+        $recaller = Auth::guard()->getRecallerName();
+        $queued = [];
+        foreach (Cookie::getQueuedCookies() as $cookie) {
+            $queued[$cookie->getName()] = $cookie;
+        }
+
+        $this->assertArrayHasKey($recaller, $queued);
+        $this->assertLessThan(time(), $queued[$recaller]->getExpiresTime());
     }
 
     public function test_the_account_is_kept_with_the_wrong_password(): void

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Households\AcceptInvitation;
 use App\Domain\Households\InvitationLookup;
+use App\Domain\Pantry\ActiveHousehold;
 use App\Exceptions\CodedHttpException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -51,12 +52,15 @@ class InviteController extends Controller
         ]);
     }
 
-    public function accept(Request $request, string $token, AcceptInvitation $accept): RedirectResponse
+    public function accept(Request $request, string $token, AcceptInvitation $accept, ActiveHousehold $activeHousehold): RedirectResponse
     {
         $request->session()->forget('invitation_token');
 
         try {
-            $accept($request->user(), $token);
+            $household = $accept($request->user(), $token);
+
+            // So that / opens the household just joined.
+            $activeHousehold->remember($request->user(), $household);
         } catch (CodedHttpException $e) {
             if ($e->errorCode !== 'already_member') {
                 throw $e;

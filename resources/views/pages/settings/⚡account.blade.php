@@ -5,6 +5,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Domain\Households\DeleteAccount;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -97,6 +98,7 @@ new class extends Component {
         // Not the guard's logout(): it saves the user to rotate the remember token, which would
         // write the deleted row again.
         Auth::forgetUser();
+        Cookie::queue(Cookie::forget(Auth::guard()->getRecallerName()));
         Session::invalidate();
         Session::regenerateToken();
 

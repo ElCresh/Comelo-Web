@@ -34,7 +34,7 @@ class RegisterUser
      * @param  array<string, mixed>  $input  name, email, password.
      * @param  string  $locale  The person's language ("en" or "it").
      * @param  string|null  $invitationToken  Token of an invitation to join a household.
-     * @param  string|null  $timezone  IANA identifier proposed by the browser; anything else becomes UTC.
+     * @param  string|null  $timezone  time zone identifier proposed by the browser (aliases such as Asia/Calcutta included); anything else becomes UTC.
      *
      * @throws CodedHttpException 403 registration_closed.
      * @throws ValidationException
@@ -63,7 +63,7 @@ class RegisterUser
             'password' => ['required', 'string', Password::default()],
         ])->validate();
 
-        $timezone = in_array($timezone, DateTimeZone::listIdentifiers(), true) ? $timezone : 'UTC';
+        $timezone = in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true) ? $timezone : 'UTC';
 
         return DB::transaction(function () use ($input, $locale, $timezone, $invitationToken, $open): User {
             $user = User::create([

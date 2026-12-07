@@ -83,6 +83,15 @@ class HouseholdsPageTest extends TestCase
         $this->assertSame(['Frigo', 'Freezer', 'Dispensa'], $household->places()->orderBy('position')->pluck('name')->all());
     }
 
+    public function test_the_new_household_sentence_names_the_places_it_creates(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get(route('settings.households'))->assertOk()->assertSee('It starts with these places: Fridge, Freezer, Pantry.');
+
+        $this->actingAs(User::factory()->create(['locale' => 'it']));
+        $this->get(route('settings.households'))->assertOk()->assertSee('Parte con questi posti: Frigo, Freezer, Dispensa.');
+    }
+
     public function test_creating_a_household_opens_it(): void
     {
         $user = User::factory()->create(['locale' => 'en']);

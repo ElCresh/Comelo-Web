@@ -1,5 +1,6 @@
 <?php
 
+use App\Concerns\ValidatesHouseholdName;
 use App\Domain\Contract\ContractValidator;
 use App\Domain\Households\CreateHousehold;
 use App\Domain\Households\HouseholdFor;
@@ -15,6 +16,8 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 new class extends Component {
+    use ValidatesHouseholdName;
+
     /**
      * The household on the page; null shows the empty page.
      */
@@ -74,15 +77,9 @@ new class extends Component {
             return;
         }
 
-        $name = trim($this->name) === '' ? __('My household', [], $user->locale) : trim($this->name);
+        $name = trim($this->name) === '' ? __('entro.households.default_name', [], $user->locale) : trim($this->name);
 
-        $this->resetErrorBag();
-
-        $result = $contract->validate(['name' => $name], 'HouseholdCreate');
-
-        if (! $result->valid) {
-            $this->addError('name', $result->errors['name'][0] ?? __('The name is not valid.'));
-
+        if (! $this->householdNameIsValid($contract, 'HouseholdCreate', $name)) {
             return;
         }
 
@@ -198,7 +195,7 @@ new class extends Component {
                             name="name"
                             id="first-household-name"
                             :label="__('Household name')"
-                            :hint="__('Leave it empty to call it :name.', ['name' => __('My household')])"
+                            :hint="__('Leave it empty to call it :name.', ['name' => __('entro.households.default_name', [], auth()->user()->locale)])"
                             wire:model="name"
                             :error="$errors->first('name')"
                             maxlength="100"

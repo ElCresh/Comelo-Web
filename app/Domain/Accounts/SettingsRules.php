@@ -33,11 +33,11 @@ class SettingsRules
     }
 
     /**
-     * The message for a time zone that is not an IANA identifier, or null when it is one.
+     * The message for a time zone that is not an accepted identifier (IANA names and their backward-compatible aliases), or null when it is one.
      */
     public function timezoneError(mixed $timezone): ?string
     {
-        return in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL), true)
+        return in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)
             ? null
             : __('validation.timezone', ['attribute' => 'timezone']);
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Concerns\ValidatesHouseholdName;
 use App\Domain\Contract\ContractValidator;
 use App\Domain\Households\CancelInvitation;
 use App\Domain\Households\CreateInvitation;
@@ -20,6 +21,8 @@ use Livewire\Component;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 new class extends Component {
+    use ValidatesHouseholdName;
+
     /**
      * The household of the page. Every action loads it again for the signed-in person: a person
      * who is not a member gets a 404 whatever this value says.
@@ -71,13 +74,7 @@ new class extends Component {
 
             $name = trim($this->name);
 
-            $this->resetErrorBag();
-
-            $result = $contract->validate(['name' => $name], 'HouseholdUpdate');
-
-            if (! $result->valid) {
-                $this->addError('name', $result->errors['name'][0] ?? __('The name is not valid.'));
-
+            if (! $this->householdNameIsValid($contract, 'HouseholdUpdate', $name)) {
                 return;
             }
 

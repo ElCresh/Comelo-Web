@@ -240,7 +240,7 @@
     "Household name": "Nome della casa",
     "Invitation link": "Link di invito",
     "Invitations": "Inviti",
-    "It starts with a fridge, a freezer and a pantry.": "Parte con un frigo, un freezer e una dispensa.",
+    "It starts with these places: :places.": "Parte con questi posti: :places.",
     "Leave household": "Esci dalla casa",
     "Leave or delete": "Esci o elimina",
     "Leave this household?": "Uscire da questa casa?",
@@ -271,7 +271,8 @@
     "Leave :household? You lose access to everything in it. :name becomes the owner.": "Uscire da :household? Perdi l'accesso a tutto ciò che contiene. :name diventa il proprietario.",
     "Create a household here, or open the invitation link a member sent you.": "Crea una casa qui, oppure apri il link di invito che ti ha mandato chi ne fa parte.",
     "Create a household": "Crea una casa",
-    "My household": "La mia casa",
     "Leave it empty to call it :name.": "Lascialo vuoto per chiamarla :name.",
-    "Delete this place?": "Eliminare questo posto?"
+    "Delete this place?": "Eliminare questo posto?",
+    "The provided password was incorrect.": "La password inserita non è corretta.",
+    "The provided two factor recovery code was invalid.": "Il codice di recupero a due fattori non è valido."
 }

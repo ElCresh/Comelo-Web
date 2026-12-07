@@ -1,5 +1,6 @@
 <?php
 
+use App\Concerns\ValidatesHouseholdName;
 use App\Domain\Contract\ContractValidator;
 use App\Domain\Households\CreateHousehold;
 use App\Domain\Households\HouseholdList;
@@ -7,6 +8,8 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 new class extends Component {
+    use ValidatesHouseholdName;
+
     public string $name = '';
 
     /**
@@ -16,13 +19,7 @@ new class extends Component {
     {
         $name = trim($this->name);
 
-        $this->resetErrorBag();
-
-        $result = $contract->validate(['name' => $name], 'HouseholdCreate');
-
-        if (! $result->valid) {
-            $this->addError('name', $result->errors['name'][0] ?? __('The name is not valid.'));
-
+        if (! $this->householdNameIsValid($contract, 'HouseholdCreate', $name)) {
             return;
         }
 
@@ -72,7 +69,7 @@ new class extends Component {
 
     <section class="entro-settings-section" aria-labelledby="new-household-title">
         <h3 id="new-household-title" class="entro-settings-section__title">{{ __('New household') }}</h3>
-        <p class="entro-settings-section__text">{{ __('It starts with a fridge, a freezer and a pantry.') }}</p>
+        <p class="entro-settings-section__text">{{ __('It starts with these places: :places.', ['places' => collect(\App\Domain\Households\CreateHousehold::PLACES)->map(fn (string $type) => __('entro.places.'.$type))->implode(', ')]) }}</p>
 
         <form wire:submit="create" class="entro-settings-section" novalidate>
             <x-entro.field

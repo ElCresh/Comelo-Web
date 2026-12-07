@@ -113,13 +113,13 @@ new class extends Component {
     }
 
     /**
-     * IANA time zone names for the search list.
+     * Accepted time zone names (IANA names and aliases) for the search list.
      *
      * @return list<string>
      */
     public function timezones(): array
     {
-        return \DateTimeZone::listIdentifiers(\DateTimeZone::ALL);
+        return \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC);
     }
 
     public function render()
@@ -147,7 +147,7 @@ new class extends Component {
                 wire:model="locale"
             />
 
-            <div x-data="{ zone: '' }" x-init="zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''">
+            <div x-data="{ zone: '' }" x-init="zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; $nextTick(() => { if (! Array.from(document.getElementById('timezone-list').options).some((option) => option.value === zone)) zone = '' })">
                 <x-entro.field
                     name="timezone"
                     :label="__('Time zone')"

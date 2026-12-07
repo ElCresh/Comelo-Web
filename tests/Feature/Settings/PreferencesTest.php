@@ -71,6 +71,25 @@ class PreferencesTest extends TestCase
         $this->assertSame('UTC', $user->timezone);
     }
 
+    public function test_a_time_zone_alias_is_accepted_and_rendered(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test('pages::settings.preferences')
+            ->set('timezone', 'Asia/Calcutta')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Asia/Calcutta', $user->refresh()->timezone);
+
+        $this->get(route('settings.preferences'))
+            ->assertOk()
+            ->assertSee('<option value="Asia/Calcutta"', false)
+            ->assertSee('Asia/Calcutta');
+    }
+
     public function test_an_account_in_utc_gets_the_time_zone_suggestion_row(): void
     {
         $this->actingAs(User::factory()->create(['timezone' => 'UTC']));

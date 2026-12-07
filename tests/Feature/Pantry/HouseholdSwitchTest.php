@@ -128,7 +128,7 @@ class HouseholdSwitchTest extends TestCase
 
         Livewire::test('pages::pantry')->call('createHousehold');
 
-        $this->assertSame('My household', $user->households()->firstOrFail()->name);
+        $this->assertSame('My home', $user->households()->firstOrFail()->name);
     }
 
     public function test_a_too_long_name_is_refused_on_the_empty_page(): void

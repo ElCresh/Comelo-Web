@@ -228,6 +228,35 @@ class SecurityTest extends TestCase
         }
     }
 
+    public function test_the_set_up_cannot_start_when_two_factor_is_already_enabled(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $secret = $user->two_factor_secret;
+
+        $this->actingAs($user);
+
+        Livewire::test('pages::settings.security')
+            ->call('startTwoFactorSetup')
+            ->assertForbidden()
+            ->assertSet('qrCodeSvg', '')
+            ->assertSet('manualSetupKey', '');
+
+        $this->assertSame($secret, $user->refresh()->two_factor_secret);
+    }
+
+    public function test_the_set_up_cannot_be_cancelled_when_none_is_in_progress(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test('pages::settings.security')
+            ->call('cancelTwoFactorSetup')
+            ->assertForbidden();
+
+        $this->assertNotNull($user->refresh()->two_factor_secret);
+    }
+
     public function test_the_two_factor_actions_are_refused_when_the_feature_is_off(): void
     {
         $user = User::factory()->withTwoFactor()->create();

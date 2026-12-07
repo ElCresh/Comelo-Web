@@ -94,6 +94,9 @@ new class extends Component {
     {
         $this->guardTwoFactor();
 
+        // The secret of an active set-up is never loaded back into the page.
+        abort_if(auth()->user()->hasEnabledTwoFactorAuthentication(), 403);
+
         $enableTwoFactorAuthentication(auth()->user());
 
         $this->reset('code');
@@ -156,6 +159,8 @@ new class extends Component {
     public function cancelTwoFactorSetup(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
         $this->guardTwoFactor();
+
+        abort_unless($this->settingUp, 403);
 
         $disableTwoFactorAuthentication(auth()->user());
 

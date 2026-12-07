@@ -27,6 +27,21 @@ class PasswordResetTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_the_reset_link_status_is_worded_in_italian_for_an_italian_browser(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+
+        $this->withHeader('Accept-Language', 'it')
+            ->post(route('password.request'), ['email' => $user->email])
+            ->assertSessionHas('status', 'Ti abbiamo inviato via email il link per reimpostare la password.');
+
+        $this->withHeader('Accept-Language', 'it')
+            ->post(route('password.request'), ['email' => 'nobody@example.com'])
+            ->assertSessionHasErrors(['email' => 'Non esiste alcun utente con questo indirizzo email.']);
+    }
+
     public function test_reset_password_link_can_be_requested(): void
     {
         Notification::fake();

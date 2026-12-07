@@ -48,6 +48,23 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_a_failed_sign_in_is_worded_in_italian_for_an_italian_browser(): void
+    {
+        $user = User::factory()->create();
+
+        $this->withHeader('Accept-Language', 'it')
+            ->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong-password'])
+            ->assertSessionHasErrors(['email' => 'Queste credenziali non corrispondono ai nostri archivi.']);
+    }
+
+    public function test_a_failed_sign_in_is_worded_in_english_by_default(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong-password'])
+            ->assertSessionHasErrors(['email' => 'These credentials do not match our records.']);
+    }
+
     public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge(): void
     {
         $this->skipUnlessFortifyFeature(Features::twoFactorAuthentication());
