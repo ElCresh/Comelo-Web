@@ -1161,6 +1161,24 @@ button.comelo-pad-row__main:hover {
     }
 }
 
+/* Roomy: centre the pad itself on the page axis; the tabs sit in the free column to its left. */
+@media (min-width: 71rem) {
+    .comelo-pantry__pad:not(.comelo-pantry__pad--alone) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 51rem) minmax(0, 1fr);
+        max-width: none;
+    }
+
+    .comelo-pantry__pad:not(.comelo-pantry__pad--alone) > .comelo-pantry__tabs {
+        grid-column: 1;
+        justify-self: end;
+        width: 9rem;
+    }
+
+    .comelo-pantry__pad:not(.comelo-pantry__pad--alone) > :not(.comelo-pantry__tabs) {
+        grid-column: 2;
+    }
+}
+
 /* Text written on the ruled lines of the pad. */
 .comelo-pantry__note {
     margin: 0;
