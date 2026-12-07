@@ -1,0 +1,49 @@
+{
+  "node_modules/comelo-shared/assets/fonts/Inter[opsz,wght].ttf": {
+    "file": "assets/Inter_opsz_wght_-VF2RPR_K.ttf",
+    "src": "node_modules/comelo-shared/assets/fonts/Inter[opsz,wght].ttf"
+  },
+  "node_modules/comelo-shared/assets/fonts/Lora[wght].ttf": {
+    "file": "assets/Lora_wght_-C1B0tkav.ttf",
+    "src": "node_modules/comelo-shared/assets/fonts/Lora[wght].ttf"
+  },
+  "node_modules/comelo-shared/assets/fonts/PatrickHand-Regular.ttf": {
+    "file": "assets/PatrickHand-Regular-CyLOmwMC.ttf",
+    "src": "node_modules/comelo-shared/assets/fonts/PatrickHand-Regular.ttf"
+  },
+  "node_modules/comelo-shared/assets/textures/frost.webp": {
+    "file": "assets/frost-C4qzc5qm.webp",
+    "src": "node_modules/comelo-shared/assets/textures/frost.webp"
+  },
+  "node_modules/comelo-shared/assets/textures/paper.webp": {
+    "file": "assets/paper-DnFjqD1R.webp",
+    "src": "node_modules/comelo-shared/assets/textures/paper.webp"
+  },
+  "node_modules/comelo-shared/assets/textures/wall.webp": {
+    "file": "assets/wall-D6S-RcGa.webp",
+    "src": "node_modules/comelo-shared/assets/textures/wall.webp"
+  },
+  "node_modules/comelo-shared/assets/textures/wood-dark.webp": {
+    "file": "assets/wood-dark-CL81o3NJ.webp",
+    "src": "node_modules/comelo-shared/assets/textures/wood-dark.webp"
+  },
+  "node_modules/comelo-shared/assets/textures/wood-light.webp": {
+    "file": "assets/wood-light-CuT04tla.webp",
+    "src": "node_modules/comelo-shared/assets/textures/wood-light.webp"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-BR08qWU_.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-BhQDKkau.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  }
+}

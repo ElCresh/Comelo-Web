@@ -10,7 +10,7 @@ Built with Laravel 12, Livewire, Flux and Tailwind CSS.
 - PHP 8.2+ (8.3 recommended) with the `mbstring`, `intl`, `openssl`, `fileinfo` and PDO
   extensions for your database (`pdo_sqlite`, `pdo_mysql` or `pdo_pgsql`)
 - Composer 2
-- Node.js 20+ and npm (to build the frontend and copy the API contract)
+- Node.js 22+ and npm, only for development (to build the front end and copy the API contract)
 - A database: SQLite, MySQL 8 or PostgreSQL 16
 
 ## Local setup
@@ -48,15 +48,15 @@ CI runs the suite on SQLite, MySQL and PostgreSQL.
 git clone https://github.com/ElCresh/Comelo-Web.git comelo-web
 cd comelo-web
 composer install --no-dev --optimize-autoloader
-npm ci && npm run build
 cp .env.example .env
 php artisan key:generate
 php artisan migrate --force
 ```
 
-`npm run build` also copies the API contract (`openapi.yaml`, from the pinned `comelo-shared`
-package) into `resources/contract/`. The server validates requests against it, so run the
-build after every update, not only when the frontend changes.
+The built front end (`public/build/`) and the API contract the server validates requests
+against (`resources/contract/`, copied from the pinned `comelo-shared` package) are committed,
+so a server needs no Node.js. When you change the front end or move to another `comelo-shared`
+commit, run `npm run build` and commit both folders: CI fails if they are out of date.
 
 Point the web server at `public/`. Set `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL`
 to the public address of the instance.

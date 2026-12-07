@@ -1,0 +1,2924 @@
+openapi: 3.1.0
+info:
+  title: Comelo API
+  version: 0.0.0
+  description: |
+    HTTP contract between the Comelo server and its clients (web and mobile).
+
+    Conventions:
+    - All paths are relative to the server URL, which ends in `/api/v1`.
+    - Identifiers are UUIDs, except `User.id`, which is an integer.
+    - Calendar dates are `YYYY-MM-DD`; instants are RFC 3339 in UTC.
+    - Errors use `{ "error": "<code>", "message": "<text>" }`; validation errors (422)
+      use the Laravel format `{ "message": "...", "errors": { "<field>": ["..."] } }`.
+    - A person who is not a member of a household (or whose household was deleted)
+      always receives 404 for that household, never 403.
+  license:
+    name: AGPL-3.0-only
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+servers:
+  - url: /api/v1
+    description: Relative to the instance origin
+security:
+  - bearerAuth: []
+tags:
+  - name: Instance
+    description: Public information about the server.
+  - name: Auth
+    description: Registration and personal access tokens.
+  - name: Account
+    description: The signed-in person.
+  - name: Settings
+    description: Personal settings, valid in every household of the person.
+  - name: Households
+    description: Households, members and ownership.
+  - name: Invitations
+    description: Invitations to join a household.
+  - name: Sync
+    description: Household state (places, products, items) and the operation log that changes it.
+  - name: Barcodes
+    description: Product data from Open Food Facts.
+paths:
+  /instance:
+    get:
+      operationId: getInstance
+      tags: [Instance]
+      summary: Instance information
+      description: |
+        Public. Tells a client whether registration is open and where the source code of the
+        running version is published (AGPL-3.0 section 13).
+      security: []
+      responses:
+        '200':
+          description: Instance information.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Instance'
+              example:
+                registration_open: true
+                version: 0.1.0
+                source_url: https://github.com/ElCresh/Comelo-Web
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/register:
+    post:
+      operationId: register
+      tags: [Auth]
+      summary: Create an account
+      description: |
+        Always creates the person's own household ("My home", named in the person's language)
+        with the places fridge, freezer and pantry, and returns a token for the device. The language
+        is taken from `Accept-Language` (`it` or `en`, default `en`).
+        If `invitation_token` is valid, the person also joins the invited household and the
+        invitation is consumed. An invalid or expired token while registration is open fails
+        with 422 and `errors.invitation_token`. When registration is closed, a missing,
+        invalid or expired token fails with 403 `registration_closed`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              name: Giulia
+              email: giulia@example.com
+              password: correct horse battery
+              device_name: Pixel 8
+      responses:
+        '201':
+          description: Account created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+              example:
+                token: 1|k3Jx0wVf5mQ2nRzP9yTbHcUa7LdE8sGi4oXpNvBt
+                user:
+                  id: 12
+                  name: Giulia
+                  email: giulia@example.com
+        '403':
+          description: Registration is closed and no valid invitation was given (`registration_closed`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                error: registration_closed
+                message: Registration is closed on this server.
+        '422':
+          description: |
+            Invalid fields (Laravel validation format), including an invalid or expired
+            `invitation_token` while registration is open.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              examples:
+                invalidInvitation:
+                  summary: Invalid or expired invitation token
+                  value:
+                    message: The invitation token is invalid or has expired.
+                    errors:
+                      invitation_token: [The invitation token is invalid or has expired.]
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/token:
+    post:
+      operationId: createToken
+      tags: [Auth]
+      summary: Sign in
+      description: |
+        Exchanges email and password for a token bound to a device. If the account has
+        two-factor authentication and `two_factor_code` is missing, the call fails with 422
+        and error code `two_factor_required`; the client asks for the code and repeats the call.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+            example:
+              email: giulia@example.com
+              password: correct horse battery
+              device_name: Pixel 8
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+              example:
+                token: 2|b7QmZr1LxN4cVd8yEoWkTgHs3PjAu5FiX9nRtC0e
+                user:
+                  id: 12
+                  name: Giulia
+                  email: giulia@example.com
+        '422':
+          description: |
+            Invalid credentials (Laravel validation format), or two-factor code required: in
+            that case the body also carries `error: two_factor_required`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              examples:
+                invalidCredentials:
+                  summary: Wrong email or password
+                  value:
+                    message: The provided credentials are incorrect.
+                    errors:
+                      email: [The provided credentials are incorrect.]
+                twoFactorRequired:
+                  summary: A two-factor code is needed
+                  value:
+                    error: two_factor_required
+                    message: A two-factor authentication code is required.
+                    errors:
+                      two_factor_code: [The two-factor code is required.]
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: revokeToken
+      tags: [Auth]
+      summary: Sign out
+      description: Revokes the token used for this request.
+      responses:
+        '204':
+          description: Token revoked.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /me:
+    get:
+      operationId: getMe
+      tags: [Account]
+      summary: Current person
+      responses:
+        '200':
+          description: The signed-in person.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 12
+                name: Giulia
+                email: giulia@example.com
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    patch:
+      operationId: updateMe
+      tags: [Account]
+      summary: Update name or email
+      description: |
+        Only the fields present are changed. Changing `email` requires `current_password`;
+        if it is missing or wrong the call fails with 422 (`errors.current_password`) and
+        nothing is changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+            examples:
+              name:
+                summary: Change the name
+                value:
+                  name: Giulia R.
+              email:
+                summary: Change the email, with the current password
+                value:
+                  email: giulia.r@example.com
+                  current_password: correct horse battery
+      responses:
+        '200':
+          description: The updated person.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 12
+                name: Giulia R.
+                email: giulia@example.com
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          description: |
+            Invalid fields (Laravel validation format), including a missing or wrong
+            `current_password` when `email` changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              examples:
+                wrongPassword:
+                  summary: Email change with a missing or wrong current password
+                  value:
+                    message: The password is incorrect.
+                    errors:
+                      current_password: [The password is incorrect.]
+    delete:
+      operationId: deleteMe
+      tags: [Account]
+      summary: Delete the account
+      description: |
+        Requires the current password. Memberships are removed; for each household the person
+        owns, the owner role passes to the member with the oldest `joined_at` (ties: lowest
+        `user_id`), and a household left without members is deleted. Past movements stay,
+        attributed to a former member. All tokens are revoked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+            example:
+              password: correct horse battery
+      responses:
+        '204':
+          description: Account deleted.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /me/settings:
+    get:
+      operationId: getSettings
+      tags: [Settings]
+      summary: Personal settings
+      responses:
+        '200':
+          description: The settings of the signed-in person.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+              example:
+                locale: it
+                timezone: Europe/Rome
+                showcase_threshold_days: 7
+                notifications_enabled: true
+                notification_time: '08:00'
+                notification_scope: due_soon
+                appearance: system
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    put:
+      operationId: replaceSettings
+      tags: [Settings]
+      summary: Replace personal settings
+      description: All fields are required; the whole object replaces the stored settings.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settings'
+            example:
+              locale: it
+              timezone: Europe/Rome
+              showcase_threshold_days: 10
+              notifications_enabled: true
+              notification_time: '07:30'
+              notification_scope: threshold
+              appearance: system
+      responses:
+        '200':
+          description: The stored settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+              example:
+                locale: it
+                timezone: Europe/Rome
+                showcase_threshold_days: 10
+                notifications_enabled: true
+                notification_time: '07:30'
+                notification_scope: threshold
+                appearance: system
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /households:
+    get:
+      operationId: listHouseholds
+      tags: [Households]
+      summary: Households of the signed-in person
+      responses:
+        '200':
+          description: Households the person is a member of.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HouseholdSummary'
+              example:
+                - id: 6f1c2b8e-3d4a-4f6b-9a57-0c1d2e3f4a5b
+                  name: My home
+                  role: owner
+                  notifications_muted: false
+                  member_count: 2
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      operationId: createHousehold
+      tags: [Households]
+      summary: Create a household
+      description: |
+        The creator becomes the owner. The household starts with the places fridge, freezer
+        and pantry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseholdCreate'
+            example:
+              name: Holiday house
+      responses:
+        '201':
+          description: Household created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdSummary'
+              example:
+                id: 0b9d7a52-8e1c-4c3f-b6a4-2d5e7f9a1c30
+                name: Holiday house
+                role: owner
+                notifications_muted: false
+                member_count: 1
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /households/{householdId}:
+    parameters:
+      - $ref: '#/components/parameters/householdId'
+    get:
+      operationId: getHousehold
+      tags: [Households]
+      summary: A household
+      responses:
+        '200':
+          description: The household, from the point of view of the signed-in person.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdSummary'
+              example:
+                id: 6f1c2b8e-3d4a-4f6b-9a57-0c1d2e3f4a5b
+                name: My home
+                role: owner
+                notifications_muted: false
+                member_count: 2
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateHousehold
+      tags: [Households]
+      summary: Rename a household
+      description: Owner only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseholdUpdate'
+            example:
+              name: Our flat
+      responses:
+        '200':
+          description: The updated household.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdSummary'
+              example:
+                id: 6f1c2b8e-3d4a-4f6b-9a57-0c1d2e3f4a5b
+                name: Our flat
+                role: owner
+                notifications_muted: false
+                member_count: 2
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    delete:
+      operationId: deleteHousehold
+      tags: [Households]
+      summary: Delete a household
+      description: |
+        Owner only. The household is deleted for all members: invitations stop being valid and
+        every later call on it receives 404.
+      responses:
+        '204':
+          description: Household deleted.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/membership:
+    parameters:
+      - $ref: '#/components/parameters/householdId'
+    patch:
+      operationId: updateMembership
+      tags: [Households]
+      summary: Mute or unmute notifications for a household
+      description: Changes only the signed-in person's own membership.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipUpdate'
+            example:
+              notifications_muted: true
+      responses:
+        '200':
+          description: The household with the updated membership.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdSummary'
+              example:
+                id: 6f1c2b8e-3d4a-4f6b-9a57-0c1d2e3f4a5b
+                name: My home
+                role: member
+                notifications_muted: true
+                member_count: 2
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /households/{householdId}/members:
+    parameters:
+      - $ref: '#/components/parameters/householdId'
+    get:
+      operationId: listMembers
+      tags: [Households]
+      summary: Members of a household
+      responses:
+        '200':
+          description: Members; any member may read the list.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Member'
+              example:
+                - user_id: 12
+                  name: Giulia
+                  role: owner
+                  joined_at: '2026-12-06T08:30:00Z'
+                - user_id: 15
+                  name: Marco
+                  role: member
+                  joined_at: '2026-12-07T19:05:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/householdId'
+      - name: userId
+        in: path
+        required: true
+        description: Id of the member to remove.
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      operationId: removeMember
+      tags: [Households]
+      summary: Remove a member or leave
+      description: |
+        The owner can remove any other member; any member can remove themselves (leave).
+        Removing someone else as a non-owner is 403. When the owner leaves, the owner role
+        passes to the member with the oldest `joined_at` (ties: lowest `user_id`). The last
+        member cannot leave (409 `last_member`): they delete the household instead. After
+        leaving, the person receives 404 on that household.
+      responses:
+        '204':
+          description: Member removed.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The person is the last member of the household (`last_member`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                error: last_member
+                message: "You are the last member of this household: delete it instead of leaving."
+  /households/{householdId}/owner:
+    parameters:
+      - $ref: '#/components/parameters/householdId'
+    post:
+      operationId: transferOwnership
+      tags: [Households]
+      summary: Hand the owner role to another member
+      description: Owner only. The previous owner becomes a regular member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OwnerTransfer'
+            example:
+              user_id: 15
+      responses:
+        '200':
+          description: The household with the signed-in person's new role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdSummary'
+              example:
+                id: 6f1c2b8e-3d4a-4f6b-9a57-0c1d2e3f4a5b
+                name: My home
+                role: member
+                notifications_muted: false
+                member_count: 2
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /households/{householdId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/householdId'
+    get:
+      operationId: listInvitations
+      tags: [Invitations]
+      summary: Pending invitations
+      description: |
+        Owner only. Lists valid invitations (not accepted, not revoked, not expired). The
+        secret token is never shown again after creation.
+      responses:
+        '200':
+          description: Pending invitations.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvitationSummary'
+              example:
+                - id: 3c8f1e7a-52b4-4d9e-8a60-7b2d4c6e8f10
+                  expires_at: '2026-12-13T08:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createInvitation
+      tags: [Invitations]
+      summary: Create an invitation
+      description: |
+        Owner only. The invitation is single-use and expires 7 days after creation. The token
+        and the link are returned only in this response. The token carries at least 128
+        random bits; the server stores only its hash and compares hashes when a token is
+        presented. Invitation pages (the link in `url`) are served with
+        `Referrer-Policy: no-referrer`, so the token never leaks to other sites.
+      responses:
+        '201':
+          description: Invitation created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+              example:
+                id: 3c8f1e7a-52b4-4d9e-8a60-7b2d4c6e8f10
+                url: https://comelo.example.org/invite/Zk3vQ9tLw2XbN7cRfY4mHs8JdAe5UgPi
+                token: Zk3vQ9tLw2XbN7cRfY4mHs8JdAe5UgPi
+                expires_at: '2026-12-13T08:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/invitations/{invitationId}:
+    parameters:
+      - $ref: '#/components/parameters/householdId'
+      - name: invitationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: revokeInvitation
+      tags: [Invitations]
+      summary: Revoke an invitation
+      description: Owner only. A revoked invitation can no longer be accepted.
+      responses:
+        '204':
+          description: Invitation revoked.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /invitations/{token}:
+    parameters:
+      - $ref: '#/components/parameters/invitationToken'
+    get:
+      operationId: previewInvitation
+      tags: [Invitations]
+      summary: Preview an invitation
+      description: |
+        Public, so the app or web page can show who invited the person before sign-in. An
+        unknown token returns 404; a known token that is expired, used or revoked returns
+        `valid: false`. Tokens are looked up by hash, and invitation pages are served with
+        `Referrer-Policy: no-referrer`.
+      security: []
+      responses:
+        '200':
+          description: Invitation preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPreview'
+              example:
+                household_name: My home
+                invited_by: Giulia
+                valid: true
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /invitations/{token}/accept:
+    parameters:
+      - $ref: '#/components/parameters/invitationToken'
+    post:
+      operationId: acceptInvitation
+      tags: [Invitations]
+      summary: Accept an invitation
+      description: |
+        Adds the signed-in person to the household as a member and consumes the invitation.
+        Fails with 404 if the token is unknown or no longer valid (expired, used, revoked,
+        household deleted) and with 409 `already_member` if the person already belongs to
+        the household.
+      responses:
+        '200':
+          description: The joined household.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdSummary'
+              example:
+                id: 6f1c2b8e-3d4a-4f6b-9a57-0c1d2e3f4a5b
+                name: My home
+                role: member
+                notifications_muted: false
+                member_count: 2
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The person is already a member of this household (`already_member`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                error: already_member
+                message: You are already a member of this household.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /households/{householdId}/snapshot:
+    parameters:
+      - $ref: '#/components/parameters/householdId'
+    get:
+      operationId: getSnapshot
+      tags: [Sync]
+      summary: Full state of a household
+      description: |
+        Returns the current state of the household and the cursor to use for the next sync.
+        A device calls it on first use of a household and after a 422 `invalid_cursor`.
+        The rows and the cursor are read in one transaction under the same household lock
+        as sync, so the cursor matches the rows exactly and no change is missed or seen twice.
+
+        Contents: places that are not deleted, all products, all product aliases and **only
+        the items that are not closed** (`closed: false`). Closed items stay on the server
+        for statistics but are never part of a snapshot; devices learn about items that
+        become closed through `POST /households/{householdId}/sync`.
+      responses:
+        '200':
+          description: The household state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Snapshot'
+              example:
+                cursor: 42
+                places:
+                  - id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+                    name: Fridge
+                    type: fridge
+                    position: 0
+                  - id: 2c7a9e4f-8b1d-4f3a-9e6c-5a4b3c2d1e0f
+                    name: Freezer
+                    type: freezer
+                    position: 1
+                  - id: 7e3d1a9c-2f4b-4c8e-a1d6-9f8e7d6c5b4a
+                    name: Pantry
+                    type: pantry
+                    position: 2
+                products:
+                  - id: 8a6e4c2b-0f1d-4e3a-9b7c-2d4f6a8c0e1b
+                    barcode: '8076809513753'
+                    name: Spaghetti
+                    brand: null
+                    package_description: 500 g
+                    shape: null
+                    resolved_shape: box
+                    typical_shelf_life_days: null
+                    opened_shelf_life_days: null
+                  - id: 5d3b1f9e-7a2c-4b6d-8e0f-1a3c5e7b9d2f
+                    barcode: null
+                    name: Apples
+                    brand: null
+                    package_description: null
+                    shape: bag
+                    resolved_shape: bag
+                    typical_shelf_life_days: 14
+                    opened_shelf_life_days: null
+                items:
+                  - id: e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5e7a
+                    product_id: 8a6e4c2b-0f1d-4e3a-9b7c-2d4f6a8c0e1b
+                    place_id: 7e3d1a9c-2f4b-4c8e-a1d6-9f8e7d6c5b4a
+                    count: 3
+                    expiry_date: '2027-05-01'
+                    expiry_month_only: true
+                    opened_on: null
+                    opened_shelf_life_days: null
+                    closed: false
+                    created_at: '2026-12-01T17:20:00Z'
+                  - id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+                    product_id: 5d3b1f9e-7a2c-4b6d-8e0f-1a3c5e7b9d2f
+                    place_id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+                    count: 6
+                    expiry_date: '2026-12-18'
+                    expiry_month_only: false
+                    opened_on: null
+                    opened_shelf_life_days: null
+                    closed: false
+                    created_at: '2026-12-04T09:10:00Z'
+                product_aliases: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/sync:
+    parameters:
+      - $ref: '#/components/parameters/householdId'
+    post:
+      operationId: syncHousehold
+      tags: [Sync]
+      summary: Send queued operations and receive changes
+      description: |
+        The device sends the operations queued since the last sync (at most 500, in the order
+        they were made) and the cursor it last received; the server applies them and returns
+        one result per operation, in the same order, plus every change after that cursor.
+        A request with no operations only pulls changes.
+
+        Processing:
+        1. Not a member, or household deleted: 404.
+        2. Only the envelope is validated for the whole request: `cursor`, at most 500
+           `operations`, and for each operation a uuid `id`, a string `type` and an
+           `occurred_at`. If the envelope is not valid, 422 and no operation is applied. A
+           `cursor` greater than the household's last assigned value is 422 with
+           `error: invalid_cursor`; the device then reloads the snapshot. The `type` and
+           `data` of each operation are checked one by one in step 4, so one bad operation
+           never blocks the queue.
+        3. Syncs of the same household are applied one at a time. Operations are applied in
+           array order; a `rejected` result does not stop the following ones.
+        4. For each operation: an `id` already received for this household gives `duplicate`
+           with no effect, so a batch sent twice (for example after a network timeout) never
+           applies twice; an `id` already used in another household gives `rejected`
+           `id_conflict`. An unknown `type` gives `rejected` `unsupported_operation`, and
+           `data` that does not match the schema of its type (`PlaceCreateOperation` ...
+           `ItemUpdateOperation`) gives `rejected` `invalid_data`; both are recorded like
+           other rejections. Every `product_id` in `data` that is the `old_product_id` of a
+           product alias is replaced by the alias's `product_id`. Then the rule of the type
+           applies (below). `occurred_at` is informative only and never decides the order.
+        5. `changes` holds the current state of every row changed after the request's
+           `cursor`, including the effects of this request: places that are not deleted,
+           products, items (closed ones too, with `closed: true`, so devices can drop them),
+           product aliases, and the ids of deleted places in `deleted.places`.
+        6. `cursor` is the household's last assigned value after the request.
+
+        Identical items: items of the same product (after aliases), place, `expiry_date` and
+        `expiry_month_only`, not opened and not closed. Devices show them as one row and
+        turn an action on the row into operations on single items, oldest first. Two
+        devices can then both take from the same oldest item, so the server spills over:
+        when the item of a consume, discard, remove, open or move is closed or has fewer
+        packages than asked, the rest is taken from its identical items, oldest first
+        (`created_at`, then `id`). An opened item has no identical items.
+
+        Rules per type (the item is the one with `id = data.item_id` in this household;
+        if it does not exist the result is `rejected` `unknown_item`; any other operation
+        than `item.add` on a closed item with no identical items left is `rejected`
+        `item_closed`):
+        - `item.add`: if the item exists, adds `count` to it and reopens it if it was closed
+          (additions are never lost); `rejected` `item_opened` if it is an opened item. If it
+          does not exist, creates it (unknown product or place: `unknown_product`,
+          `unknown_place`). A deleted place is restored (`applied`, `place_restored`).
+        - `item.consume`, `item.discard`, `item.remove`: remove `count` packages from the
+          item, then from its identical items (spill-over); `applied` when all were taken,
+          `reduced` `insufficient_count` only if the item and its identical items together
+          had fewer. Counts never go below zero; an item at zero is closed. The three types
+          differ only for statistics (eaten, wasted, entered by mistake).
+        - `item.open`: takes one package from the item (or, if it is closed, from its oldest
+          identical item) into a new opened item `new_item_id` with `count: 1`
+          (`already_opened`, `id_conflict`); a given `opened_shelf_life_days` also becomes
+          the product's last used value.
+        - `item.move`: moves `count` packages, with the same spill-over, to `place_id`, into
+          the identical item `target_item_id` if it exists (`target_mismatch` otherwise) or
+          into a new item with that id (`same_place`, `unknown_place`, `place_deleted`,
+          `insufficient_count`).
+        - `item.update`, `product.update`, `place.update`: write only the fields present; the
+          last one received by the server wins, field by field. `item.update` never changes
+          count, place or product; opening fields need an opened item (`not_opened`) and
+          `opened_on` cannot become null (`opened_on_required`).
+        - `product.create`: the barcode is normalized to EAN-13; a code that is not valid,
+          or an in-store or restricted-circulation code, is `invalid_barcode` (the device
+          creates such products without a barcode). If the household already has a product with
+          the same barcode, the two are merged: a product alias is created and the result is
+          `applied` `merged`. `barcode` and `name` cannot both be null (`invalid_data`).
+          `product.update` also rejects a barcode used by another product (`barcode_in_use`).
+        - `place.create`, `place.delete`: a place with items that are not closed cannot be
+          deleted (`place_not_empty`); deleting a deleted place is `applied` with no effect.
+
+        Each `data` schema (`PlaceCreateData` ... `ItemUpdateData`) describes its rule and
+        reason codes, and `OperationReason` lists every code; executable cases are in
+        `api/fixtures/sync/`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+            examples:
+              everyType:
+                $ref: '#/components/examples/SyncRequestEveryType'
+      responses:
+        '200':
+          description: Results in request order, changes after the request's cursor, and the new cursor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResponse'
+              examples:
+                everyType:
+                  $ref: '#/components/examples/SyncResponseEveryType'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: |
+            The envelope of the request is not valid (Laravel validation format) and nothing
+            was applied, or `cursor` is ahead of the server (`error: invalid_cursor`): reload
+            the snapshot, then send the queue again. An operation with an unknown `type` or
+            invalid `data` does not cause a 422: it is rejected on its own.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              examples:
+                invalidCursor:
+                  summary: Cursor ahead of the server
+                  value:
+                    error: invalid_cursor
+                    message: The cursor is not valid for this household.
+                    errors:
+                      cursor: [The cursor is not valid for this household.]
+                tooManyOperations:
+                  summary: More than 500 operations
+                  value:
+                    message: The operations field must not have more than 500 items.
+                    errors:
+                      operations: [The operations field must not have more than 500 items.]
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /barcodes/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        description: Barcode as scanned. Digits only, 8, 12 or 13 long; normalized to EAN-13.
+        schema:
+          type: string
+          maxLength: 64
+        example: '8076809513753'
+    get:
+      operationId: lookupBarcode
+      tags: [Barcodes]
+      summary: Product data for a barcode
+      description: |
+        Product data from Open Food Facts, used to propose the fields of a new product. The
+        server normalizes the code to EAN-13 (12 and 8 digit codes are padded with leading
+        zeros) and answers from its shared cache; on a miss it asks Open Food Facts and
+        caches the answer, "not found" included (`found: false`, retried after 30 days).
+        The device never contacts Open Food Facts directly.
+
+        Codes that are not 8, 12 or 13 digits are 422 `invalid_barcode`. In-store and
+        restricted-circulation codes (EAN-13 prefixes `02`, `04`, `20`-`29`, or EAN-8 codes
+        starting with `0` or `2`, such as variable-weight labels from the deli counter) do not
+        identify a product: they are never looked up and are 422 `restricted_barcode`; the
+        product is then created without a barcode.
+      responses:
+        '200':
+          description: Lookup result; `found` is false when Open Food Facts does not know the code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BarcodeLookup'
+              examples:
+                found:
+                  summary: Known product
+                  value:
+                    barcode: '8076809513753'
+                    found: true
+                    name: Spaghetti n.5
+                    brand: Barilla
+                    quantity: 500 g
+                    shape: box
+                    categories: ['en:plant-based-foods-and-beverages', 'en:cereals-and-potatoes', 'en:pastas', 'en:spaghetti']
+                notFound:
+                  summary: Unknown product
+                  value:
+                    barcode: '0012345678905'
+                    found: false
+                    name: null
+                    brand: null
+                    quantity: null
+                    shape: null
+                    categories: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          description: The code is not a valid barcode (`invalid_barcode`) or is an in-store code (`restricted_barcode`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              examples:
+                invalidBarcode:
+                  summary: Not 8, 12 or 13 digits
+                  value:
+                    error: invalid_barcode
+                    message: The barcode is not valid.
+                    errors:
+                      code: [The barcode is not valid.]
+                restrictedBarcode:
+                  summary: In-store code, never looked up
+                  value:
+                    error: restricted_barcode
+                    message: This barcode is used only inside a store and does not identify a product.
+                    errors:
+                      code: [This barcode is used only inside a store and does not identify a product.]
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: |
+            The code is not in the cache and Open Food Facts could not be reached
+            (`lookup_unavailable`); retry later or create the product by hand.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                error: lookup_unavailable
+                message: Product data is not available right now.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum personal access token
+      description: Token returned by `POST /auth/token` or `POST /auth/register`.
+  parameters:
+    householdId:
+      name: householdId
+      in: path
+      required: true
+      description: Household id. Non-members and deleted households both receive 404.
+      schema:
+        type: string
+        format: uuid
+    invitationToken:
+      name: token
+      in: path
+      required: true
+      description: |
+        Secret invitation token, as shown at creation: at least 128 random bits, stored and
+        compared by the server only as a hash.
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 128
+  responses:
+    Unauthenticated:
+      description: Missing, invalid or revoked token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: unauthenticated
+            message: Unauthenticated.
+    Forbidden:
+      description: The household exists for the person but the action is reserved to the owner.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: forbidden
+            message: Only the owner can do this.
+    NotFound:
+      description: |
+        The resource does not exist, or the person is not a member of the household (or it
+        was deleted).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: not_found
+            message: Not found.
+    ValidationFailed:
+      description: The request body or parameters are not valid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+          example:
+            message: The name field is required.
+            errors:
+              name: [The name field is required.]
+    TooManyRequests:
+      description: Rate limit exceeded; retry after the interval in the `Retry-After` header.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+            minimum: 0
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error: too_many_requests
+            message: Too many requests.
+  examples:
+    SyncRequestEveryType:
+      summary: One operation of every type, with the consume sent twice
+      value:
+        cursor: 42
+        operations:
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f40
+            type: place.create
+            occurred_at: '2026-12-06T07:00:00Z'
+            data:
+              place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+              name: Cellar
+              type: other
+              position: 3
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f41
+            type: place.update
+            occurred_at: '2026-12-06T07:07:00Z'
+            data:
+              place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+              position: 4
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f42
+            type: place.delete
+            occurred_at: '2026-12-06T07:14:00Z'
+            data:
+              place_id: '2c7a9e4f-8b1d-4f3a-9e6c-5a4b3c2d1e0f'
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f43
+            type: product.create
+            occurred_at: '2026-12-06T07:21:00Z'
+            data:
+              product_id: '3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a'
+              barcode: '4006381333931'
+              name: Greek yogurt
+              package_description: '4 x 125 g'
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f44
+            type: product.update
+            occurred_at: '2026-12-06T07:28:00Z'
+            data:
+              product_id: '3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a'
+              opened_shelf_life_days: 3
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f45
+            type: item.add
+            occurred_at: '2026-12-06T07:35:00Z'
+            data:
+              item_id: f1a3c5e7-9b0d-4f2a-8c4e-6a8b0c2d4e6f
+              product_id: '3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a'
+              place_id: '9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c'
+              count: 4
+              expiry_date: '2026-12-20'
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f46
+            type: item.consume
+            occurred_at: '2026-12-06T08:42:00Z'
+            data:
+              item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+              count: 2
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f47
+            type: item.discard
+            occurred_at: '2026-12-06T08:49:00Z'
+            data:
+              item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+              count: 1
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f48
+            type: item.remove
+            occurred_at: '2026-12-06T08:56:00Z'
+            data:
+              item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+              count: 4
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f49
+            type: item.open
+            occurred_at: '2026-12-06T08:03:00Z'
+            data:
+              item_id: f1a3c5e7-9b0d-4f2a-8c4e-6a8b0c2d4e6f
+              new_item_id: a7c9e1b3-5d7f-4a9c-8e1b-3d5f7a9c1e3b
+              opened_on: '2026-12-06'
+              opened_shelf_life_days: 3
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f4a
+            type: item.move
+            occurred_at: '2026-12-06T08:10:00Z'
+            data:
+              item_id: e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5e7a
+              count: 2
+              place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+              target_item_id: '6b8d0f2a-4c6e-4b8d-9f1a-3c5e7a9b1d3f'
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f4b
+            type: item.update
+            occurred_at: '2026-12-06T08:17:00Z'
+            data:
+              item_id: e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5e7a
+              expiry_date: '2027-06-01'
+              expiry_month_only: true
+          - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f46
+            type: item.consume
+            occurred_at: '2026-12-06T08:42:00Z'
+            data:
+              item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+              count: 2
+    SyncResponseEveryType:
+      summary: Results and changes for the request with every type
+      description: |
+        Before the request the apples item had 6 packages, the pasta item 3 and the freezer
+        was empty. The remove asked for 4 apples when 3 were left, so it is reduced and the
+        item is closed; the repeated consume is a duplicate.
+      value:
+        results:
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f40
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f41
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f42
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f43
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f44
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f45
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f46
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f47
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f48
+            status: reduced
+            reason: insufficient_count
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f49
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f4a
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f4b
+            status: applied
+          - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f46
+            status: duplicate
+        changes:
+          places:
+            - id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+              name: Cellar
+              type: other
+              position: 4
+          products:
+            - id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+              barcode: '4006381333931'
+              name: Greek yogurt
+              brand: null
+              package_description: 4 x 125 g
+              shape: null
+              resolved_shape: jar
+              typical_shelf_life_days: null
+              opened_shelf_life_days: 3
+          items:
+            - id: f1a3c5e7-9b0d-4f2a-8c4e-6a8b0c2d4e6f
+              product_id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+              place_id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+              count: 3
+              expiry_date: '2026-12-20'
+              expiry_month_only: false
+              opened_on: null
+              opened_shelf_life_days: null
+              closed: false
+              created_at: '2026-12-06T08:30:00Z'
+            - id: a7c9e1b3-5d7f-4a9c-8e1b-3d5f7a9c1e3b
+              product_id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+              place_id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+              count: 1
+              expiry_date: '2026-12-20'
+              expiry_month_only: false
+              opened_on: '2026-12-06'
+              opened_shelf_life_days: 3
+              closed: false
+              created_at: '2026-12-06T08:30:00Z'
+            - id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+              product_id: 5d3b1f9e-7a2c-4b6d-8e0f-1a3c5e7b9d2f
+              place_id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+              count: 0
+              expiry_date: '2026-12-18'
+              expiry_month_only: false
+              opened_on: null
+              opened_shelf_life_days: null
+              closed: true
+              created_at: '2026-12-04T09:10:00Z'
+            - id: e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5e7a
+              product_id: 8a6e4c2b-0f1d-4e3a-9b7c-2d4f6a8c0e1b
+              place_id: 7e3d1a9c-2f4b-4c8e-a1d6-9f8e7d6c5b4a
+              count: 1
+              expiry_date: '2027-06-01'
+              expiry_month_only: true
+              opened_on: null
+              opened_shelf_life_days: null
+              closed: false
+              created_at: '2026-12-01T17:20:00Z'
+            - id: 6b8d0f2a-4c6e-4b8d-9f1a-3c5e7a9b1d3f
+              product_id: 8a6e4c2b-0f1d-4e3a-9b7c-2d4f6a8c0e1b
+              place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+              count: 2
+              expiry_date: '2027-05-01'
+              expiry_month_only: true
+              opened_on: null
+              opened_shelf_life_days: null
+              closed: false
+              created_at: '2026-12-06T08:30:00Z'
+          product_aliases: []
+          deleted:
+            places: [2c7a9e4f-8b1d-4f3a-9e6c-5a4b3c2d1e0f]
+        cursor: 57
+  schemas:
+    ApiError:
+      type: object
+      description: |
+        Error body. `error` is a stable machine-readable code (for example `registration_closed`,
+        `two_factor_required`, `unauthenticated`, `forbidden`, `not_found`).
+      required: [error, message]
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      examples:
+        - error: not_found
+          message: Not found.
+    ValidationError:
+      type: object
+      description: |
+        Laravel validation error. `error` is present only when the failure has a stable code
+        that clients act on, such as `two_factor_required`.
+      required: [message, errors]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        errors:
+          type: object
+          description: Messages per field name.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      examples:
+        - message: The name field is required.
+          errors:
+            name: [The name field is required.]
+    Instance:
+      type: object
+      required: [registration_open, version, source_url]
+      additionalProperties: false
+      properties:
+        registration_open:
+          type: boolean
+          description: Whether anyone can register without an invitation.
+        version:
+          type: string
+          description: Server version.
+        source_url:
+          type: string
+          format: uri
+          description: Where the source code of the running version is published (AGPL-3.0 section 13).
+      examples:
+        - registration_open: false
+          version: 0.1.0
+          source_url: https://github.com/ElCresh/Comelo-Web
+    User:
+      type: object
+      required: [id, name, email]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        email:
+          type: string
+          format: email
+      examples:
+        - id: 12
+          name: Giulia
+          email: giulia@example.com
+    UserUpdate:
+      type: object
+      description: |
+        At least one of `name` and `email` must be present. Changing `email` requires
+        `current_password` (422 if it is missing or wrong).
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        email:
+          type: string
+          format: email
+        current_password:
+          type: string
+          format: password
+          description: The person's current password; required with `email`.
+      anyOf:
+        - required: [name]
+        - required: [email]
+      dependentRequired:
+        email: [current_password]
+      examples:
+        - name: Giulia R.
+        - email: giulia.r@example.com
+          current_password: correct horse battery
+    RegisterRequest:
+      type: object
+      required: [name, email, password, device_name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          format: password
+        device_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Label of the token, for example the phone model.
+        invitation_token:
+          type: string
+          description: Token of a valid invitation; required when registration is closed.
+      examples:
+        - name: Marco
+          email: marco@example.com
+          password: correct horse battery
+          device_name: Galaxy S24
+          invitation_token: Zk3vQ9tLw2XbN7cRfY4mHs8JdAe5UgPi
+    TokenRequest:
+      type: object
+      required: [email, password, device_name]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        device_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        two_factor_code:
+          type: string
+          description: Code from the authenticator app, or a recovery code.
+      examples:
+        - email: giulia@example.com
+          password: correct horse battery
+          device_name: Pixel 8
+          two_factor_code: '123456'
+    TokenResponse:
+      type: object
+      required: [token, user]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          description: "Plain-text token, shown only once. Send it as `Authorization: Bearer <token>`."
+        user:
+          $ref: '#/components/schemas/User'
+      examples:
+        - token: 1|k3Jx0wVf5mQ2nRzP9yTbHcUa7LdE8sGi4oXpNvBt
+          user:
+            id: 12
+            name: Giulia
+            email: giulia@example.com
+    DeleteAccountRequest:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          format: password
+      examples:
+        - password: correct horse battery
+    Settings:
+      type: object
+      description: Personal settings with their defaults, valid in all households of the person.
+      required:
+        - locale
+        - timezone
+        - showcase_threshold_days
+        - notifications_enabled
+        - notification_time
+        - notification_scope
+        - appearance
+      additionalProperties: false
+      properties:
+        locale:
+          type: string
+          enum: [en, it]
+          default: en
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+          default: UTC
+          description: IANA time zone name, for example `Europe/Rome`. "Today" is computed in this zone.
+        showcase_threshold_days:
+          type: integer
+          minimum: 1
+          maximum: 30
+          default: 7
+          description: Items expiring within this many days appear in the showcase.
+        notifications_enabled:
+          type: boolean
+          default: true
+        notification_time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          default: '08:00'
+          description: Local time of the daily notification, `HH:MM`, 24 hours, in `timezone`.
+        notification_scope:
+          type: string
+          enum: [due_soon, threshold]
+          default: due_soon
+          description: |
+            `due_soon` notifies about expired items and items expiring today or tomorrow;
+            `threshold` notifies about items up to `showcase_threshold_days`.
+        appearance:
+          type: string
+          enum: [system, light, dark]
+          default: system
+          description: |
+            `system` follows the device's light or dark mode; `light` is the day look, `dark` the evening look.
+      examples:
+        - locale: en
+          timezone: UTC
+          showcase_threshold_days: 7
+          notifications_enabled: true
+          notification_time: '08:00'
+          notification_scope: due_soon
+          appearance: system
+    HouseholdSummary:
+      type: object
+      description: A household from the point of view of the signed-in person.
+      required: [id, name, role, notifications_muted, member_count]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        role:
+          $ref: '#/components/schemas/Role'
+        notifications_muted:
+          type: boolean
+          description: The signed-in person's own setting for this household.
+        member_count:
+          type: integer
+          minimum: 1
+      examples:
+        - id: 6f1c2b8e-3d4a-4f6b-9a57-0c1d2e3f4a5b
+          name: My home
+          role: owner
+          notifications_muted: false
+          member_count: 2
+    Role:
+      type: string
+      description: Exactly one owner per household.
+      enum: [owner, member]
+      examples: [owner]
+    HouseholdCreate:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      examples:
+        - name: Holiday house
+    HouseholdUpdate:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      examples:
+        - name: Our flat
+    MembershipUpdate:
+      type: object
+      required: [notifications_muted]
+      additionalProperties: false
+      properties:
+        notifications_muted:
+          type: boolean
+      examples:
+        - notifications_muted: true
+    OwnerTransfer:
+      type: object
+      required: [user_id]
+      additionalProperties: false
+      properties:
+        user_id:
+          type: integer
+          minimum: 1
+          description: Id of an existing member of the household.
+      examples:
+        - user_id: 15
+    Member:
+      type: object
+      required: [user_id, name, role, joined_at]
+      additionalProperties: false
+      properties:
+        user_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        joined_at:
+          type: string
+          format: date-time
+      examples:
+        - user_id: 15
+          name: Marco
+          role: member
+          joined_at: '2026-12-07T19:05:00Z'
+    Invitation:
+      type: object
+      description: |
+        A newly created invitation. `token` and `url` are shown only in the creation response;
+        the server keeps only a hash of the token. The token carries at least 128 random bits.
+      required: [id, url, token, expires_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+          description: Link to share, which opens the app or the web page `/invite/{token}` for this invitation.
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+          description: Creation time plus 7 days.
+      examples:
+        - id: 3c8f1e7a-52b4-4d9e-8a60-7b2d4c6e8f10
+          url: https://comelo.example.org/invite/Zk3vQ9tLw2XbN7cRfY4mHs8JdAe5UgPi
+          token: Zk3vQ9tLw2XbN7cRfY4mHs8JdAe5UgPi
+          expires_at: '2026-12-13T08:30:00Z'
+    InvitationSummary:
+      type: object
+      description: A pending invitation as listed to the owner, without the secret token.
+      required: [id, expires_at]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+      examples:
+        - id: 3c8f1e7a-52b4-4d9e-8a60-7b2d4c6e8f10
+          expires_at: '2026-12-13T08:30:00Z'
+    InvitationPreview:
+      type: object
+      required: [household_name, invited_by, valid]
+      additionalProperties: false
+      properties:
+        household_name:
+          type: string
+        invited_by:
+          type: [string, 'null']
+          description: Name of the person who created the invitation; null if that account was deleted.
+        valid:
+          type: boolean
+          description: False if the invitation is expired, already used or revoked, or the household was deleted.
+      examples:
+        - household_name: My home
+          invited_by: Giulia
+          valid: true
+    PlaceType:
+      type: string
+      enum: [fridge, freezer, pantry, other]
+      examples: [fridge]
+    Shape:
+      type: string
+      description: Package shape; the same names as the shape assets of this repository.
+      enum: [jar, bottle, can, box, carton, bag, tray, egg-carton, generic]
+      examples: [jar]
+    Place:
+      type: object
+      description: A place where items are kept. Places are listed by `position`, then `name`, then `id`.
+      required: [id, name, type, position]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Generated by the device.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Not unique.
+        type:
+          $ref: '#/components/schemas/PlaceType'
+        position:
+          type: integer
+          description: Ascending display order.
+      examples:
+        - id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+          name: Fridge
+          type: fridge
+          position: 0
+    Product:
+      type: object
+      description: |
+        A product of the household catalog. At least one of `barcode` and `name` is not null
+        (a barcode saved offline gets its name later, from Open Food Facts or the person).
+      required:
+        - id
+        - barcode
+        - name
+        - brand
+        - package_description
+        - shape
+        - resolved_shape
+        - typical_shelf_life_days
+        - opened_shelf_life_days
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Generated by the device.
+        barcode:
+          type: [string, 'null']
+          pattern: '^[0-9]{13}$'
+          description: |
+            Normalized to EAN-13 and unique in the household. Null for loose food, products
+            entered by hand and in-store codes.
+        name:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 150
+        brand:
+          type: [string, 'null']
+          maxLength: 100
+        package_description:
+          type: [string, 'null']
+          maxLength: 50
+          description: For example "500 g" or "6 x 125 g".
+        shape:
+          description: Shape chosen by the person; null if none was chosen.
+          anyOf:
+            - $ref: '#/components/schemas/Shape'
+            - type: 'null'
+        resolved_shape:
+          $ref: '#/components/schemas/Shape'
+          description: |
+            Computed by the server, never stored: `shape` if not null; otherwise the shape
+            derived from Open Food Facts (the first mapped `packagings[].shape`, then
+            `categories_tags` from the most specific, with `data/packaging-shapes.json`);
+            otherwise `generic`.
+        typical_shelf_life_days:
+          type: [integer, 'null']
+          minimum: 1
+          description: Usual shelf life of loose food, used to propose an expiry date.
+        opened_shelf_life_days:
+          type: [integer, 'null']
+          minimum: 1
+          description: Days the product keeps once opened, as last used.
+      examples:
+        - id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+          barcode: '4006381333931'
+          name: Greek yogurt
+          brand: null
+          package_description: 4 x 125 g
+          shape: null
+          resolved_shape: jar
+          typical_shelf_life_days: null
+          opened_shelf_life_days: 3
+    Item:
+      type: object
+      description: |
+        A batch: the same product, expiry and place, `count` packages. An item is closed
+        exactly when `count` is 0; closed items stay for statistics and an `item.add` can
+        reopen them (reopening is not opening). An opened item (`opened_on` not null) always
+        has `count` 1 until it is closed. Count and place change only through movement
+        operations.
+
+        Effective expiry, used for the showcase, sorting and notifications: the printed
+        expiry (the last day of the month when `expiry_month_only`) or `opened_on +
+        opened_shelf_life_days`, whichever comes first; null if neither exists. Cases are
+        in `api/fixtures/effective-expiry.json`.
+      required:
+        - id
+        - product_id
+        - place_id
+        - count
+        - expiry_date
+        - expiry_month_only
+        - opened_on
+        - opened_shelf_life_days
+        - closed
+        - created_at
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Generated by the device.
+        product_id:
+          type: string
+          format: uuid
+          description: Never changes.
+        place_id:
+          type: string
+          format: uuid
+          description: Never changes; a move creates or increments another item.
+        count:
+          type: integer
+          minimum: 0
+        expiry_date:
+          type: [string, 'null']
+          format: date
+          description: Null when the item has no expiry. The first day of the month when `expiry_month_only`.
+        expiry_month_only:
+          type: boolean
+          description: The package shows only month and year; the expiry is the last day of that month. False when `expiry_date` is null.
+        opened_on:
+          type: [string, 'null']
+          format: date
+          description: Not null for an opened item.
+        opened_shelf_life_days:
+          type: [integer, 'null']
+          minimum: 1
+          description: Only for opened items.
+        closed:
+          type: boolean
+          description: True when `count` is 0.
+        created_at:
+          type: string
+          format: date-time
+          description: When the server received the operation that created the item; unchanged when the item is reopened.
+      examples:
+        - id: a7c9e1b3-5d7f-4a9c-8e1b-3d5f7a9c1e3b
+          product_id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+          place_id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+          count: 1
+          expiry_date: '2026-12-20'
+          expiry_month_only: false
+          opened_on: '2026-12-06'
+          opened_shelf_life_days: 3
+          closed: false
+          created_at: '2026-12-06T08:30:00Z'
+    ProductAlias:
+      type: object
+      description: |
+        A product created offline (`old_product_id`) merged into the household product with
+        the same barcode (`product_id`). Devices replace every local reference to the old id.
+        `product_id` is always a real product: there are no chains.
+      required: [old_product_id, product_id]
+      additionalProperties: false
+      properties:
+        old_product_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+      examples:
+        - old_product_id: 0e2c4a6f-8b1d-4c3e-9f5a-7b9d1f3a5c7e
+          product_id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+    Snapshot:
+      type: object
+      description: |
+        State of a household. `GET /households/{householdId}/snapshot` returns places that are
+        not deleted and only items that are not closed. The sync fixtures (`api/fixtures/sync/`)
+        use the same entity schemas in a wider state described by `fixture.schema.json`.
+      required: [cursor, places, products, items, product_aliases]
+      additionalProperties: false
+      properties:
+        cursor:
+          $ref: '#/components/schemas/Cursor'
+        places:
+          type: array
+          items:
+            $ref: '#/components/schemas/Place'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        product_aliases:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductAlias'
+      examples:
+        - cursor: 3
+          places:
+            - id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+              name: Fridge
+              type: fridge
+              position: 0
+          products:
+            - id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+              barcode: '4006381333931'
+              name: Greek yogurt
+              brand: null
+              package_description: 4 x 125 g
+              shape: null
+              resolved_shape: jar
+              typical_shelf_life_days: null
+              opened_shelf_life_days: null
+          items:
+            - id: f1a3c5e7-9b0d-4f2a-8c4e-6a8b0c2d4e6f
+              product_id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+              place_id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+              count: 4
+              expiry_date: '2026-12-20'
+              expiry_month_only: false
+              opened_on: null
+              opened_shelf_life_days: null
+              closed: false
+              created_at: '2026-12-06T08:30:00Z'
+          product_aliases: []
+    Cursor:
+      type: integer
+      minimum: 0
+      description: |
+        Position in the household's change sequence. Every change to a place, product, product
+        alias or item takes the next value; a device stores the last cursor it received.
+      examples: [42]
+    Operation:
+      description: |
+        An operation made on a device, queued and sent with `POST /households/{householdId}/sync`.
+        `id` is generated by the device and makes the operation idempotent. `occurred_at` is
+        the device time, informative only. `data` depends on `type`.
+      oneOf:
+        - $ref: '#/components/schemas/PlaceCreateOperation'
+        - $ref: '#/components/schemas/PlaceUpdateOperation'
+        - $ref: '#/components/schemas/PlaceDeleteOperation'
+        - $ref: '#/components/schemas/ProductCreateOperation'
+        - $ref: '#/components/schemas/ProductUpdateOperation'
+        - $ref: '#/components/schemas/ItemAddOperation'
+        - $ref: '#/components/schemas/ItemConsumeOperation'
+        - $ref: '#/components/schemas/ItemDiscardOperation'
+        - $ref: '#/components/schemas/ItemRemoveOperation'
+        - $ref: '#/components/schemas/ItemOpenOperation'
+        - $ref: '#/components/schemas/ItemMoveOperation'
+        - $ref: '#/components/schemas/ItemUpdateOperation'
+      discriminator:
+        propertyName: type
+        mapping:
+          place.create: '#/components/schemas/PlaceCreateOperation'
+          place.update: '#/components/schemas/PlaceUpdateOperation'
+          place.delete: '#/components/schemas/PlaceDeleteOperation'
+          product.create: '#/components/schemas/ProductCreateOperation'
+          product.update: '#/components/schemas/ProductUpdateOperation'
+          item.add: '#/components/schemas/ItemAddOperation'
+          item.consume: '#/components/schemas/ItemConsumeOperation'
+          item.discard: '#/components/schemas/ItemDiscardOperation'
+          item.remove: '#/components/schemas/ItemRemoveOperation'
+          item.open: '#/components/schemas/ItemOpenOperation'
+          item.move: '#/components/schemas/ItemMoveOperation'
+          item.update: '#/components/schemas/ItemUpdateOperation'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f46
+          type: item.consume
+          occurred_at: '2026-12-06T08:42:00Z'
+          data:
+            item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+            count: 2
+    OperationEnvelope:
+      type: object
+      description: |
+        An operation as accepted in `SyncRequest`: only `id`, `type` and `occurred_at` are
+        checked for the whole request. `type` and `data` are checked per operation against
+        `Operation`: an unknown `type` is `rejected` `unsupported_operation`, `data` (or any
+        other field) that does not match the schema of its type is `rejected`
+        `invalid_data`. Devices always send operations that match `Operation`.
+      required: [id, type, occurred_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          minLength: 1
+          maxLength: 32
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          description: Checked per operation against the schema of `type`.
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f46
+          type: item.consume
+          occurred_at: '2026-12-06T08:42:00Z'
+          data:
+            item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+            count: 2
+    PlaceCreateOperation:
+      type: object
+      description: Creates a place.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: place.create
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/PlaceCreateData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f40
+          type: place.create
+          occurred_at: '2026-12-06T07:00:00Z'
+          data:
+            place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+            name: Cellar
+            type: other
+            position: 3
+    PlaceUpdateOperation:
+      type: object
+      description: Renames, retypes or reorders a place.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: place.update
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/PlaceUpdateData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f41
+          type: place.update
+          occurred_at: '2026-12-06T07:07:00Z'
+          data:
+            place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+            position: 4
+    PlaceDeleteOperation:
+      type: object
+      description: Deletes a place that has no items left (all closed).
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: place.delete
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/PlaceDeleteData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f42
+          type: place.delete
+          occurred_at: '2026-12-06T07:14:00Z'
+          data:
+            place_id: '2c7a9e4f-8b1d-4f3a-9e6c-5a4b3c2d1e0f'
+    ProductCreateOperation:
+      type: object
+      description: Adds a product to the catalog, or merges it into the product with the same barcode.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: product.create
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ProductCreateData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f43
+          type: product.create
+          occurred_at: '2026-12-06T07:21:00Z'
+          data:
+            product_id: '3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a'
+            barcode: '4006381333931'
+            name: Greek yogurt
+            package_description: '4 x 125 g'
+    ProductUpdateOperation:
+      type: object
+      description: Changes the fields present of a product.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: product.update
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ProductUpdateData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f44
+          type: product.update
+          occurred_at: '2026-12-06T07:28:00Z'
+          data:
+            product_id: '3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a'
+            opened_shelf_life_days: 3
+    ItemAddOperation:
+      type: object
+      description: Adds packages to an item, creating it if it does not exist.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: item.add
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ItemAddData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f45
+          type: item.add
+          occurred_at: '2026-12-06T07:35:00Z'
+          data:
+            item_id: f1a3c5e7-9b0d-4f2a-8c4e-6a8b0c2d4e6f
+            product_id: '3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a'
+            place_id: '9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c'
+            count: 4
+            expiry_date: '2026-12-20'
+    ItemConsumeOperation:
+      type: object
+      description: Packages eaten or used.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: item.consume
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ItemCountData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f46
+          type: item.consume
+          occurred_at: '2026-12-06T08:42:00Z'
+          data:
+            item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+            count: 2
+    ItemDiscardOperation:
+      type: object
+      description: Packages thrown away (waste).
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: item.discard
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ItemCountData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f47
+          type: item.discard
+          occurred_at: '2026-12-06T08:49:00Z'
+          data:
+            item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+            count: 1
+    ItemRemoveOperation:
+      type: object
+      description: Packages removed to correct a mistake.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: item.remove
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ItemCountData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f48
+          type: item.remove
+          occurred_at: '2026-12-06T08:56:00Z'
+          data:
+            item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+            count: 4
+    ItemOpenOperation:
+      type: object
+      description: Opens one package into a new opened item.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: item.open
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ItemOpenData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f49
+          type: item.open
+          occurred_at: '2026-12-06T08:03:00Z'
+          data:
+            item_id: f1a3c5e7-9b0d-4f2a-8c4e-6a8b0c2d4e6f
+            new_item_id: a7c9e1b3-5d7f-4a9c-8e1b-3d5f7a9c1e3b
+            opened_on: '2026-12-06'
+            opened_shelf_life_days: 3
+    ItemMoveOperation:
+      type: object
+      description: Moves packages to another place.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: item.move
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ItemMoveData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f4a
+          type: item.move
+          occurred_at: '2026-12-06T08:10:00Z'
+          data:
+            item_id: e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5e7a
+            count: 2
+            place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+            target_item_id: '6b8d0f2a-4c6e-4b8d-9f1a-3c5e7a9b1d3f'
+    ItemUpdateOperation:
+      type: object
+      description: Changes the expiry or the opening fields of an item.
+      required: [id, type, occurred_at, data]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: item.update
+        occurred_at:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/ItemUpdateData'
+      examples:
+        - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f4b
+          type: item.update
+          occurred_at: '2026-12-06T08:17:00Z'
+          data:
+            item_id: e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5e7a
+            expiry_date: '2027-06-01'
+            expiry_month_only: true
+    PlaceCreateData:
+      type: object
+      description: Rejected with `id_conflict` if the id is already used, in any household.
+      required: [place_id, name, type, position]
+      additionalProperties: false
+      properties:
+        place_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          $ref: '#/components/schemas/PlaceType'
+        position:
+          type: integer
+      examples:
+        - place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+          name: Cellar
+          type: other
+          position: 3
+    PlaceUpdateData:
+      type: object
+      description: |
+        Writes the fields present. `unknown_place` if the place does not exist,
+        `place_deleted` if it was deleted.
+      required: [place_id]
+      additionalProperties: false
+      properties:
+        place_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          $ref: '#/components/schemas/PlaceType'
+        position:
+          type: integer
+      examples:
+        - place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+          name: Wine cellar
+    PlaceDeleteData:
+      type: object
+      description: |
+        `unknown_place` if the place does not exist; `place_not_empty` if it still has items
+        that are not closed (the place stays); `applied` with no effect if already deleted.
+      required: [place_id]
+      additionalProperties: false
+      properties:
+        place_id:
+          type: string
+          format: uuid
+      examples:
+        - place_id: 2c7a9e4f-8b1d-4f3a-9e6c-5a4b3c2d1e0f
+    ProductCreateData:
+      type: object
+      description: |
+        `id_conflict` if the id is already used by a product or a product alias, in any
+        household. `barcode` is normalized to EAN-13; `invalid_barcode` if it cannot be or if
+        it is an in-store or restricted-circulation code. `invalid_data` if `barcode` and `name` are
+        both null after normalization. If the household already has a product with the same
+        barcode, no product is created: a product alias is, the null fields of that product
+        are filled from `data`, and the result is `applied` `merged`.
+      required: [product_id]
+      additionalProperties: false
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        barcode:
+          type: [string, 'null']
+          maxLength: 64
+          description: As scanned; normalized by the server.
+        name:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 150
+        brand:
+          type: [string, 'null']
+          maxLength: 100
+        package_description:
+          type: [string, 'null']
+          maxLength: 50
+        shape:
+          anyOf:
+            - $ref: '#/components/schemas/Shape'
+            - type: 'null'
+        typical_shelf_life_days:
+          type: [integer, 'null']
+          minimum: 1
+        opened_shelf_life_days:
+          type: [integer, 'null']
+          minimum: 1
+      examples:
+        - product_id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+          barcode: '4006381333931'
+          name: Greek yogurt
+    ProductUpdateData:
+      type: object
+      description: |
+        Writes the fields present (null clears a field). `unknown_product` if the product
+        does not exist after aliases; `invalid_barcode` for a barcode that is not valid or
+        is an in-store or restricted-circulation code, `barcode_in_use` for one that belongs
+        to another product of the household; `invalid_data` if
+        `barcode` and `name` would both be null. A rejection applies no field.
+      required: [product_id]
+      additionalProperties: false
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        barcode:
+          type: [string, 'null']
+          maxLength: 64
+          description: As scanned; normalized by the server.
+        name:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 150
+        brand:
+          type: [string, 'null']
+          maxLength: 100
+        package_description:
+          type: [string, 'null']
+          maxLength: 50
+        shape:
+          anyOf:
+            - $ref: '#/components/schemas/Shape'
+            - type: 'null'
+        typical_shelf_life_days:
+          type: [integer, 'null']
+          minimum: 1
+        opened_shelf_life_days:
+          type: [integer, 'null']
+          minimum: 1
+      examples:
+        - product_id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+          brand: Example Dairy
+          shape: jar
+    ItemAddData:
+      type: object
+      description: |
+        If the item exists (and is not opened: `item_opened`), `count` is added and a closed
+        item is reopened; the other fields of `data` are ignored. Otherwise the item is
+        created (`unknown_product`, `unknown_place`, `id_conflict`); a deleted place is
+        restored (`place_restored`). With `expiry_month_only`, `expiry_date` is stored as
+        the first day of its month.
+      required: [item_id, product_id, place_id, count]
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        place_id:
+          type: string
+          format: uuid
+        count:
+          type: integer
+          minimum: 1
+        expiry_date:
+          type: [string, 'null']
+          format: date
+        expiry_month_only:
+          type: boolean
+          default: false
+      not:
+        description: A month-only expiry needs a date.
+        required: [expiry_month_only]
+        properties:
+          expiry_month_only:
+            const: true
+        not:
+          required: [expiry_date]
+          properties:
+            expiry_date:
+              type: string
+      examples:
+        - item_id: f1a3c5e7-9b0d-4f2a-8c4e-6a8b0c2d4e6f
+          product_id: 3f9d7b5a-1c3e-4a6f-8d2b-4e6a8c0e2f4a
+          place_id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+          count: 4
+          expiry_date: '2026-12-20'
+          expiry_month_only: false
+    ItemCountData:
+      type: object
+      description: |
+        Data of `item.consume`, `item.discard` and `item.remove`. Removes `count` packages
+        from the item and, if it is closed or has fewer, the rest from its identical items
+        (same product, place and expiry, not opened, not closed), oldest first by
+        `created_at` then `id`. `applied` when all were taken; `reduced`
+        `insufficient_count` only if the whole group had fewer; `item_closed` if the item is
+        closed and has no identical items left. An item that reaches zero is closed.
+      required: [item_id, count]
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        count:
+          type: integer
+          minimum: 1
+          description: Explicit number of packages; "all" is translated by the device into the count it sees.
+      examples:
+        - item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+          count: 2
+    ItemOpenData:
+      type: object
+      description: |
+        Takes one package from the item into a new opened item `new_item_id` with `count` 1
+        and the same product, place and expiry. If the item is closed, the package comes
+        from its oldest identical item (by `created_at`, then `id`); `item_closed` (no
+        opened item is created) only if there is none. `already_opened`, `id_conflict`.
+        Without `opened_shelf_life_days` the product's last
+        used value applies; with it, it also becomes the product's last used value.
+      required: [item_id, new_item_id, opened_on]
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        new_item_id:
+          type: string
+          format: uuid
+        opened_on:
+          type: string
+          format: date
+        opened_shelf_life_days:
+          type: integer
+          minimum: 1
+      examples:
+        - item_id: f1a3c5e7-9b0d-4f2a-8c4e-6a8b0c2d4e6f
+          new_item_id: a7c9e1b3-5d7f-4a9c-8e1b-3d5f7a9c1e3b
+          opened_on: '2026-12-06'
+          opened_shelf_life_days: 3
+    ItemMoveData:
+      type: object
+      description: |
+        Moves `count` packages to `place_id`, taken from the item and, if it is closed or has
+        fewer, from its identical items, oldest first (`reduced` `insufficient_count` only if
+        the whole group had fewer; `item_closed` if it is closed with no identical items
+        left). If `target_item_id` exists it must be identical to the source
+        in the destination place (same product and expiry, both not opened), otherwise
+        `target_mismatch`; it is incremented and reopened if closed. Otherwise it is created
+        with the source's fields, opening included. `unknown_place`, `place_deleted`,
+        `same_place`, `item_closed`, `id_conflict`.
+      required: [item_id, count, place_id, target_item_id]
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        count:
+          type: integer
+          minimum: 1
+        place_id:
+          type: string
+          format: uuid
+          description: Destination place.
+        target_item_id:
+          type: string
+          format: uuid
+          description: Identical item in the destination, or the id of the item to create there.
+      examples:
+        - item_id: e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5e7a
+          count: 2
+          place_id: c4b8e2a6-6d1f-4a3c-b7e9-3f2a1b0c9d8e
+          target_item_id: 6b8d0f2a-4c6e-4b8d-9f1a-3c5e7a9b1d3f
+    ItemUpdateData:
+      type: object
+      description: |
+        Writes the fields present; never changes count, place or product. `expiry_date` and
+        `expiry_month_only` are one field and are sent together. `opened_on` and
+        `opened_shelf_life_days` need an opened item (`not_opened`); `opened_on: null` is
+        `opened_on_required`. A rejection applies no field; no field present is `applied`
+        with no effect. `item_closed` on a closed item.
+      required: [item_id]
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        expiry_date:
+          type: [string, 'null']
+          format: date
+        expiry_month_only:
+          type: boolean
+        opened_on:
+          type: [string, 'null']
+          format: date
+          description: Null is valid here but always rejected with `opened_on_required`.
+        opened_shelf_life_days:
+          type: [integer, 'null']
+          minimum: 1
+      dependentRequired:
+        expiry_date: [expiry_month_only]
+        expiry_month_only: [expiry_date]
+      not:
+        description: A month-only expiry needs a date.
+        required: [expiry_month_only]
+        properties:
+          expiry_month_only:
+            const: true
+        not:
+          required: [expiry_date]
+          properties:
+            expiry_date:
+              type: string
+      examples:
+        - item_id: e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5e7a
+          expiry_date: '2027-06-01'
+          expiry_month_only: true
+    OperationReason:
+      type: string
+      description: |
+        Why an operation was reduced, merged, restored or rejected.
+
+        | Code | Status | When |
+        |---|---|---|
+        | `insufficient_count` | `reduced` | fewer packages left, in the item and its identical items together, than consumed, discarded, removed or moved |
+        | `merged` | `applied` | `product.create` merged into a product with the same barcode |
+        | `place_restored` | `applied` | `item.add` into a deleted place, which is restored |
+        | `unknown_item` | `rejected` | no such item in the household |
+        | `unknown_product` | `rejected` | no such product in the household, after aliases |
+        | `unknown_place` | `rejected` | no such place in the household |
+        | `item_closed` | `rejected` | an operation other than `item.add` on a closed item with no identical items left |
+        | `item_opened` | `rejected` | `item.add` on an opened item |
+        | `already_opened` | `rejected` | `item.open` on an opened item |
+        | `not_opened` | `rejected` | `item.update` of opening fields on an item that is not opened |
+        | `opened_on_required` | `rejected` | `item.update` with `opened_on: null` |
+        | `same_place` | `rejected` | `item.move` to the source place |
+        | `target_mismatch` | `rejected` | `item.move` into an existing item that is not identical |
+        | `place_deleted` | `rejected` | `item.move` or `place.update` on a deleted place |
+        | `place_not_empty` | `rejected` | `place.delete` of a place with items that are not closed |
+        | `id_conflict` | `rejected` | an id to create is already used, in this or another household; or the operation id is used in another household (not recorded) |
+        | `invalid_barcode` | `rejected` | the barcode is not valid, or is an in-store or restricted-circulation code |
+        | `barcode_in_use` | `rejected` | `product.update` with a barcode used by another product |
+        | `invalid_data` | `rejected` | `data` does not match the schema of its type, or a product with neither barcode nor name |
+        | `unsupported_operation` | `rejected` | the `type` is not one of the operation types known to the server |
+      enum:
+        - insufficient_count
+        - merged
+        - place_restored
+        - unknown_item
+        - unknown_product
+        - unknown_place
+        - item_closed
+        - item_opened
+        - already_opened
+        - not_opened
+        - opened_on_required
+        - same_place
+        - target_mismatch
+        - place_deleted
+        - place_not_empty
+        - id_conflict
+        - invalid_barcode
+        - barcode_in_use
+        - invalid_data
+        - unsupported_operation
+      examples: [insufficient_count]
+    OperationResult:
+      type: object
+      description: |
+        Result of one operation. `duplicate` means the operation was already received for this
+        household and nothing happened again. After any result the device drops the operation
+        from its queue and takes the state in `changes` as true.
+      required: [operation_id, status]
+      additionalProperties: false
+      properties:
+        operation_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [applied, reduced, rejected, duplicate]
+        reason:
+          $ref: '#/components/schemas/OperationReason'
+      examples:
+        - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f48
+          status: reduced
+          reason: insufficient_count
+    SyncRequest:
+      type: object
+      required: [cursor, operations]
+      additionalProperties: false
+      properties:
+        cursor:
+          $ref: '#/components/schemas/Cursor'
+        operations:
+          type: array
+          maxItems: 500
+          description: |
+            Queued operations in the order they were made; may be empty. Each one is sent as
+            an `Operation`; the request only checks its envelope (`OperationEnvelope`).
+          items:
+            $ref: '#/components/schemas/OperationEnvelope'
+      examples:
+        - cursor: 42
+          operations:
+            - id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f46
+              type: item.consume
+              occurred_at: '2026-12-06T07:42:00Z'
+              data:
+                item_id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+                count: 2
+    SyncChanges:
+      type: object
+      description: |
+        Current state of every row changed after the request's cursor, including the effects
+        of the request itself. Items include closed ones (`closed: true`), so devices can drop
+        them; deleted places are listed only by id.
+      required: [places, products, items, product_aliases, deleted]
+      additionalProperties: false
+      properties:
+        places:
+          type: array
+          items:
+            $ref: '#/components/schemas/Place'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        product_aliases:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductAlias'
+        deleted:
+          type: object
+          required: [places]
+          additionalProperties: false
+          properties:
+            places:
+              type: array
+              description: Ids of places deleted after the cursor.
+              items:
+                type: string
+                format: uuid
+      examples:
+        - places: []
+          products: []
+          items:
+            - id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+              product_id: 5d3b1f9e-7a2c-4b6d-8e0f-1a3c5e7b9d2f
+              place_id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+              count: 4
+              expiry_date: '2026-12-18'
+              expiry_month_only: false
+              opened_on: null
+              opened_shelf_life_days: null
+              closed: false
+              created_at: '2026-12-04T09:10:00Z'
+          product_aliases: []
+          deleted:
+            places: []
+    SyncResponse:
+      type: object
+      description: |
+        The device drops every operation that has a result from its queue, applies
+        `changes` to its local copy and stores `cursor`. It then re-applies on top of that
+        state the operations still in its queue, including those made while the request
+        was in flight, so the local view keeps them until they are sent.
+      required: [results, changes, cursor]
+      additionalProperties: false
+      properties:
+        results:
+          type: array
+          description: One result per operation of the request, in the same order.
+          items:
+            $ref: '#/components/schemas/OperationResult'
+        changes:
+          $ref: '#/components/schemas/SyncChanges'
+        cursor:
+          $ref: '#/components/schemas/Cursor'
+      examples:
+        - results:
+            - operation_id: 41d2a6f0-1b3c-4e5d-8f7a-9b0c1d2e3f46
+              status: applied
+          changes:
+            places: []
+            products: []
+            items:
+              - id: b8d0f2a4-6c8e-4a1b-9d3f-5e7a9c1b3d5f
+                product_id: 5d3b1f9e-7a2c-4b6d-8e0f-1a3c5e7b9d2f
+                place_id: 9b1f6c2e-4a7d-4e1b-8c3f-1d2e3f4a5b6c
+                count: 4
+                expiry_date: '2026-12-18'
+                expiry_month_only: false
+                opened_on: null
+                opened_shelf_life_days: null
+                closed: false
+                created_at: '2026-12-04T09:10:00Z'
+            product_aliases: []
+            deleted:
+              places: []
+          cursor: 43
+    BarcodeLookup:
+      type: object
+      description: |
+        Product data from Open Food Facts for a barcode (data under the ODbL; credit Open
+        Food Facts). All fields except `barcode` and `found` are null (or empty) when the
+        product is not found. The server truncates the Open Food Facts texts to the lengths
+        of the product fields they fill (`name` 150, `brand` 100, `package_description` 50).
+      required: [barcode, found, name, brand, quantity, shape, categories]
+      additionalProperties: false
+      properties:
+        barcode:
+          type: string
+          pattern: '^[0-9]{13}$'
+          description: The code normalized to EAN-13.
+        found:
+          type: boolean
+        name:
+          type: [string, 'null']
+          maxLength: 150
+          description: Open Food Facts `product_name`, truncated to 150 characters.
+        brand:
+          type: [string, 'null']
+          maxLength: 100
+          description: Open Food Facts `brands`, truncated to 100 characters.
+        quantity:
+          type: [string, 'null']
+          maxLength: 50
+          description: Open Food Facts `quantity`, proposed as `package_description`; truncated to 50 characters.
+        shape:
+          description: |
+            Shape derived from Open Food Facts: the first `packagings[].shape` in the
+            `packaging_shapes` map of `data/packaging-shapes.json`, otherwise the first of
+            `categories_tags`, from the most specific, in its `categories` map; null if
+            neither matches (clients then show `generic`).
+          anyOf:
+            - $ref: '#/components/schemas/Shape'
+            - type: 'null'
+        categories:
+          type: array
+          description: Open Food Facts `categories_tags`, from the most general to the most specific.
+          items:
+            type: string
+      examples:
+        - barcode: '4006381333931'
+          found: true
+          name: Greek yogurt
+          brand: Example Dairy
+          quantity: 4 x 125 g
+          shape: jar
+          categories: ['en:dairies', 'en:fermented-foods', 'en:yogurts']

@@ -119,6 +119,16 @@ jobs:
       - name: Build assets and copy the API contract
         run: npm run build
 
+      # public/build and resources/contract are committed so that a deployment needs no Node.js.
+      # A stale or missing build in the commit fails here.
+      - name: Check the committed build
+        run: |
+          if [ -n "$(git status --porcelain -- public/build resources/contract)" ]; then
+            git status --porcelain -- public/build resources/contract
+            echo "::error::The committed build is out of date: run npm run build and commit public/build and resources/contract."
+            exit 1
+          fi
+
       - name: Check code style
         run: vendor/bin/pint --test
 
