@@ -3,11 +3,11 @@ name: tests
 on:
   push:
     branches:
-      - main
+      - master
       - 'plan-*'
   pull_request:
     branches:
-      - main
+      - master
 
 permissions:
   contents: read
