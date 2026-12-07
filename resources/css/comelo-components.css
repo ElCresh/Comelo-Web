@@ -51,8 +51,8 @@
 .comelo-bar {
     z-index: 2;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
-    grid-template-areas: 'brand title search settings';
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: 'brand title end';
     align-items: center;
     gap: 0.5rem 1rem;
     min-height: 3.25rem;
@@ -121,10 +121,21 @@
     text-overflow: ellipsis;
 }
 
+/* Search and settings share the column after the title, so the two side columns stay equal
+   and the title is centred on the bar. */
+.comelo-bar__end {
+    grid-area: end;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
 .comelo-bar__search {
     grid-area: search;
-    justify-self: end;
-    width: min(100%, 18rem);
+    flex: 0 1 18rem;
+    min-width: 0;
 }
 
 /* A groove cut into the dark wood: shaded at the top, the lower lip catches the light. */
@@ -172,6 +183,7 @@
 
 .comelo-bar__settings {
     grid-area: settings;
+    flex: none;
     display: grid;
     place-items: center;
     width: 2.5rem;
@@ -202,6 +214,10 @@
             'brand title settings'
             'search search search';
         gap: 0.5rem 0.75rem;
+    }
+
+    .comelo-bar__end {
+        display: contents;
     }
 
     .comelo-bar__search {
