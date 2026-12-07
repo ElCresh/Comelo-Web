@@ -1,0 +1,48 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PrivacyPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guest_sees_the_policy_in_english_by_default(): void
+    {
+        $this->get('/privacy')
+            ->assertOk()
+            ->assertSee('Privacy policy')
+            ->assertSee('Open Food Facts')
+            ->assertSee('href="'.route('settings.account').'"', false);
+    }
+
+    public function test_policy_follows_accept_language(): void
+    {
+        $this->get('/privacy', ['Accept-Language' => 'it'])
+            ->assertOk()
+            ->assertSee('Informativa sulla privacy')
+            ->assertSee('href="'.route('settings.account').'"', false);
+    }
+
+    public function test_signed_in_person_sees_the_policy_too(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/privacy')->assertOk()->assertSee('Privacy policy');
+    }
+
+    public function test_page_has_one_main_and_one_heading(): void
+    {
+        $html = $this->get('/privacy')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, '<main'));
+        $this->assertSame(1, substr_count($html, '<h1'));
+    }
+
+    public function test_sign_in_pages_link_the_policy(): void
+    {
+        $this->get('/login')->assertOk()->assertSee('href="'.route('privacy').'"', false);
+        $this->get('/register')->assertOk()->assertSee('href="'.route('privacy').'"', false);
+    }
+}

@@ -1951,6 +1951,27 @@ button.comelo-pad-row__main:hover {
     text-align: center;
 }
 
+.comelo-policy {
+    line-height: 1.55;
+}
+
+.comelo-policy p {
+    margin: 0;
+}
+
+.comelo-policy__section {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.comelo-policy__heading {
+    margin: 0.5rem 0 0;
+    font-family: var(--comelo-font-title), Georgia, serif;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
 /* Wide: the shelves fill the wall behind the card, which hangs a little askew. */
 @media (min-width: 48rem) {
     .comelo-door {
@@ -1989,6 +2010,14 @@ button.comelo-pad-row__main:hover {
 @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
     .comelo-door__card {
         rotate: -1.2deg;
+    }
+}
+
+/* A long text reads better on a wider card that hangs straight. */
+@media (min-width: 48rem) {
+    .comelo-door--wide .comelo-door__card {
+        width: min(100%, 42rem);
+        rotate: none;
     }
 }
 

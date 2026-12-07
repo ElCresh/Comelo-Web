@@ -28,6 +28,9 @@ Route::get('.well-known/assetlinks.json', AssetLinksController::class)
     ])
     ->name('assetlinks');
 
+// Public privacy policy, linked from the sign-in pages and the app store listing.
+Route::view('privacy', 'privacy')->name('privacy');
+
 // Invitation links carry a secret token: no Referer, and the same rate limit as the API.
 Route::middleware([NoReferrer::class, 'throttle:invitations'])
     ->where(['token' => '[A-Za-z0-9_-]{16,128}'])

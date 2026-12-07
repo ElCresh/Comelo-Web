@@ -1,5 +1,6 @@
 @props([
     'label' => null,
+    'wide' => false,
     'uid' => 'door',
 ])
 
@@ -14,7 +15,7 @@
     $key = 'door-'.substr(md5((string) $uid), 0, 6);
 @endphp
 
-<div {{ $attributes->class(['comelo-door', 'comelo-wall', 'comelo-wall--lit']) }}>
+<div {{ $attributes->class(['comelo-door', 'comelo-door--wide' => $wide, 'comelo-wall', 'comelo-wall--lit']) }}>
     <div class="comelo-door__shelves" aria-hidden="true">
         @foreach ($rows as $r => $shapes)
             <div class="comelo-door__shelf">
