@@ -3,7 +3,7 @@
 Web application, API and sync server for Comelo, an open source, self-hosted pantry and food
 expiry manager.
 
-Built with Laravel 12, Livewire, Flux and Tailwind CSS.
+Built with Laravel 13, Livewire, Flux and Tailwind CSS.
 
 ## Requirements
 
