@@ -60,7 +60,7 @@
     "Out of :count": "Su :count",
     "Delete (added by mistake)": "Elimina (inserito per errore)",
     "Throw this product away?": "Buttare questo prodotto?",
-    "Mark :count package of :name as thrown away.|Mark :count packages of :name as thrown away.": "Togli :count confezione di :name come buttata.|Togli :count confezioni di :name come buttate.",
+    "Mark :count package of :name as thrown away.|Mark :count packages of :name as thrown away.": "Segna :count confezione di :name come buttata.|Segna :count confezioni di :name come buttate.",
     "Throw away": "Butta",
     "Delete this product?": "Eliminare questo prodotto?",
     "Delete :name only if you added it by mistake. This cannot be undone.": "Elimina :name solo se l'avevi inserito per errore. Non si può annullare.",
