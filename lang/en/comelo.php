@@ -77,7 +77,7 @@ return [
 
     'privacy' => [
         'title' => 'Privacy policy',
-        'updated' => 'Last updated: [TO CONFIRM: publication date]',
+        'updated' => 'Last updated: 7 December 2026',
         'intro' => [
             'This policy covers the Comelo service hosted at comeloapp.com, used through the website and the Android app.',
             'Comelo is open source software (AGPL-3.0). Anyone can run it on their own server: whoever runs another instance is responsible for the data stored there, and this policy does not apply to it.',
@@ -87,8 +87,8 @@ return [
             'controller' => [
                 'title' => 'Who is responsible',
                 'body' => [
-                    'The data controller for comeloapp.com is [TO CONFIRM: name and address of the data controller].',
-                    'For any question about your data, write to [TO CONFIRM: contact email].',
+                    'The data controller for comeloapp.com is Andrea Crescentini, a private individual based in Italy.',
+                    'For any question about your data, write to privacy@comeloapp.com.',
                 ],
             ],
             'collected' => [
@@ -96,7 +96,7 @@ return [
                 'body' => [
                     'Your account: name, email address, password (stored only as a one-way hash), your preferences (such as language, time zone and appearance) and, if you turn it on, the two-factor authentication secret.',
                     'Your pantry: products, expiry dates, places, households, their members and the invitations you create. They are stored on the server of the service, so that you can find them on every device and share them with the people in your households.',
-                    'Technical data: while you are signed in on the website, the server keeps your session together with the IP address and the browser identification (user agent). The server may also record requests in its logs, kept for [TO CONFIRM: retention of server logs and backups].',
+                    'Technical data: while you are signed in on the website, the server keeps your session together with the IP address and the browser identification (user agent). The server may also record requests in its logs. Server logs and backups are kept for 48 hours, then deleted.',
                 ],
             ],
             'camera' => [
@@ -124,9 +124,9 @@ return [
             'processors' => [
                 'title' => 'Who else handles your data',
                 'body' => [
-                    'Hosting: the server runs at [TO CONFIRM: hosting provider and server location].',
+                    'Hosting: the server is run directly by the data controller, in Italy; no hosting provider processes your data.',
                     'Cloudflare: the website is reached through Cloudflare, a network that protects the site and delivers it faster. It handles the traffic between you and the server, including your IP address, on our behalf.',
-                    'Email: account emails are sent through [TO CONFIRM: email delivery provider].',
+                    'Email: account emails are sent through Migadu, an email provider based in Switzerland, a country the European Union recognises as offering adequate data protection.',
                     'The people you share a household with see its contents and its members.',
                 ],
             ],

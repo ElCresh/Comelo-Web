@@ -74,7 +74,7 @@ return [
 
     'privacy' => [
         'title' => 'Informativa sulla privacy',
-        'updated' => 'Ultimo aggiornamento: [DA CONFERMARE: data di pubblicazione]',
+        'updated' => 'Ultimo aggiornamento: 7 dicembre 2026',
         'intro' => [
             'Questa informativa riguarda il servizio Comelo ospitato su comeloapp.com, usato dal sito e dall\'app Android.',
             'Comelo è software open source (AGPL-3.0). Chiunque può installarlo sul proprio server: chi gestisce un\'altra istanza è responsabile dei dati che vi sono conservati, e questa informativa non vale per essa.',
@@ -84,8 +84,8 @@ return [
             'controller' => [
                 'title' => 'Chi è responsabile',
                 'body' => [
-                    'Il titolare del trattamento per comeloapp.com è [DA CONFERMARE: nome e indirizzo del titolare].',
-                    'Per qualsiasi domanda sui tuoi dati, scrivi a [DA CONFERMARE: email di contatto].',
+                    'Il titolare del trattamento per comeloapp.com è Andrea Crescentini, persona fisica, in Italia.',
+                    'Per qualsiasi domanda sui tuoi dati, scrivi a privacy@comeloapp.com.',
                 ],
             ],
             'collected' => [
@@ -93,7 +93,7 @@ return [
                 'body' => [
                     'Il tuo account: nome, indirizzo email, password (conservata solo come hash non reversibile), le tue preferenze (come lingua, fuso orario e aspetto) e, se la attivi, la chiave dell\'autenticazione a due fattori.',
                     'La tua dispensa: prodotti, scadenze, posti, case, i loro membri e gli inviti che crei. Sono conservati sul server del servizio, così li ritrovi su ogni dispositivo e li condividi con le persone delle tue case.',
-                    'Dati tecnici: mentre hai fatto l\'accesso al sito, il server conserva la sessione insieme all\'indirizzo IP e all\'identificativo del browser (user agent). Il server può anche registrare le richieste nei suoi log, conservati per [DA CONFERMARE: durata di conservazione dei log del server e dei backup].',
+                    'Dati tecnici: mentre hai fatto l\'accesso al sito, il server conserva la sessione insieme all\'indirizzo IP e all\'identificativo del browser (user agent). Il server può anche registrare le richieste nei suoi log. I log e i backup del server sono conservati per 48 ore, poi cancellati.',
                 ],
             ],
             'camera' => [
@@ -121,9 +121,9 @@ return [
             'processors' => [
                 'title' => 'Chi altro tratta i tuoi dati',
                 'body' => [
-                    'Hosting: il server si trova presso [DA CONFERMARE: fornitore dell\'hosting e luogo del server].',
+                    'Hosting: il server è gestito direttamente dal titolare, in Italia; nessun fornitore di hosting tratta i tuoi dati.',
                     'Cloudflare: il sito è raggiunto attraverso Cloudflare, una rete che protegge il sito e lo rende più veloce. Gestisce per nostro conto il traffico tra te e il server, compreso il tuo indirizzo IP.',
-                    'Email: le email dell\'account sono inviate tramite [DA CONFERMARE: fornitore per l\'invio delle email].',
+                    'Email: le email dell\'account sono inviate tramite Migadu, un fornitore di posta con sede in Svizzera, paese che l\'Unione europea riconosce come adeguato per la protezione dei dati.',
                     'Le persone con cui condividi una casa ne vedono il contenuto e i membri.',
                 ],
             ],
