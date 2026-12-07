@@ -106,7 +106,7 @@ class ErrorBodiesTest extends TestCase
 
     private function assertErrorBody(string $content): void
     {
-        $result = $this->app->make(ContractValidator::class)->validate(json_decode($content, false), 'Error');
+        $result = $this->app->make(ContractValidator::class)->validate(json_decode($content, false), 'ApiError');
 
         $this->assertTrue($result->valid, $content);
     }

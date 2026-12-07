@@ -13,7 +13,7 @@
         "autoprefixer": "^10.4.20",
         "axios": "^1.7.4",
         "concurrently": "^9.0.1",
-        "comelo-shared": "github:ElCresh/Comelo-Shared#2bfc415846a12507abb03463fb71627ed680543d",
+        "comelo-shared": "github:ElCresh/Comelo-Shared#9c2fe6f3c9c136981d87860995044d04e4bba82f",
         "laravel-vite-plugin": "^2.0",
         "tailwindcss": "^4.0.7",
         "vite": "^7.0.4"
