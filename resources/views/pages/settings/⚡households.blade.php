@@ -1,0 +1,94 @@
+<?php
+
+use App\Domain\Contract\ContractValidator;
+use App\Domain\Households\CreateHousehold;
+use App\Domain\Households\HouseholdList;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
+
+new class extends Component {
+    public string $name = '';
+
+    /**
+     * Create a household owned by the person, with the default places in their language, and open it.
+     */
+    public function create(CreateHousehold $createHousehold, ContractValidator $contract): void
+    {
+        $name = trim($this->name);
+
+        $this->resetErrorBag();
+
+        $result = $contract->validate(['name' => $name], 'HouseholdCreate');
+
+        if (! $result->valid) {
+            $this->addError('name', $result->errors['name'][0] ?? __('The name is not valid.'));
+
+            return;
+        }
+
+        $user = Auth::user();
+
+        $household = $createHousehold($user, $name, $user->locale);
+
+        $this->redirect(route('settings.household', $household->id), navigate: true);
+    }
+
+    public function render()
+    {
+        return $this->view([
+            'households' => app(HouseholdList::class)(Auth::user()),
+        ])
+            ->layout('layouts::settings', ['active' => 'households'])
+            ->title(__('Households'));
+    }
+};
+?>
+
+<main class="entro-settings-page">
+    <h2 class="entro-settings-page__title">{{ __('Households') }}</h2>
+
+    <section class="entro-settings-section" aria-labelledby="households-title">
+        <h3 id="households-title" class="entro-settings-section__title">{{ __('Your households') }}</h3>
+
+        @if ($households->isEmpty())
+            <p class="entro-settings-section__text">{{ __('You do not belong to any household yet. Create one below, or open an invitation link.') }}</p>
+        @else
+            <ul class="entro-settings-list" data-test="households">
+                @foreach ($households as $household)
+                    <li>
+                        <x-entro.list-row
+                            :title="$household->name"
+                            :subtitle="($household->pivot->role === 'owner' ? __('Owner') : __('Member')).' · '.trans_choice('{1} :count member|[0,*] :count members', (int) $household->members_count).' · '.trans_choice('{1} :count place|[0,*] :count places', (int) $household->places_count)"
+                        >
+                            <x-slot:actions>
+                                <x-entro.button :href="route('settings.household', $household->id)" wire:navigate>{{ __('Open') }}<span class="entro-sr-only"> {{ $household->name }}</span></x-entro.button>
+                            </x-slot:actions>
+                        </x-entro.list-row>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+
+    <section class="entro-settings-section" aria-labelledby="new-household-title">
+        <h3 id="new-household-title" class="entro-settings-section__title">{{ __('New household') }}</h3>
+        <p class="entro-settings-section__text">{{ __('It starts with a fridge, a freezer and a pantry.') }}</p>
+
+        <form wire:submit="create" class="entro-settings-section" novalidate>
+            <x-entro.field
+                name="name"
+                id="new-household-name"
+                :label="__('Name')"
+                wire:model="name"
+                :error="$errors->first('name')"
+                required
+                maxlength="100"
+                autocomplete="off"
+            />
+
+            <div class="entro-settings-section__actions">
+                <x-entro.button variant="primary" type="submit" data-test="create-household-button">{{ __('+ New household') }}</x-entro.button>
+            </div>
+        </form>
+    </section>
+</main>

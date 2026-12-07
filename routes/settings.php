@@ -17,6 +17,10 @@ Route::middleware(config('entro.email_verification') ? ['auth', 'verified'] : ['
 
     Route::livewire('settings/preferences', 'pages::settings.preferences')->name('settings.preferences');
 
+    Route::livewire('settings/households', 'pages::settings.households')->name('settings.households');
+
+    Route::livewire('settings/households/{household}', 'pages::settings.household')->name('settings.household');
+
     Route::livewire('settings/security', 'pages::settings.security')
         ->middleware(
             when(

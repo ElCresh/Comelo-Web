@@ -2032,3 +2032,10 @@ button.entro-pad-row__main:hover {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.9375rem;
 }
+
+/* A plain list of rows inside a settings section (households, members, invitations). */
+.entro-settings-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
