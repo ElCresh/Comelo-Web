@@ -43,6 +43,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Android app
+    |--------------------------------------------------------------------------
+    |
+    | The package name and the SHA-256 fingerprints of the signing certificates
+    | (a comma-separated list) of the Android app, published in assetlinks.json
+    | so that invitation links open in the app. Without a valid fingerprint
+    | the file is not served.
+    |
+    */
+
+    'android' => [
+        'package' => env('COMELO_ANDROID_PACKAGE', 'com.andreacrescentini.comelo'),
+        'sha256' => env('COMELO_ANDROID_SHA256', ''),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Trusted proxies
     |--------------------------------------------------------------------------
     |

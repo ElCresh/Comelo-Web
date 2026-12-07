@@ -1,8 +1,14 @@
 <?php
 
+use App\Http\Controllers\AssetLinksController;
 use App\Http\Controllers\InviteController;
 use App\Http\Middleware\NoReferrer;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // Every pantry style component in day and evening light, for whoever works on the style.
 Route::get('styleguide', function () {
@@ -10,6 +16,17 @@ Route::get('styleguide', function () {
 
     return view('styleguide');
 })->name('styleguide');
+
+// Digital Asset Links for the Android app: public, no session or cookies.
+Route::get('.well-known/assetlinks.json', AssetLinksController::class)
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        PreventRequestForgery::class,
+    ])
+    ->name('assetlinks');
 
 // Invitation links carry a secret token: no Referer, and the same rate limit as the API.
 Route::middleware([NoReferrer::class, 'throttle:invitations'])
