@@ -7,7 +7,7 @@ Built with Laravel 13, Livewire, Flux and Tailwind CSS.
 
 ## Requirements
 
-- PHP 8.2+ (8.3 recommended) with the `mbstring`, `intl`, `openssl`, `fileinfo` and PDO
+- PHP 8.3+ with the `mbstring`, `intl`, `openssl`, `fileinfo` and PDO
   extensions for your database (`pdo_sqlite`, `pdo_mysql` or `pdo_pgsql`)
 - Composer 2
 - Node.js 22+ and npm, only for development (to build the front end and copy the API contract)
