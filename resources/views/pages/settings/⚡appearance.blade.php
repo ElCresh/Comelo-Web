@@ -40,26 +40,26 @@ new class extends Component {
 };
 ?>
 
-<main class="entro-settings-page">
-    <h2 class="entro-settings-page__title">{{ __('Appearance') }}</h2>
+<main class="comelo-settings-page">
+    <h2 class="comelo-settings-page__title">{{ __('Appearance') }}</h2>
 
-    <section class="entro-settings-section" aria-labelledby="appearance-title">
-        <h3 id="appearance-title" class="entro-settings-section__title">{{ __('Day or evening') }}</h3>
-        <p class="entro-settings-section__text">{{ __('Automatic follows the light or dark mode of your device. The choice is saved on your account and is the same in every browser.') }}</p>
+    <section class="comelo-settings-section" aria-labelledby="appearance-title">
+        <h3 id="appearance-title" class="comelo-settings-section__title">{{ __('Day or evening') }}</h3>
+        <p class="comelo-settings-section__text">{{ __('Automatic follows the light or dark mode of your device. The choice is saved on your account and is the same in every browser.') }}</p>
 
-        <x-entro.choice-group
+        <x-comelo.choice-group
             name="appearance"
             :label="__('Appearance')"
             :options="['light' => __('Day'), 'dark' => __('Evening'), 'system' => __('Automatic')]"
             :value="$appearance"
             :error="$errors->first('appearance')"
             wire:model.live="appearance"
-            x-on:change="window.entroSetAppearance($event.target.value)"
+            x-on:change="window.comeloSetAppearance($event.target.value)"
         />
 
         <div role="status">
             @if ($saved)
-                <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+                <x-comelo.notice type="info">{{ __('Saved.') }}</x-comelo.notice>
             @endif
         </div>
     </section>

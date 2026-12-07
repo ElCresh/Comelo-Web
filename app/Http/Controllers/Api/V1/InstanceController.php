@@ -10,9 +10,9 @@ class InstanceController extends Controller
     public function __invoke(): JsonResponse
     {
         return response()->json([
-            'registration_open' => (bool) config('entro.registration_open'),
-            'version' => (string) config('entro.version'),
-            'source_url' => (string) config('entro.source_url'),
+            'registration_open' => (bool) config('comelo.registration_open'),
+            'version' => (string) config('comelo.version'),
+            'source_url' => (string) config('comelo.source_url'),
         ]);
     }
 }

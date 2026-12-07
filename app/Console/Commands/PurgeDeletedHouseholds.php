@@ -10,7 +10,7 @@ use Throwable;
 
 class PurgeDeletedHouseholds extends Command
 {
-    protected $signature = 'entro:purge-deleted-households';
+    protected $signature = 'comelo:purge-deleted-households';
 
     protected $description = 'Permanently remove households deleted more than 30 days ago, with all their data';
 

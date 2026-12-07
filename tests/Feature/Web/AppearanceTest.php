@@ -47,6 +47,6 @@ class AppearanceTest extends TestCase
 
     public function test_the_page_exposes_the_function_that_applies_the_appearance(): void
     {
-        $this->get('/login')->assertSee('window.entroSetAppearance', false);
+        $this->get('/login')->assertSee('window.comeloSetAppearance', false);
     }
 }

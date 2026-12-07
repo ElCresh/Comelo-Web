@@ -61,7 +61,7 @@ class Client
      */
     public function product(string $barcode): ?array
     {
-        $perMinute = (int) config('entro.off_requests_per_minute');
+        $perMinute = (int) config('comelo.off_requests_per_minute');
 
         if (RateLimiter::tooManyAttempts(self::LIMITER, $perMinute)) {
             throw new OpenFoodFactsUnavailable('Too many requests to Open Food Facts from this instance.');
@@ -70,7 +70,7 @@ class Client
         RateLimiter::hit(self::LIMITER, 60);
 
         try {
-            $response = Http::withUserAgent((string) config('entro.off_user_agent'))
+            $response = Http::withUserAgent((string) config('comelo.off_user_agent'))
                 ->acceptJson()
                 ->timeout(self::TIMEOUT_SECONDS)
                 ->get(self::URL.$barcode, ['fields' => implode(',', self::FIELDS)]);
@@ -144,7 +144,7 @@ class Client
      */
     private function askSearch(string $terms, string $locale): array
     {
-        $perMinute = (int) config('entro.off_searches_per_minute');
+        $perMinute = (int) config('comelo.off_searches_per_minute');
 
         if (RateLimiter::tooManyAttempts(self::SEARCH_LIMITER, $perMinute)) {
             throw new OpenFoodFactsUnavailable('Too many searches on Open Food Facts from this instance.');
@@ -156,7 +156,7 @@ class Client
         $langs = array_values(array_unique([$locale, 'en']));
 
         try {
-            $response = Http::withUserAgent((string) config('entro.off_user_agent'))
+            $response = Http::withUserAgent((string) config('comelo.off_user_agent'))
                 ->acceptJson()
                 ->timeout(self::TIMEOUT_SECONDS)
                 ->get(self::SEARCH_URL, [

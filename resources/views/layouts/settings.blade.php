@@ -18,8 +18,8 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="entro-page">
-        <x-entro.settings-layout
+    <body class="comelo-page">
+        <x-comelo.settings-layout
             :title="$title ?? __('Settings')"
             :back-href="$backTo[0] ?? ($active ? route('settings') : url('/'))"
             :back-label="$backTo[1] ?? ($active ? __('Settings') : __('Pantry'))"
@@ -27,9 +27,9 @@
             :menu-only="$active === null"
         >
             <x-slot:menu>
-                <x-entro.settings-menu :items="$items" :active="$active" :wide-current="$wideCurrent" />
+                <x-comelo.settings-menu :items="$items" :active="$active" :wide-current="$wideCurrent" />
             </x-slot:menu>
             {{ $slot }}
-        </x-entro.settings-layout>
+        </x-comelo.settings-layout>
     </body>
 </html>

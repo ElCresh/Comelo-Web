@@ -1,21 +1,21 @@
 <x-layouts::door :title="__('Reset password')">
-    <main class="entro-door__main">
-        <h1 class="entro-door__title">{{ __('Reset password') }}</h1>
-        <p class="entro-door__lead">{{ __('Please enter your new password below') }}</p>
+    <main class="comelo-door__main">
+        <h1 class="comelo-door__title">{{ __('Reset password') }}</h1>
+        <p class="comelo-door__lead">{{ __('Please enter your new password below') }}</p>
 
         @if (session('status'))
-            <x-entro.notice type="info">{{ session('status') }}</x-entro.notice>
+            <x-comelo.notice type="info">{{ session('status') }}</x-comelo.notice>
         @endif
 
         @if ($errors->has('token'))
-            <x-entro.notice type="error">{{ $errors->first('token') }}</x-entro.notice>
+            <x-comelo.notice type="error">{{ $errors->first('token') }}</x-comelo.notice>
         @endif
 
         <form method="POST" action="{{ route('password.update') }}">
             @csrf
             <input type="hidden" name="token" value="{{ request()->route('token') }}">
 
-            <x-entro.field
+            <x-comelo.field
                 name="email"
                 :label="__('Email')"
                 type="email"
@@ -25,7 +25,7 @@
                 autocomplete="email"
             />
 
-            <x-entro.field
+            <x-comelo.field
                 name="password"
                 :label="__('Password')"
                 type="password"
@@ -35,7 +35,7 @@
                 autocomplete="new-password"
             />
 
-            <x-entro.field
+            <x-comelo.field
                 name="password_confirmation"
                 :label="__('Confirm password')"
                 type="password"
@@ -43,7 +43,7 @@
                 autocomplete="new-password"
             />
 
-            <x-entro.button variant="primary" type="submit" data-test="reset-password-button">{{ __('Reset password') }}</x-entro.button>
+            <x-comelo.button variant="primary" type="submit" data-test="reset-password-button">{{ __('Reset password') }}</x-comelo.button>
         </form>
     </main>
 </x-layouts::door>

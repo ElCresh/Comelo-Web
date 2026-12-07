@@ -41,38 +41,38 @@ new class extends Component {
 };
 ?>
 
-<main class="entro-settings-page">
-    <h2 class="entro-settings-page__title">{{ __('Households') }}</h2>
+<main class="comelo-settings-page">
+    <h2 class="comelo-settings-page__title">{{ __('Households') }}</h2>
 
-    <section class="entro-settings-section" aria-labelledby="households-title">
-        <h3 id="households-title" class="entro-settings-section__title">{{ __('Your households') }}</h3>
+    <section class="comelo-settings-section" aria-labelledby="households-title">
+        <h3 id="households-title" class="comelo-settings-section__title">{{ __('Your households') }}</h3>
 
         @if ($households->isEmpty())
-            <p class="entro-settings-section__text">{{ __('You do not belong to any household yet. Create one below, or open an invitation link.') }}</p>
+            <p class="comelo-settings-section__text">{{ __('You do not belong to any household yet. Create one below, or open an invitation link.') }}</p>
         @else
-            <ul class="entro-settings-list" data-test="households">
+            <ul class="comelo-settings-list" data-test="households">
                 @foreach ($households as $household)
                     <li>
-                        <x-entro.list-row
+                        <x-comelo.list-row
                             :title="$household->name"
                             :subtitle="($household->pivot->role === 'owner' ? __('Owner') : __('Member')).' · '.trans_choice('{1} :count member|[0,*] :count members', (int) $household->members_count).' · '.trans_choice('{1} :count place|[0,*] :count places', (int) $household->places_count)"
                         >
                             <x-slot:actions>
-                                <x-entro.button :href="route('settings.household', $household->id)" wire:navigate>{{ __('Open') }}<span class="entro-sr-only"> {{ $household->name }}</span></x-entro.button>
+                                <x-comelo.button :href="route('settings.household', $household->id)" wire:navigate>{{ __('Open') }}<span class="comelo-sr-only"> {{ $household->name }}</span></x-comelo.button>
                             </x-slot:actions>
-                        </x-entro.list-row>
+                        </x-comelo.list-row>
                     </li>
                 @endforeach
             </ul>
         @endif
     </section>
 
-    <section class="entro-settings-section" aria-labelledby="new-household-title">
-        <h3 id="new-household-title" class="entro-settings-section__title">{{ __('New household') }}</h3>
-        <p class="entro-settings-section__text">{{ __('It starts with these places: :places.', ['places' => collect(\App\Domain\Households\CreateHousehold::PLACES)->map(fn (string $type) => __('entro.places.'.$type))->implode(', ')]) }}</p>
+    <section class="comelo-settings-section" aria-labelledby="new-household-title">
+        <h3 id="new-household-title" class="comelo-settings-section__title">{{ __('New household') }}</h3>
+        <p class="comelo-settings-section__text">{{ __('It starts with these places: :places.', ['places' => collect(\App\Domain\Households\CreateHousehold::PLACES)->map(fn (string $type) => __('comelo.places.'.$type))->implode(', ')]) }}</p>
 
-        <form wire:submit="create" class="entro-settings-section" novalidate>
-            <x-entro.field
+        <form wire:submit="create" class="comelo-settings-section" novalidate>
+            <x-comelo.field
                 name="name"
                 id="new-household-name"
                 :label="__('Name')"
@@ -83,8 +83,8 @@ new class extends Component {
                 autocomplete="off"
             />
 
-            <div class="entro-settings-section__actions">
-                <x-entro.button variant="primary" type="submit" data-test="create-household-button">{{ __('+ New household') }}</x-entro.button>
+            <div class="comelo-settings-section__actions">
+                <x-comelo.button variant="primary" type="submit" data-test="create-household-button">{{ __('+ New household') }}</x-comelo.button>
             </div>
         </form>
     </section>

@@ -1,6 +1,6 @@
-# Entro Web
+# Comelo Web
 
-Web application, API and sync server for Entro, an open source, self-hosted pantry and food
+Web application, API and sync server for Comelo, an open source, self-hosted pantry and food
 expiry manager.
 
 Built with Laravel 12, Livewire, Flux and Tailwind CSS.
@@ -34,8 +34,8 @@ The tests use an in-memory SQLite database by default. To run them on MySQL or P
 set the `DB_*` variables in the environment; they take precedence over `phpunit.xml`:
 
 ```bash
-DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=entro_test \
-DB_USERNAME=entro DB_PASSWORD=secret php artisan test
+DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 DB_DATABASE=comelo_test \
+DB_USERNAME=comelo DB_PASSWORD=secret php artisan test
 ```
 
 CI runs the suite on SQLite, MySQL and PostgreSQL.
@@ -45,8 +45,8 @@ CI runs the suite on SQLite, MySQL and PostgreSQL.
 ### Install
 
 ```bash
-git clone https://github.com/ElCresh/Entro-Web.git entro-web
-cd entro-web
+git clone https://github.com/ElCresh/Comelo-Web.git comelo-web
+cd comelo-web
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 cp .env.example .env
@@ -54,7 +54,7 @@ php artisan key:generate
 php artisan migrate --force
 ```
 
-`npm run build` also copies the API contract (`openapi.yaml`, from the pinned `entro-shared`
+`npm run build` also copies the API contract (`openapi.yaml`, from the pinned `comelo-shared`
 package) into `resources/contract/`. The server validates requests against it, so run the
 build after every update, not only when the frontend changes.
 
@@ -63,22 +63,22 @@ to the public address of the instance.
 
 ### Configuration
 
-Entro reads these variables besides the usual Laravel ones:
+Comelo reads these variables besides the usual Laravel ones:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `ENTRO_REGISTRATION_OPEN` | `true` | When `false`, only people with a valid household invitation can create an account (closed registration). |
-| `ENTRO_EMAIL_VERIFICATION` | `false` | When `true`, new accounts must verify their email address before using the web app. Requires working mail settings (`MAIL_*`). |
-| `ENTRO_SOURCE_URL` | `https://github.com/ElCresh/Entro-Web` | Where the source code of this instance is published. Shown as "Source code" in the web app. |
-| `ENTRO_OFF_USER_AGENT` | `Entro/<version> (<APP_URL>)` | User agent sent to Open Food Facts, which asks every client to identify itself. |
-| `ENTRO_OFF_REQUESTS_PER_MINUTE` | `15` | Product requests the whole instance sends to Open Food Facts per minute at most, the [limit Open Food Facts sets](https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits) per IP address. Beyond it, barcode lookups answer 503 (`lookup_unavailable`) and the completion job tries again later. The count is kept in the cache store. |
-| `ENTRO_OFF_SEARCHES_PER_MINUTE` | `8` | Name searches the whole instance sends to Open Food Facts per minute at most, below the limit of 10 per minute per IP that Open Food Facts sets for its search. Results are cached for 7 days and only uncached searches count. The web app searches Open Food Facts only when someone asks for it (a button or Enter), never while typing; beyond the limit it shows only the household's own products. |
+| `COMELO_REGISTRATION_OPEN` | `true` | When `false`, only people with a valid household invitation can create an account (closed registration). |
+| `COMELO_EMAIL_VERIFICATION` | `false` | When `true`, new accounts must verify their email address before using the web app. Requires working mail settings (`MAIL_*`). |
+| `COMELO_SOURCE_URL` | `https://github.com/ElCresh/Comelo-Web` | Where the source code of this instance is published. Shown as "Source code" in the web app. |
+| `COMELO_OFF_USER_AGENT` | `Comelo/<version> (<APP_URL>)` | User agent sent to Open Food Facts, which asks every client to identify itself. |
+| `COMELO_OFF_REQUESTS_PER_MINUTE` | `15` | Product requests the whole instance sends to Open Food Facts per minute at most, the [limit Open Food Facts sets](https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits) per IP address. Beyond it, barcode lookups answer 503 (`lookup_unavailable`) and the completion job tries again later. The count is kept in the cache store. |
+| `COMELO_OFF_SEARCHES_PER_MINUTE` | `8` | Name searches the whole instance sends to Open Food Facts per minute at most, below the limit of 10 per minute per IP that Open Food Facts sets for its search. Results are cached for 7 days and only uncached searches count. The web app searches Open Food Facts only when someone asks for it (a button or Enter), never while typing; beyond the limit it shows only the household's own products. |
 
 ### Source code of modified instances
 
-Entro is licensed under the AGPL-3.0. If you run a modified version and let people use it over
+Comelo is licensed under the AGPL-3.0. If you run a modified version and let people use it over
 a network, section 13 of the license requires you to offer them its source code. Publish your
-changes and set `ENTRO_SOURCE_URL` to that repository: the "Source code" link on the sign-in
+changes and set `COMELO_SOURCE_URL` to that repository: the "Source code" link on the sign-in
 pages and in the app sidebar points there.
 
 ### Queue worker
@@ -111,10 +111,10 @@ processes and workers share, such as `CACHE_STORE=database` (the default in `.en
 Run the Laravel scheduler every minute from cron:
 
 ```cron
-* * * * * cd /path/to/entro-web && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /path/to/comelo-web && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-It runs `php artisan entro:purge-deleted-households` daily, which permanently removes households
+It runs `php artisan comelo:purge-deleted-households` daily, which permanently removes households
 deleted more than 30 days ago, with all their data.
 
 ### Appearance
@@ -149,13 +149,13 @@ that Laravel sees the real client IP.
 - Product data from [Open Food Facts](https://world.openfoodfacts.org), available under the
   [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).
 - The pantry fonts (Inter, Lora, Patrick Hand; SIL Open Font License 1.1), textures (CC0) and
-  package shapes come from [Entro-Shared](https://github.com/ElCresh/Entro-Shared) and are
+  package shapes come from [Comelo-Shared](https://github.com/ElCresh/Comelo-Shared) and are
   bundled into the build; their sources are listed in its `assets/CREDITS.md`.
 - The Instrument Sans font is loaded from [Bunny Fonts](https://fonts.bunny.net) and is
   licensed under the SIL Open Font License 1.1; it is not distributed with this repository.
 
 ## License
 
-Copyright the Entro contributors. Licensed under the [GNU Affero General Public License v3.0 only](LICENSE)
-(AGPL-3.0-only). Contributions are accepted under the [Entro CLA](CLA.md); see
+Copyright the Comelo contributors. Licensed under the [GNU Affero General Public License v3.0 only](LICENSE)
+(AGPL-3.0-only). Contributions are accepted under the [Comelo CLA](CLA.md); see
 [CONTRIBUTING.md](CONTRIBUTING.md).

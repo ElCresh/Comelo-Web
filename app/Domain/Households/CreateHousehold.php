@@ -34,7 +34,7 @@ class CreateHousehold
             foreach (self::PLACES as $position => $type) {
                 $household->places()->create([
                     'id' => (string) Str::uuid(),
-                    'name' => __('entro.places.'.$type, [], $locale),
+                    'name' => __('comelo.places.'.$type, [], $locale),
                     'type' => $type,
                     'position' => $position,
                     'seq' => $this->sequence->next($household),

@@ -64,7 +64,7 @@ class Contract
 
         $source = self::path('api/openapi.yaml');
         $hash = hash_file('sha256', $source);
-        $cache = $this->cachePath ?? app()->bootstrapPath('cache/entro-contract.php');
+        $cache = $this->cachePath ?? app()->bootstrapPath('cache/comelo-contract.php');
 
         if (is_file($cache)) {
             $cached = require $cache;

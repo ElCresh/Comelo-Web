@@ -77,7 +77,7 @@ new class extends Component {
             return;
         }
 
-        $name = trim($this->name) === '' ? __('entro.households.default_name', [], $user->locale) : trim($this->name);
+        $name = trim($this->name) === '' ? __('comelo.households.default_name', [], $user->locale) : trim($this->name);
 
         if (! $this->householdNameIsValid($contract, 'HouseholdCreate', $name)) {
             return;
@@ -159,8 +159,8 @@ new class extends Component {
 };
 ?>
 
-<div class="entro-pantry" x-data="entroPantry">
-    <x-entro.wood-bar
+<div class="comelo-pantry" x-data="comeloPantry">
+    <x-comelo.wood-bar
         :title="__('Use soon')"
         :settings-href="route('settings')"
         :search="$pantry !== null"
@@ -168,11 +168,11 @@ new class extends Component {
     >
         @if ($households->count() > 1)
             <x-slot:switcher>
-                <div class="entro-bar__switcher" data-test="household-switcher">
-                    <label for="household-switcher" class="entro-sr-only">{{ __('Household') }}</label>
+                <div class="comelo-bar__switcher" data-test="household-switcher">
+                    <label for="household-switcher" class="comelo-sr-only">{{ __('Household') }}</label>
                     <select
                         id="household-switcher"
-                        class="entro-focus"
+                        class="comelo-focus"
                         x-on:change="$wire.switchHousehold($event.target.value)"
                     >
                         @foreach ($households as $option)
@@ -182,43 +182,43 @@ new class extends Component {
                 </div>
             </x-slot:switcher>
         @endif
-    </x-entro.wood-bar>
+    </x-comelo.wood-bar>
 
-    <x-entro.wall class="entro-pantry__wall">
+    <x-comelo.wall class="comelo-pantry__wall">
         @if ($pantry === null)
-            <div class="entro-pantry__pad entro-pantry__pad--alone">
-                <x-entro.pad :title="__('You are not in a household yet')">
-                    <p class="entro-pantry__note">{{ __('Create a household here, or open the invitation link a member sent you.') }}</p>
+            <div class="comelo-pantry__pad comelo-pantry__pad--alone">
+                <x-comelo.pad :title="__('You are not in a household yet')">
+                    <p class="comelo-pantry__note">{{ __('Create a household here, or open the invitation link a member sent you.') }}</p>
 
-                    <form class="entro-pantry__create" wire:submit="createHousehold" novalidate data-test="create-household">
-                        <x-entro.field
+                    <form class="comelo-pantry__create" wire:submit="createHousehold" novalidate data-test="create-household">
+                        <x-comelo.field
                             name="name"
                             id="first-household-name"
                             :label="__('Household name')"
-                            :hint="__('Leave it empty to call it :name.', ['name' => __('entro.households.default_name', [], auth()->user()->locale)])"
+                            :hint="__('Leave it empty to call it :name.', ['name' => __('comelo.households.default_name', [], auth()->user()->locale)])"
                             wire:model="name"
                             :error="$errors->first('name')"
                             maxlength="100"
                             autocomplete="off"
                         />
-                        <div class="entro-pantry__create-actions">
-                            <x-entro.button variant="primary" type="submit" data-test="create-household-button">{{ __('Create a household') }}</x-entro.button>
+                        <div class="comelo-pantry__create-actions">
+                            <x-comelo.button variant="primary" type="submit" data-test="create-household-button">{{ __('Create a household') }}</x-comelo.button>
                         </div>
                     </form>
 
                     <x-slot:footer>
-                        <a class="entro-pantry__source entro-focus" href="{{ config('entro.source_url') }}" target="_blank" rel="noopener">{{ __('Source code') }}</a>
+                        <a class="comelo-pantry__source comelo-focus" href="{{ config('comelo.source_url') }}" target="_blank" rel="noopener">{{ __('Source code') }}</a>
                     </x-slot:footer>
-                </x-entro.pad>
+                </x-comelo.pad>
             </div>
         @else
-            <div class="entro-pantry__shelf">
+            <div class="comelo-pantry__shelf">
                 @if ($pantry->showcase === [])
-                    <x-entro.shelf :label="__('Use soon')" />
+                    <x-comelo.shelf :label="__('Use soon')" />
                 @else
-                    <x-entro.shelf :label="__('Use soon')">
+                    <x-comelo.shelf :label="__('Use soon')">
                         @foreach ($pantry->showcase as $row)
-                            <x-entro.package
+                            <x-comelo.package
                                 wire:key="package-{{ $row->key }}"
                                 :name="$row->name"
                                 :urgency="$row->urgency"
@@ -230,15 +230,15 @@ new class extends Component {
                                 wire:click="{{ $this->sheetCall($row->key) }}"
                             />
                         @endforeach
-                    </x-entro.shelf>
+                    </x-comelo.shelf>
                 @endif
             </div>
 
-            <div class="entro-pantry__pad">
-                <nav class="entro-pantry__tabs" aria-label="{{ __('Places') }}">
+            <div class="comelo-pantry__pad">
+                <nav class="comelo-pantry__tabs" aria-label="{{ __('Places') }}">
                     @foreach ($pantry->places as $group)
                         @php($placeId = Js::from($group['place']->getKey()))
-                        <x-entro.place-tab
+                        <x-comelo.place-tab
                             wire:key="tab-{{ $group['place']->getKey() }}"
                             :place="$group['place']"
                             :active="$loop->first"
@@ -249,18 +249,18 @@ new class extends Component {
                     @endforeach
                 </nav>
 
-                <x-entro.pad :title="__('The whole pantry')">
+                <x-comelo.pad :title="__('The whole pantry')">
                     @foreach ($pantry->places as $group)
                         <div
-                            class="entro-pantry__place"
+                            class="comelo-pantry__place"
                             wire:key="place-{{ $group['place']->getKey() }}"
                             data-place-group="{{ $group['place']->getKey() }}"
                             x-init="watchPlace($el)"
                         >
-                            <x-entro.place-divider :place="$group['place']" :count="count($group['rows'])" />
+                            <x-comelo.place-divider :place="$group['place']" :count="count($group['rows'])" />
 
                             @foreach ($group['rows'] as $row)
-                                <x-entro.pad-row
+                                <x-comelo.pad-row
                                     wire:key="row-{{ $row->key }}"
                                     :name="$row->name"
                                     :quantity="$row->quantity"
@@ -276,18 +276,18 @@ new class extends Component {
                     @endforeach
 
                     <x-slot:footer>
-                        <div class="entro-pantry__footer">
-                            <span class="entro-pantry__buttons">
-                                <x-entro.button variant="primary" wire:click="$dispatchTo('pantry.add-product', 'open-add-product')">{{ __('Add product') }}</x-entro.button>
-                                <x-entro.button wire:click="$dispatchTo('pantry.places', 'open-places')">{{ __('Manage places') }}</x-entro.button>
+                        <div class="comelo-pantry__footer">
+                            <span class="comelo-pantry__buttons">
+                                <x-comelo.button variant="primary" wire:click="$dispatchTo('pantry.add-product', 'open-add-product')">{{ __('Add product') }}</x-comelo.button>
+                                <x-comelo.button wire:click="$dispatchTo('pantry.places', 'open-places')">{{ __('Manage places') }}</x-comelo.button>
                             </span>
-                            <a class="entro-pantry__source entro-focus" href="{{ config('entro.source_url') }}" target="_blank" rel="noopener">{{ __('Source code') }}</a>
+                            <a class="comelo-pantry__source comelo-focus" href="{{ config('comelo.source_url') }}" target="_blank" rel="noopener">{{ __('Source code') }}</a>
                         </div>
                     </x-slot:footer>
-                </x-entro.pad>
+                </x-comelo.pad>
             </div>
         @endif
-    </x-entro.wall>
+    </x-comelo.wall>
 
     @if ($pantry !== null)
         <livewire:pantry.item-sheet :household-id="$pantry->household->getKey()" wire:key="item-sheet-{{ $pantry->household->getKey() }}" />

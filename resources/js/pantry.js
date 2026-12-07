@@ -14,7 +14,7 @@ export function searchKey(text) {
         .trim();
 }
 
-export function entroPantry() {
+export function comeloPantry() {
     return {
         query: '',
         active: null,
@@ -104,5 +104,5 @@ export function entroPantry() {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('entroPantry', entroPantry);
+    window.Alpine.data('comeloPantry', comeloPantry);
 });

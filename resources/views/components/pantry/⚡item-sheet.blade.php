@@ -553,23 +553,23 @@ new class extends Component {
 };
 ?>
 
-<div class="entro-item-sheet">
+<div class="comelo-item-sheet">
     @if ($notice !== null && ! $open)
         <div
-            class="entro-toast"
+            class="comelo-toast"
             wire:key="notice-{{ md5(json_encode($notice)) }}"
             x-data="{ shown: true }"
             x-show="shown"
             x-init="setTimeout(() => shown = false, 8000)"
             x-on:click="shown = false"
         >
-            <x-entro.notice :type="$notice['type']">{{ $notice['message'] }}</x-entro.notice>
+            <x-comelo.notice :type="$notice['type']">{{ $notice['message'] }}</x-comelo.notice>
         </div>
     @endif
 
     @if ($row !== null)
-        <x-entro.sheet :title="$row->name" show="$wire.open" id="item-sheet" wire:key="item-sheet-{{ $rowKey }}">
-            <p class="entro-item-sheet__details">
+        <x-comelo.sheet :title="$row->name" show="$wire.open" id="item-sheet" wire:key="item-sheet-{{ $rowKey }}">
+            <p class="comelo-item-sheet__details">
                 {{ $details }}
                 @if ($row->opened && $row->openedOn)
                     <br>{{ __('Opened on :date', ['date' => \Carbon\Carbon::parse($row->openedOn)->isoFormat('ll')]) }}
@@ -577,21 +577,21 @@ new class extends Component {
             </p>
 
             @if ($notice !== null && $open)
-                <x-entro.notice :type="$notice['type']">{{ $notice['message'] }}</x-entro.notice>
+                <x-comelo.notice :type="$notice['type']">{{ $notice['message'] }}</x-comelo.notice>
             @endif
 
             @error(ContractErrorMap::GENERAL)
-                <x-entro.notice type="error">{{ $message }}</x-entro.notice>
+                <x-comelo.notice type="error">{{ $message }}</x-comelo.notice>
             @enderror
 
             @if ($rowCount > 1)
-                <div class="entro-item-sheet__counter" x-show="$wire.mode !== 'edit'">
-                    <x-entro.button
-                        class="entro-item-sheet__step"
+                <div class="comelo-item-sheet__counter" x-show="$wire.mode !== 'edit'">
+                    <x-comelo.button
+                        class="comelo-item-sheet__step"
                         aria-label="{{ __('One less') }}"
                         x-on:click="$wire.count = Math.max(1, (parseInt($wire.count) || 1) - 1)"
-                    >−</x-entro.button>
-                    <x-entro.field
+                    >−</x-comelo.button>
+                    <x-comelo.field
                         :label="__('How many')"
                         name="count"
                         id="item-sheet-count"
@@ -603,30 +603,30 @@ new class extends Component {
                         :error="$errors->first('count')"
                         wire:model="count"
                     />
-                    <x-entro.button
-                        class="entro-item-sheet__step"
+                    <x-comelo.button
+                        class="comelo-item-sheet__step"
                         aria-label="{{ __('One more') }}"
                         x-on:click="$wire.count = Math.min({{ $rowCount }}, (parseInt($wire.count) || 0) + 1)"
-                    >+</x-entro.button>
+                    >+</x-comelo.button>
                 </div>
             @elseif ($errors->has('count'))
-                <x-entro.notice type="error">{{ $errors->first('count') }}</x-entro.notice>
+                <x-comelo.notice type="error">{{ $errors->first('count') }}</x-comelo.notice>
             @endif
 
-            <div class="entro-item-sheet__panel" data-panel="actions" x-show="$wire.mode === 'actions'">
-                <div class="entro-item-sheet__actions">
-                    <x-entro.button variant="primary" class="is-wide" wire:click="consume" :autofocus="$mode === 'actions'">{{ __('Used up') }}</x-entro.button>
+            <div class="comelo-item-sheet__panel" data-panel="actions" x-show="$wire.mode === 'actions'">
+                <div class="comelo-item-sheet__actions">
+                    <x-comelo.button variant="primary" class="is-wide" wire:click="consume" :autofocus="$mode === 'actions'">{{ __('Used up') }}</x-comelo.button>
                     @unless ($row->opened)
-                        <x-entro.button wire:click="useSome">{{ __('Use some') }}</x-entro.button>
+                        <x-comelo.button wire:click="useSome">{{ __('Use some') }}</x-comelo.button>
                     @endunless
-                    <x-entro.button wire:click="discard">{{ __('Thrown away') }}</x-entro.button>
-                    <x-entro.button x-on:click="$wire.mode = 'move'; $nextTick(() => $focus.within($el.closest('.entro-sheet').querySelector('[data-panel=move]')).first())">{{ __('Move') }}</x-entro.button>
-                    <x-entro.button x-on:click="$wire.mode = 'edit'; $nextTick(() => $focus.within($el.closest('.entro-sheet').querySelector('[data-panel=edit]')).first())">{{ __('Edit') }}</x-entro.button>
-                    <x-entro.button wire:click="remove" @class(['is-wide' => ! $row->opened])>{{ __('Delete (added by mistake)') }}</x-entro.button>
+                    <x-comelo.button wire:click="discard">{{ __('Thrown away') }}</x-comelo.button>
+                    <x-comelo.button x-on:click="$wire.mode = 'move'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=move]')).first())">{{ __('Move') }}</x-comelo.button>
+                    <x-comelo.button x-on:click="$wire.mode = 'edit'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=edit]')).first())">{{ __('Edit') }}</x-comelo.button>
+                    <x-comelo.button wire:click="remove" @class(['is-wide' => ! $row->opened])>{{ __('Delete (added by mistake)') }}</x-comelo.button>
                 </div>
 
                 @unless ($row->opened)
-                    <x-entro.field
+                    <x-comelo.field
                         :label="__('Days it keeps once opened')"
                         name="openedShelfLifeDays"
                         id="item-sheet-opened-days"
@@ -640,24 +640,24 @@ new class extends Component {
                 @endunless
             </div>
 
-            <div class="entro-item-sheet__panel" data-panel="move" x-show="$wire.mode === 'move'" x-cloak>
-                <h3 class="entro-item-sheet__heading">{{ __('Move to') }}</h3>
+            <div class="comelo-item-sheet__panel" data-panel="move" x-show="$wire.mode === 'move'" x-cloak>
+                <h3 class="comelo-item-sheet__heading">{{ __('Move to') }}</h3>
                 @if ($places === [])
-                    <p class="entro-item-sheet__details">{{ __('There is no other place.') }}</p>
+                    <p class="comelo-item-sheet__details">{{ __('There is no other place.') }}</p>
                 @else
-                    <div class="entro-item-sheet__actions">
+                    <div class="comelo-item-sheet__actions">
                         @foreach ($places as $place)
-                            <x-entro.button wire:key="move-{{ $place->getKey() }}" wire:click="moveTo({{ Js::from($place->getKey()) }})" :autofocus="$mode === 'move' && $loop->first">{{ $place->name }}</x-entro.button>
+                            <x-comelo.button wire:key="move-{{ $place->getKey() }}" wire:click="moveTo({{ Js::from($place->getKey()) }})" :autofocus="$mode === 'move' && $loop->first">{{ $place->name }}</x-comelo.button>
                         @endforeach
                     </div>
                 @endif
-                <x-entro.button x-on:click="$wire.mode = 'actions'; $nextTick(() => $focus.within($el.closest('.entro-sheet').querySelector('[data-panel=actions]')).first())">{{ __('Back') }}</x-entro.button>
+                <x-comelo.button x-on:click="$wire.mode = 'actions'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=actions]')).first())">{{ __('Back') }}</x-comelo.button>
             </div>
 
-            <div class="entro-item-sheet__panel" data-panel="edit" x-show="$wire.mode === 'edit'" x-cloak>
-                <form class="entro-item-sheet__form" wire:submit="saveItem">
-                    <h3 class="entro-item-sheet__heading">{{ __('This package') }}</h3>
-                    <x-entro.field
+            <div class="comelo-item-sheet__panel" data-panel="edit" x-show="$wire.mode === 'edit'" x-cloak>
+                <form class="comelo-item-sheet__form" wire:submit="saveItem">
+                    <h3 class="comelo-item-sheet__heading">{{ __('This package') }}</h3>
+                    <x-comelo.field
                         :label="__('Expiry date')"
                         name="expiryDate"
                         id="item-sheet-expiry"
@@ -666,15 +666,15 @@ new class extends Component {
                         wire:model="expiryDate"
                         :autofocus="$mode === 'edit'"
                     />
-                    <label class="entro-check">
-                        <input type="checkbox" class="entro-check__box entro-focus" wire:model="expiryMonthOnly">
+                    <label class="comelo-check">
+                        <input type="checkbox" class="comelo-check__box comelo-focus" wire:model="expiryMonthOnly">
                         <span>{{ __('Only month and year') }}</span>
                     </label>
                     @error('expiryMonthOnly')
-                        <p class="entro-field__error">{{ $message }}</p>
+                        <p class="comelo-field__error">{{ $message }}</p>
                     @enderror
                     @if ($row->opened)
-                        <x-entro.field
+                        <x-comelo.field
                             :label="__('Opened on')"
                             name="openedOn"
                             id="item-sheet-opened-on"
@@ -682,7 +682,7 @@ new class extends Component {
                             :error="$errors->first('openedOn')"
                             wire:model="openedOn"
                         />
-                        <x-entro.field
+                        <x-comelo.field
                             :label="__('Days it keeps once opened')"
                             name="itemOpenedShelfLifeDays"
                             id="item-sheet-item-opened-days"
@@ -693,20 +693,20 @@ new class extends Component {
                             wire:model="itemOpenedShelfLifeDays"
                         />
                     @endif
-                    <x-entro.button type="submit" variant="primary">{{ __('Save the package') }}</x-entro.button>
+                    <x-comelo.button type="submit" variant="primary">{{ __('Save the package') }}</x-comelo.button>
                 </form>
 
-                <form class="entro-item-sheet__form" wire:submit="saveProduct">
-                    <h3 class="entro-item-sheet__heading">{{ __('The product') }}</h3>
-                    <x-entro.field :label="__('Name')" name="productName" id="item-sheet-name" :error="$errors->first('productName')" wire:model="productName" />
-                    <x-entro.field :label="__('Brand')" name="productBrand" id="item-sheet-brand" :error="$errors->first('productBrand')" wire:model="productBrand" />
-                    <div @class(['entro-field', 'has-error' => $errors->has('productShape')])>
-                        <label for="item-sheet-shape" class="entro-field__label">{{ __('Shape') }}</label>
-                        <div class="entro-field__well">
+                <form class="comelo-item-sheet__form" wire:submit="saveProduct">
+                    <h3 class="comelo-item-sheet__heading">{{ __('The product') }}</h3>
+                    <x-comelo.field :label="__('Name')" name="productName" id="item-sheet-name" :error="$errors->first('productName')" wire:model="productName" />
+                    <x-comelo.field :label="__('Brand')" name="productBrand" id="item-sheet-brand" :error="$errors->first('productBrand')" wire:model="productBrand" />
+                    <div @class(['comelo-field', 'has-error' => $errors->has('productShape')])>
+                        <label for="item-sheet-shape" class="comelo-field__label">{{ __('Shape') }}</label>
+                        <div class="comelo-field__well">
                             <select
                                 id="item-sheet-shape"
                                 name="productShape"
-                                class="entro-field__input entro-field__input--select"
+                                class="comelo-field__input comelo-field__input--select"
                                 wire:model="productShape"
                                 @error('productShape') aria-invalid="true" aria-describedby="item-sheet-shape-error" @enderror
                             >
@@ -717,11 +717,11 @@ new class extends Component {
                             </select>
                         </div>
                         @error('productShape')
-                            <p id="item-sheet-shape-error" class="entro-field__error">{{ $message }}</p>
+                            <p id="item-sheet-shape-error" class="comelo-field__error">{{ $message }}</p>
                         @enderror
                     </div>
-                    <x-entro.field :label="__('Barcode')" name="productBarcode" id="item-sheet-barcode" inputmode="numeric" :error="$errors->first('productBarcode')" wire:model="productBarcode" />
-                    <x-entro.field
+                    <x-comelo.field :label="__('Barcode')" name="productBarcode" id="item-sheet-barcode" inputmode="numeric" :error="$errors->first('productBarcode')" wire:model="productBarcode" />
+                    <x-comelo.field
                         :label="__('Typical shelf life in days')"
                         name="productTypicalShelfLifeDays"
                         id="item-sheet-typical-days"
@@ -731,11 +731,11 @@ new class extends Component {
                         :error="$errors->first('productTypicalShelfLifeDays')"
                         wire:model="productTypicalShelfLifeDays"
                     />
-                    <x-entro.button type="submit" variant="primary">{{ __('Save the product') }}</x-entro.button>
+                    <x-comelo.button type="submit" variant="primary">{{ __('Save the product') }}</x-comelo.button>
                 </form>
 
-                <x-entro.button x-on:click="$wire.mode = 'actions'; $nextTick(() => $focus.within($el.closest('.entro-sheet').querySelector('[data-panel=actions]')).first())">{{ __('Back') }}</x-entro.button>
+                <x-comelo.button x-on:click="$wire.mode = 'actions'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=actions]')).first())">{{ __('Back') }}</x-comelo.button>
             </div>
-        </x-entro.sheet>
+        </x-comelo.sheet>
     @endif
 </div>

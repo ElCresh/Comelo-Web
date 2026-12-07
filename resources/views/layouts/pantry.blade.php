@@ -3,7 +3,7 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="entro-page">
+    <body class="comelo-page">
         {{ $slot }}
     </body>
 </html>

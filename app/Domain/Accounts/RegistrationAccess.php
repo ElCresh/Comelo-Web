@@ -14,7 +14,7 @@ class RegistrationAccess
 
     public function allows(mixed $invitationToken): bool
     {
-        if (config('entro.registration_open')) {
+        if (config('comelo.registration_open')) {
             return true;
         }
 

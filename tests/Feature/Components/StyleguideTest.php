@@ -21,8 +21,8 @@ class StyleguideTest extends TestCase
         $response = $this->get('/styleguide')->assertOk();
 
         foreach ([
-            'entro-bar', 'entro-wall', 'entro-shelf', 'entro-package', 'entro-pad', 'entro-pad-row',
-            'entro-place-tab', 'entro-place-divider', 'entro-button', 'entro-field', 'entro-sheet', 'entro-notice',
+            'comelo-bar', 'comelo-wall', 'comelo-shelf', 'comelo-package', 'comelo-pad', 'comelo-pad-row',
+            'comelo-place-tab', 'comelo-place-divider', 'comelo-button', 'comelo-field', 'comelo-sheet', 'comelo-notice',
         ] as $class) {
             $response->assertSee($class, false);
         }

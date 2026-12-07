@@ -12,7 +12,7 @@
     ][$type];
 @endphp
 
-<div {{ $attributes->class(['entro-notice', 'entro-notice--'.$type]) }} role="{{ $type === 'info' ? 'status' : 'alert' }}">
-    <svg class="entro-notice__icon" viewBox="0 0 20 20" aria-hidden="true">{!! $icon !!}</svg>
-    <div class="entro-notice__text"><span class="entro-sr-only">{{ $prefix }}: </span>{{ $slot }}</div>
+<div {{ $attributes->class(['comelo-notice', 'comelo-notice--'.$type]) }} role="{{ $type === 'info' ? 'status' : 'alert' }}">
+    <svg class="comelo-notice__icon" viewBox="0 0 20 20" aria-hidden="true">{!! $icon !!}</svg>
+    <div class="comelo-notice__text"><span class="comelo-sr-only">{{ $prefix }}: </span>{{ $slot }}</div>
 </div>

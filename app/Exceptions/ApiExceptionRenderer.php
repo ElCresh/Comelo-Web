@@ -70,7 +70,7 @@ class ApiExceptionRenderer
      */
     private function error(int $status, string $code, ?string $message = null, array $headers = []): JsonResponse
     {
-        $key = 'entro.errors.'.$code;
+        $key = 'comelo.errors.'.$code;
 
         return new JsonResponse([
             'error' => $code,

@@ -38,7 +38,7 @@ class SyncHousehold
             $locked = Household::whereKey($household->getKey())->lockForUpdate()->firstOrFail();
 
             if ($cursor > $locked->last_seq) {
-                throw CodedValidationException::withCode('invalid_cursor', ['cursor' => __('entro.errors.invalid_cursor')]);
+                throw CodedValidationException::withCode('invalid_cursor', ['cursor' => __('comelo.errors.invalid_cursor')]);
             }
 
             $now = Date::now()->toImmutable();

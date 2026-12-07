@@ -146,6 +146,6 @@ class HouseholdSwitchTest extends TestCase
         config(['app.name' => 'Comelo']);
 
         $this->actingAs(User::factory()->create())->get('/')->assertOk()
-            ->assertDontSee('in the Entro app');
+            ->assertDontSee('in the Comelo app');
     }
 }

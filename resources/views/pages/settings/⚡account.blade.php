@@ -126,15 +126,15 @@ new class extends Component {
 };
 ?>
 
-<main class="entro-settings-page" x-data="{ open: false }">
-    <h2 class="entro-settings-page__title">{{ __('Account') }}</h2>
+<main class="comelo-settings-page" x-data="{ open: false }">
+    <h2 class="comelo-settings-page__title">{{ __('Account') }}</h2>
 
-    <section class="entro-settings-section" aria-labelledby="profile-title">
-        <h3 id="profile-title" class="entro-settings-section__title">{{ __('Profile') }}</h3>
-        <p class="entro-settings-section__text">{{ __('Update your name and email address') }}</p>
+    <section class="comelo-settings-section" aria-labelledby="profile-title">
+        <h3 id="profile-title" class="comelo-settings-section__title">{{ __('Profile') }}</h3>
+        <p class="comelo-settings-section__text">{{ __('Update your name and email address') }}</p>
 
-        <form wire:submit="updateProfileInformation" class="entro-settings-section" novalidate>
-            <x-entro.field
+        <form wire:submit="updateProfileInformation" class="comelo-settings-section" novalidate>
+            <x-comelo.field
                 name="name"
                 :label="__('Name')"
                 wire:model="name"
@@ -143,7 +143,7 @@ new class extends Component {
                 autocomplete="name"
             />
 
-            <x-entro.field
+            <x-comelo.field
                 name="email"
                 type="email"
                 :label="__('Email')"
@@ -154,35 +154,35 @@ new class extends Component {
             />
 
             @if ($this->hasUnverifiedEmail)
-                <x-entro.notice type="warning">
+                <x-comelo.notice type="warning">
                     {{ __('Your email address is unverified.') }}
-                    <button type="button" class="entro-door__link entro-focus" wire:click="resendVerificationNotification">{{ __('Click here to re-send the verification email.') }}</button>
-                </x-entro.notice>
+                    <button type="button" class="comelo-door__link comelo-focus" wire:click="resendVerificationNotification">{{ __('Click here to re-send the verification email.') }}</button>
+                </x-comelo.notice>
             @endif
 
             @if ($verificationSent)
-                <x-entro.notice type="info">{{ __('A new verification link has been sent to your email address.') }}</x-entro.notice>
+                <x-comelo.notice type="info">{{ __('A new verification link has been sent to your email address.') }}</x-comelo.notice>
             @endif
 
-            <div class="entro-settings-section__actions">
-                <x-entro.button variant="primary" type="submit" data-test="update-profile-button">{{ __('Save') }}</x-entro.button>
+            <div class="comelo-settings-section__actions">
+                <x-comelo.button variant="primary" type="submit" data-test="update-profile-button">{{ __('Save') }}</x-comelo.button>
             </div>
 
             <div role="status">
                 @if ($saved)
-                    <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+                    <x-comelo.notice type="info">{{ __('Saved.') }}</x-comelo.notice>
                 @endif
             </div>
         </form>
     </section>
 
     @if ($this->showDeleteUser)
-        <section class="entro-settings-section" aria-labelledby="delete-title">
-            <h3 id="delete-title" class="entro-settings-section__title">{{ __('Delete account') }}</h3>
-            <p class="entro-settings-section__text">{{ __('Delete your account and all of its resources') }}</p>
+        <section class="comelo-settings-section" aria-labelledby="delete-title">
+            <h3 id="delete-title" class="comelo-settings-section__title">{{ __('Delete account') }}</h3>
+            <p class="comelo-settings-section__text">{{ __('Delete your account and all of its resources') }}</p>
 
-            <form class="entro-settings-section" x-on:submit.prevent="open = true" novalidate>
-                <x-entro.field
+            <form class="comelo-settings-section" x-on:submit.prevent="open = true" novalidate>
+                <x-comelo.field
                     name="password"
                     type="password"
                     :label="__('Password')"
@@ -192,12 +192,12 @@ new class extends Component {
                     autocomplete="current-password"
                 />
 
-                <div class="entro-settings-section__actions">
-                    <x-entro.button variant="danger" type="submit" data-test="delete-user-button">{{ __('Delete account') }}</x-entro.button>
+                <div class="comelo-settings-section__actions">
+                    <x-comelo.button variant="danger" type="submit" data-test="delete-user-button">{{ __('Delete account') }}</x-comelo.button>
                 </div>
             </form>
 
-            <x-entro.confirm-sheet
+            <x-comelo.confirm-sheet
                 id="delete-account"
                 :title="__('Delete your account?')"
                 :message="__('Your account will be deleted for good and this cannot be undone. A household where you are the only member is deleted with everything in it. In a household with other members where you are the owner, ownership passes to the member who joined first.')"

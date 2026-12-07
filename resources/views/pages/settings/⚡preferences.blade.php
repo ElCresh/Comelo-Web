@@ -135,14 +135,14 @@ new class extends Component {
 };
 ?>
 
-<main class="entro-settings-page">
-    <h2 class="entro-settings-page__title">{{ __('Preferences') }}</h2>
+<main class="comelo-settings-page">
+    <h2 class="comelo-settings-page__title">{{ __('Preferences') }}</h2>
 
-    <form wire:submit="save" class="entro-settings-page" novalidate>
-        <section class="entro-settings-section" aria-labelledby="language-title">
-            <h3 id="language-title" class="entro-settings-section__title">{{ __('Language and time') }}</h3>
+    <form wire:submit="save" class="comelo-settings-page" novalidate>
+        <section class="comelo-settings-section" aria-labelledby="language-title">
+            <h3 id="language-title" class="comelo-settings-section__title">{{ __('Language and time') }}</h3>
 
-            <x-entro.choice-group
+            <x-comelo.choice-group
                 name="locale"
                 :label="__('Language')"
                 :options="['en' => 'English', 'it' => 'Italiano']"
@@ -152,7 +152,7 @@ new class extends Component {
             />
 
             <div x-data="{ zone: '' }" x-init="zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; zone = @js((new TimeZones)->aliases())[zone] ?? zone; $nextTick(() => { if (! Array.from(document.getElementById('timezone-list').options).some((option) => option.value === zone)) zone = '' })">
-                <x-entro.field
+                <x-comelo.field
                     name="timezone"
                     :label="__('Time zone')"
                     :hint="__('Start typing to search, for example Europe/Rome. Today is worked out in this time zone.')"
@@ -172,18 +172,18 @@ new class extends Component {
 
                 @if ($timezone === 'UTC')
                     {{-- Shown by the script only when the browser reports another zone. --}}
-                    <p class="entro-settings-section__text" data-timezone-suggestion x-show="zone !== '' && zone !== $wire.timezone" x-cloak>
+                    <p class="comelo-settings-section__text" data-timezone-suggestion x-show="zone !== '' && zone !== $wire.timezone" x-cloak>
                         <span x-text="@js(__('Your browser reports the time zone :zone.')).replace(':zone', zone)"></span>
-                        <button type="button" class="entro-door__link entro-focus" x-on:click="$wire.timezone = zone">{{ __('Use it') }}</button>
+                        <button type="button" class="comelo-door__link comelo-focus" x-on:click="$wire.timezone = zone">{{ __('Use it') }}</button>
                     </p>
                 @endif
             </div>
         </section>
 
-        <section class="entro-settings-section" aria-labelledby="showcase-title">
-            <h3 id="showcase-title" class="entro-settings-section__title">{{ __('Showcase') }}</h3>
+        <section class="comelo-settings-section" aria-labelledby="showcase-title">
+            <h3 id="showcase-title" class="comelo-settings-section__title">{{ __('Showcase') }}</h3>
 
-            <x-entro.field
+            <x-comelo.field
                 name="showcase_threshold_days"
                 type="number"
                 :label="__('Days before the showcase')"
@@ -197,11 +197,11 @@ new class extends Component {
             />
         </section>
 
-        <section class="entro-settings-section" aria-labelledby="notifications-title">
-            <h3 id="notifications-title" class="entro-settings-section__title">{{ __('Notifications') }}</h3>
-            <p class="entro-settings-section__text">{{ __('Notifications are sent by the :app mobile app.', ['app' => config('app.name')]) }}</p>
+        <section class="comelo-settings-section" aria-labelledby="notifications-title">
+            <h3 id="notifications-title" class="comelo-settings-section__title">{{ __('Notifications') }}</h3>
+            <p class="comelo-settings-section__text">{{ __('Notifications are sent by the :app mobile app.', ['app' => config('app.name')]) }}</p>
 
-            <x-entro.switch
+            <x-comelo.switch
                 name="notifications_enabled"
                 :label="__('Daily notification')"
                 :checked="$notifications_enabled"
@@ -209,7 +209,7 @@ new class extends Component {
                 wire:model="notifications_enabled"
             />
 
-            <x-entro.time-field
+            <x-comelo.time-field
                 name="notification_time"
                 :label="__('Notification time')"
                 :hint="__('In your time zone.')"
@@ -218,7 +218,7 @@ new class extends Component {
                 required
             />
 
-            <x-entro.choice-group
+            <x-comelo.choice-group
                 name="notification_scope"
                 :label="__('What to notify about')"
                 :options="['due_soon' => __('Expired, and expiring today or tomorrow'), 'threshold' => __('Everything within the showcase days')]"
@@ -228,14 +228,14 @@ new class extends Component {
             />
         </section>
 
-        <div class="entro-settings-section">
-            <div class="entro-settings-section__actions">
-                <x-entro.button variant="primary" type="submit" data-test="update-preferences-button">{{ __('Save') }}</x-entro.button>
+        <div class="comelo-settings-section">
+            <div class="comelo-settings-section__actions">
+                <x-comelo.button variant="primary" type="submit" data-test="update-preferences-button">{{ __('Save') }}</x-comelo.button>
             </div>
 
             <div role="status">
                 @if ($saved)
-                    <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+                    <x-comelo.notice type="info">{{ __('Saved.') }}</x-comelo.notice>
                 @endif
             </div>
         </div>

@@ -48,7 +48,7 @@ class HouseholdPageTest extends TestCase
         $this->assertSame(1, substr_count($html, 'aria-current="page"'));
         $this->assertMatchesRegularExpression('/href="[^"]*settings\/households"[^>]*aria-current="page"/', $html);
         // On the phone the way back leads to the list of households.
-        $this->assertMatchesRegularExpression('/href="[^"]*settings\/households"[^>]*entro-settings__back/', $html);
+        $this->assertMatchesRegularExpression('/href="[^"]*settings\/households"[^>]*comelo-settings__back/', $html);
         $this->assertStringContainsString('Households', $html);
         $this->assertStringNotContainsString('flux', $html);
     }
@@ -152,7 +152,7 @@ class HouseholdPageTest extends TestCase
 
         $this->page($household)
             ->call('transferOwnership', $stranger->id)
-            ->assertSeeHtml('entro-notice--error')
+            ->assertSeeHtml('comelo-notice--error')
             ->assertSee('The person is not a member of this household.');
 
         $this->assertSame('owner', $this->roleOf($household, $owner));
@@ -236,7 +236,7 @@ class HouseholdPageTest extends TestCase
             ->assertSeeHtml('data-test="leave-household"')
             ->assertSeeHtml('data-test="delete-household"')
             ->call('leave')
-            ->assertSeeHtml('entro-notice--error')
+            ->assertSeeHtml('comelo-notice--error')
             ->assertSee('You are the last member of this household: delete it instead of leaving.')
             ->assertNoRedirect();
 
@@ -352,7 +352,7 @@ class HouseholdPageTest extends TestCase
 
         foreach ($calls as $index => $call) {
             $component = $call($this->page($household));
-            $component->assertSeeHtml('entro-notice--error')->assertSee('This action is not allowed.');
+            $component->assertSeeHtml('comelo-notice--error')->assertSee('This action is not allowed.');
             $component->assertNoRedirect();
             $this->assertStringNotContainsString('/invite/', $component->html(), "call $index");
         }

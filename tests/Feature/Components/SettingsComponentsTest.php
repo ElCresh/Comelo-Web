@@ -28,8 +28,8 @@ class SettingsComponentsTest extends TestCase
         $html = $this->styleguide();
 
         foreach ([
-            'entro-settings', 'entro-settings-menu', 'entro-door', 'entro-list-row', 'entro-confirm',
-            'entro-choice', 'entro-switch', 'type="time"',
+            'comelo-settings', 'comelo-settings-menu', 'comelo-door', 'comelo-list-row', 'comelo-confirm',
+            'comelo-choice', 'comelo-switch', 'type="time"',
         ] as $class) {
             $this->assertStringContainsString($class, $html);
         }
@@ -38,7 +38,7 @@ class SettingsComponentsTest extends TestCase
     public function test_menu_marks_the_active_item_with_aria_current(): void
     {
         $html = Blade::render(<<<'BLADE'
-            <x-entro.settings-menu :items="[['account', 'Account', '/settings/account'], ['security', 'Security', '/settings/security']]" active="security" />
+            <x-comelo.settings-menu :items="[['account', 'Account', '/settings/account'], ['security', 'Security', '/settings/security']]" active="security" />
         BLADE);
 
         $this->assertSame(1, substr_count($html, 'aria-current="page"'));
@@ -47,7 +47,7 @@ class SettingsComponentsTest extends TestCase
 
     public function test_choice_group_is_a_radiogroup_with_one_checked_option(): void
     {
-        $html = Blade::render('<x-entro.choice-group name="appearance" label="Appearance" :options="[\'light\' => \'Day\', \'dark\' => \'Evening\', \'system\' => \'Automatic\']" value="dark" />');
+        $html = Blade::render('<x-comelo.choice-group name="appearance" label="Appearance" :options="[\'light\' => \'Day\', \'dark\' => \'Evening\', \'system\' => \'Automatic\']" value="dark" />');
 
         $this->assertStringContainsString('role="radiogroup"', $html);
         $this->assertSame(3, substr_count($html, 'type="radio"'));
@@ -57,8 +57,8 @@ class SettingsComponentsTest extends TestCase
 
     public function test_switch_exposes_role_and_state(): void
     {
-        $on = Blade::render('<x-entro.switch name="reminders" label="Reminders" :checked="true" />');
-        $off = Blade::render('<x-entro.switch name="reminders" label="Reminders" />');
+        $on = Blade::render('<x-comelo.switch name="reminders" label="Reminders" :checked="true" />');
+        $off = Blade::render('<x-comelo.switch name="reminders" label="Reminders" />');
 
         $this->assertStringContainsString('role="switch"', $on);
         $this->assertStringContainsString('aria-checked="true"', $on);
@@ -67,8 +67,8 @@ class SettingsComponentsTest extends TestCase
 
     public function test_fields_link_the_error_to_the_input(): void
     {
-        $time = Blade::render('<x-entro.time-field name="at" label="Time" error="Pick a time." />');
-        $choice = Blade::render('<x-entro.choice-group name="l" label="Language" :options="[\'en\' => \'English\']" error="Pick one." />');
+        $time = Blade::render('<x-comelo.time-field name="at" label="Time" error="Pick a time." />');
+        $choice = Blade::render('<x-comelo.choice-group name="l" label="Language" :options="[\'en\' => \'English\']" error="Pick one." />');
 
         $this->assertStringContainsString('type="time"', $time);
         $this->assertStringContainsString('aria-describedby="at-error"', $time);
@@ -78,23 +78,23 @@ class SettingsComponentsTest extends TestCase
 
     public function test_components_pass_livewire_and_alpine_bindings_through(): void
     {
-        $this->assertStringContainsString('wire:model="at"', Blade::render('<x-entro.time-field name="at" label="Time" wire:model="at" />'));
-        $this->assertStringContainsString('x-model="on"', Blade::render('<x-entro.switch name="s" label="S" x-model="on" />'));
-        $this->assertStringContainsString('wire:model="mode"', Blade::render('<x-entro.choice-group name="m" label="M" :options="[\'a\' => \'A\']" wire:model="mode" />'));
+        $this->assertStringContainsString('wire:model="at"', Blade::render('<x-comelo.time-field name="at" label="Time" wire:model="at" />'));
+        $this->assertStringContainsString('x-model="on"', Blade::render('<x-comelo.switch name="s" label="S" x-model="on" />'));
+        $this->assertStringContainsString('wire:model="mode"', Blade::render('<x-comelo.choice-group name="m" label="M" :options="[\'a\' => \'A\']" wire:model="mode" />'));
     }
 
     public function test_confirm_sheet_is_a_dialog_with_a_danger_button(): void
     {
-        $html = Blade::render('<div x-data="{ open: true }"><x-entro.confirm-sheet id="del" title="Delete?" message="Gone for good." confirm-label="Delete" danger show="open" /></div>');
+        $html = Blade::render('<div x-data="{ open: true }"><x-comelo.confirm-sheet id="del" title="Delete?" message="Gone for good." confirm-label="Delete" danger show="open" /></div>');
 
         $this->assertStringContainsString('role="dialog"', $html);
         $this->assertStringContainsString('Gone for good.', $html);
-        $this->assertStringContainsString('entro-button--danger', $html);
+        $this->assertStringContainsString('comelo-button--danger', $html);
     }
 
     public function test_new_css_uses_no_hexadecimal_colours(): void
     {
-        $css = file_get_contents(resource_path('css/entro-components.css'));
+        $css = file_get_contents(resource_path('css/comelo-components.css'));
         $start = strpos($css, '/* Settings layout');
         $this->assertNotFalse($start);
 
@@ -117,7 +117,7 @@ class SettingsComponentsTest extends TestCase
 
     public function test_switch_follows_its_real_state_when_bound_to_a_model(): void
     {
-        $html = Blade::render('<x-entro.switch name="reminders" label="Reminders" wire:model="reminders" />');
+        $html = Blade::render('<x-comelo.switch name="reminders" label="Reminders" wire:model="reminders" />');
 
         $this->assertStringContainsString('wire:model="reminders"', $html);
         $this->assertStringContainsString('aria-checked="false"', $html);
@@ -127,7 +127,7 @@ class SettingsComponentsTest extends TestCase
 
     public function test_confirm_sheet_message_is_the_description_of_the_dialog(): void
     {
-        $html = Blade::render('<div x-data="{ open: true }"><x-entro.confirm-sheet id="del" title="Delete?" message="Gone." confirm-label="Delete" show="open" /></div>');
+        $html = Blade::render('<div x-data="{ open: true }"><x-comelo.confirm-sheet id="del" title="Delete?" message="Gone." confirm-label="Delete" show="open" /></div>');
 
         $this->assertStringContainsString('aria-describedby="del-message"', $html);
         $this->assertStringContainsString('id="del-message"', $html);
@@ -138,14 +138,14 @@ class SettingsComponentsTest extends TestCase
         $css = $this->compiledCss();
 
         // The minifier may split the rule in several blocks.
-        $this->assertGreaterThan(0, preg_match_all('/\.entro-button--danger\{([^}]*)\}/', $css, $blocks));
+        $this->assertGreaterThan(0, preg_match_all('/\.comelo-button--danger\{([^}]*)\}/', $css, $blocks));
         $declarations = implode(';', $blocks[1]);
-        $this->assertMatchesRegularExpression('/(^|;)color:var\(--entro-color-ink\)/', $declarations);
-        $this->assertDoesNotMatchRegularExpression('/(^|;)color:var\(--entro-color-urgent\)/', $declarations);
+        $this->assertMatchesRegularExpression('/(^|;)color:var\(--comelo-color-ink\)/', $declarations);
+        $this->assertDoesNotMatchRegularExpression('/(^|;)color:var\(--comelo-color-urgent\)/', $declarations);
 
-        $tokens = file_get_contents(base_path('node_modules/entro-shared/css/tokens.css'));
+        $tokens = file_get_contents(base_path('node_modules/comelo-shared/css/tokens.css'));
         [$day, $evening] = explode('.dark {', $tokens, 2) + [1 => ''];
-        $token = fn (string $css, string $name): ?string => preg_match('/--entro-color-'.$name.':\s*(#[0-9a-fA-F]{6})\s*;/', $css, $m) ? $m[1] : null;
+        $token = fn (string $css, string $name): ?string => preg_match('/--comelo-color-'.$name.':\s*(#[0-9a-fA-F]{6})\s*;/', $css, $m) ? $m[1] : null;
 
         foreach ([$day, $day.$evening] as $scope => $source) {
             // Evening may override the ink; the last declaration wins.

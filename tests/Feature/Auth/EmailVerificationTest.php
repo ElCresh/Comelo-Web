@@ -22,7 +22,7 @@ class EmailVerificationTest extends TestCase
      */
     protected function setUp(): void
     {
-        $_ENV['ENTRO_EMAIL_VERIFICATION'] = $_SERVER['ENTRO_EMAIL_VERIFICATION'] = 'true';
+        $_ENV['COMELO_EMAIL_VERIFICATION'] = $_SERVER['COMELO_EMAIL_VERIFICATION'] = 'true';
 
         parent::setUp();
 
@@ -33,7 +33,7 @@ class EmailVerificationTest extends TestCase
     {
         parent::tearDown();
 
-        unset($_ENV['ENTRO_EMAIL_VERIFICATION'], $_SERVER['ENTRO_EMAIL_VERIFICATION']);
+        unset($_ENV['COMELO_EMAIL_VERIFICATION'], $_SERVER['COMELO_EMAIL_VERIFICATION']);
     }
 
     public function test_unverified_users_are_sent_to_the_verification_notice(): void

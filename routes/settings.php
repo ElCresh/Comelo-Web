@@ -12,7 +12,7 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('settings/account', 'pages::settings.account')->name('settings.account');
 });
 
-Route::middleware(config('entro.email_verification') ? ['auth', 'verified'] : ['auth'])->group(function () {
+Route::middleware(config('comelo.email_verification') ? ['auth', 'verified'] : ['auth'])->group(function () {
     Route::livewire('settings/appearance', 'pages::settings.appearance')->name('settings.appearance');
 
     Route::livewire('settings/preferences', 'pages::settings.preferences')->name('settings.preferences');

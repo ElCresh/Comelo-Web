@@ -32,8 +32,8 @@ class SettingsPagesTest extends TestCase
 
         $html = $this->get(route('settings'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('entro-settings-menu', $html);
-        $this->assertStringContainsString('entro-settings--index', $html);
+        $this->assertStringContainsString('comelo-settings-menu', $html);
+        $this->assertStringContainsString('comelo-settings--index', $html);
         $this->assertStringContainsString('Giulia Rossi', $html);
         $this->assertSame(1, substr_count($html, '<main'));
         $this->assertSame(1, substr_count($html, '<h1'));

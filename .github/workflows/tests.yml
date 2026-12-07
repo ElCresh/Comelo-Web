@@ -38,14 +38,14 @@ jobs:
             postgres: ''
             host: 127.0.0.1
             port: '3306'
-            name: entro_test
+            name: comelo_test
           - database: postgres
             connection: pgsql
             mysql: ''
             postgres: 'postgres:16'
             host: 127.0.0.1
             port: '5432'
-            name: entro_test
+            name: comelo_test
 
     # An empty image leaves the service out, so each job starts only its own engine.
     services:
@@ -53,7 +53,7 @@ jobs:
         image: ${{ matrix.mysql }}
         env:
           MYSQL_ROOT_PASSWORD: password
-          MYSQL_DATABASE: entro_test
+          MYSQL_DATABASE: comelo_test
         ports:
           - 3306:3306
         options: >-
@@ -64,13 +64,13 @@ jobs:
       postgres:
         image: ${{ matrix.postgres }}
         env:
-          POSTGRES_USER: entro
+          POSTGRES_USER: comelo
           POSTGRES_PASSWORD: password
-          POSTGRES_DB: entro_test
+          POSTGRES_DB: comelo_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U entro -d entro_test"
+          --health-cmd="pg_isready -U comelo -d comelo_test"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
@@ -82,7 +82,7 @@ jobs:
       DB_HOST: ${{ matrix.host }}
       DB_PORT: ${{ matrix.port }}
       DB_DATABASE: ${{ matrix.name }}
-      DB_USERNAME: ${{ matrix.database == 'postgres' && 'entro' || 'root' }}
+      DB_USERNAME: ${{ matrix.database == 'postgres' && 'comelo' || 'root' }}
       DB_PASSWORD: password
 
     steps:

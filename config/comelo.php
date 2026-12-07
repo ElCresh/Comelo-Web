@@ -9,7 +9,7 @@ return [
     | Version
     |--------------------------------------------------------------------------
     |
-    | The version of this Entro server, reported by the instance endpoint and
+    | The version of this Comelo server, reported by the instance endpoint and
     | used in the default Open Food Facts user agent.
     |
     */
@@ -26,9 +26,9 @@ return [
     |
     */
 
-    'registration_open' => (bool) env('ENTRO_REGISTRATION_OPEN', true),
+    'registration_open' => (bool) env('COMELO_REGISTRATION_OPEN', true),
 
-    'email_verification' => (bool) env('ENTRO_EMAIL_VERIFICATION', false),
+    'email_verification' => (bool) env('COMELO_EMAIL_VERIFICATION', false),
 
     /*
     |--------------------------------------------------------------------------
@@ -39,7 +39,7 @@ return [
     |
     */
 
-    'source_url' => env('ENTRO_SOURCE_URL', 'https://github.com/ElCresh/Entro-Web'),
+    'source_url' => env('COMELO_SOURCE_URL', 'https://github.com/ElCresh/Comelo-Web'),
 
     /*
     |--------------------------------------------------------------------------
@@ -53,10 +53,10 @@ return [
     |
     */
 
-    'off_user_agent' => env('ENTRO_OFF_USER_AGENT', 'Entro/'.$version.' ('.env('APP_URL', 'http://localhost').')'),
+    'off_user_agent' => env('COMELO_OFF_USER_AGENT', 'Comelo/'.$version.' ('.env('APP_URL', 'http://localhost').')'),
 
-    'off_requests_per_minute' => (int) env('ENTRO_OFF_REQUESTS_PER_MINUTE', 15),
+    'off_requests_per_minute' => (int) env('COMELO_OFF_REQUESTS_PER_MINUTE', 15),
 
-    'off_searches_per_minute' => (int) env('ENTRO_OFF_SEARCHES_PER_MINUTE', 8),
+    'off_searches_per_minute' => (int) env('COMELO_OFF_SEARCHES_PER_MINUTE', 8),
 
 ];

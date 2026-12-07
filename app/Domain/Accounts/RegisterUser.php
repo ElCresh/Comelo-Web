@@ -40,7 +40,7 @@ class RegisterUser
      */
     public function __invoke(array $input, string $locale, ?string $invitationToken = null, ?string $timezone = null): User
     {
-        $open = (bool) config('entro.registration_open');
+        $open = (bool) config('comelo.registration_open');
         $invitationToken = $invitationToken === '' ? null : $invitationToken;
         $usable = $invitationToken !== null && $this->invitations->findValid($invitationToken) !== null;
 
@@ -73,7 +73,7 @@ class RegisterUser
                 'timezone' => $timezone,
             ]);
 
-            ($this->createHousehold)($user, __('entro.households.default_name', [], $locale), $locale);
+            ($this->createHousehold)($user, __('comelo.households.default_name', [], $locale), $locale);
 
             if ($invitationToken !== null) {
                 try {
@@ -90,6 +90,6 @@ class RegisterUser
 
     private function invalidInvitation(): ValidationException
     {
-        return ValidationException::withMessages(['invitation_token' => __('entro.invitations.invalid')]);
+        return ValidationException::withMessages(['invitation_token' => __('comelo.invitations.invalid')]);
     }
 }

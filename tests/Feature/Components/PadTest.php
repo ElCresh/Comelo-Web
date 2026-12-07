@@ -10,13 +10,13 @@ class PadTest extends TestCase
     public function test_product_names_are_escaped_in_pad_rows_and_sheet(): void
     {
         $row = $this->blade(
-            '<x-entro.pad-row :name="$name" quantity="1 pz" expiry-label="Mar 2027" urgency="later" href="#item" />',
+            '<x-comelo.pad-row :name="$name" quantity="1 pz" expiry-label="Mar 2027" urgency="later" href="#item" />',
             ['name' => '<b>x</b>'],
         );
         $row->assertSee('&lt;b&gt;x&lt;/b&gt;', false);
         $row->assertDontSee('<b>x</b>', false);
 
-        $sheet = $this->blade('<x-entro.sheet :title="$name" inline>Body</x-entro.sheet>', ['name' => '<b>x</b>']);
+        $sheet = $this->blade('<x-comelo.sheet :title="$name" inline>Body</x-comelo.sheet>', ['name' => '<b>x</b>']);
         $sheet->assertSee('&lt;b&gt;x&lt;/b&gt;', false);
         $sheet->assertDontSee('<b>x</b>', false);
     }
@@ -27,28 +27,28 @@ class PadTest extends TestCase
         $pantry = new Place(['id' => 'p1', 'name' => 'Dispensa', 'type' => 'pantry']);
         $fridge = new Place(['id' => 'r1', 'name' => 'Frigo cucina', 'type' => 'fridge']);
 
-        $tab = $this->blade('<x-entro.place-tab :place="$place" active />', ['place' => $freezer]);
-        $tab->assertSee('entro-frost', false);
+        $tab = $this->blade('<x-comelo.place-tab :place="$place" active />', ['place' => $freezer]);
+        $tab->assertSee('comelo-frost', false);
         $tab->assertSee('href="#place-f1"', false);
         $tab->assertSee('aria-current="true"', false);
 
-        $this->blade('<x-entro.place-tab :place="$place" />', ['place' => $pantry])
-            ->assertSee('entro-wood', false)
+        $this->blade('<x-comelo.place-tab :place="$place" />', ['place' => $pantry])
+            ->assertSee('comelo-wood', false)
             ->assertDontSee('aria-current', false);
 
-        $this->blade('<x-entro.place-tab :place="$place" />', ['place' => $fridge])
-            ->assertDontSee('entro-frost', false)
-            ->assertDontSee('entro-wood', false);
+        $this->blade('<x-comelo.place-tab :place="$place" />', ['place' => $fridge])
+            ->assertDontSee('comelo-frost', false)
+            ->assertDontSee('comelo-wood', false);
 
-        $this->blade('<x-entro.place-divider :place="$place" />', ['place' => $freezer])
-            ->assertSee('entro-frost', false)
+        $this->blade('<x-comelo.place-divider :place="$place" />', ['place' => $freezer])
+            ->assertSee('comelo-frost', false)
             ->assertSee('id="place-f1"', false)
             ->assertSeeText('Freezer');
     }
 
     public function test_sheet_closes_on_escape_and_traps_focus(): void
     {
-        $sheet = $this->blade('<x-entro.sheet title="Latte" show="open">Body</x-entro.sheet>');
+        $sheet = $this->blade('<x-comelo.sheet title="Latte" show="open">Body</x-comelo.sheet>');
 
         $sheet->assertSee('x-on:keydown.escape', false);
         $sheet->assertSee('x-trap', false);
@@ -58,7 +58,7 @@ class PadTest extends TestCase
 
     public function test_field_links_its_error_to_the_input(): void
     {
-        $field = $this->blade('<x-entro.field label="Name" name="name" error="Too long" />');
+        $field = $this->blade('<x-comelo.field label="Name" name="name" error="Too long" />');
 
         $field->assertSee('aria-invalid="true"', false);
         $field->assertSee('aria-describedby="name-error"', false);

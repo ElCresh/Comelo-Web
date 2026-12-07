@@ -275,7 +275,7 @@ class ProductSearchTest extends TestCase
         $this->assertSame(['Pesto di casa'], array_column($down->catalog, 'name'));
         Http::assertSentCount(1);
 
-        config(['entro.off_searches_per_minute' => 0]);
+        config(['comelo.off_searches_per_minute' => 0]);
         $limited = $this->find('pesto di');
 
         $this->assertTrue($limited->offUnavailable);
@@ -294,7 +294,7 @@ class ProductSearchTest extends TestCase
 
     public function test_web_barcode_lookups_are_limited_per_user(): void
     {
-        config(['entro.off_requests_per_minute' => 100]);
+        config(['comelo.off_requests_per_minute' => 100]);
         Http::fake([self::PRODUCT => Http::response(['status' => 0], 404)]);
 
         foreach (range(1, 30) as $i) {

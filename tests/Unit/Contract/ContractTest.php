@@ -14,7 +14,7 @@ class ContractTest extends TestCase
     {
         parent::setUp();
 
-        $this->cache = sys_get_temp_dir().'/entro-contract-test-'.bin2hex(random_bytes(4)).'.php';
+        $this->cache = sys_get_temp_dir().'/comelo-contract-test-'.bin2hex(random_bytes(4)).'.php';
     }
 
     protected function tearDown(): void

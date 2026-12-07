@@ -1,10 +1,10 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "elcresh/entro-web",
+    "name": "elcresh/comelo-web",
     "type": "project",
-    "description": "Entro web application: pantry and food expiry management.",
+    "description": "Comelo web application: pantry and food expiry management.",
     "keywords": [
-        "entro",
+        "comelo",
         "pantry",
         "food",
         "expiry",

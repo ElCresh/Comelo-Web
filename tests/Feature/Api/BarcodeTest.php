@@ -134,7 +134,7 @@ class BarcodeTest extends TestCase
     public function test_the_instance_wide_open_food_facts_limit_answers_503_without_asking(): void
     {
         Http::fake([self::OFF => Http::response('', 404)]);
-        config(['entro.off_requests_per_minute' => 2]);
+        config(['comelo.off_requests_per_minute' => 2]);
 
         $this->getJson('/api/v1/barcodes/8076809513753')->assertOk();
         // Another person of the instance: the limit is not per user.
@@ -160,12 +160,12 @@ class BarcodeTest extends TestCase
 
     public function test_user_agent_header(): void
     {
-        config(['entro.off_user_agent' => 'Entro/9.9 (https://pantry.example)']);
+        config(['comelo.off_user_agent' => 'Comelo/9.9 (https://pantry.example)']);
         Http::fake([self::OFF => Http::response('', 404)]);
 
         $this->getJson('/api/v1/barcodes/8076809513753')->assertOk();
 
-        Http::assertSent(fn (Request $request) => $request->header('User-Agent') === ['Entro/9.9 (https://pantry.example)']);
+        Http::assertSent(fn (Request $request) => $request->header('User-Agent') === ['Comelo/9.9 (https://pantry.example)']);
     }
 
     public function test_lookups_are_limited_to_30_per_minute(): void

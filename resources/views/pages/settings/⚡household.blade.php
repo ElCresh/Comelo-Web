@@ -208,25 +208,25 @@ new class extends Component {
 };
 ?>
 
-<main class="entro-settings-page" x-data="{ leaveOpen: false, deleteOpen: false }">
-    <h2 class="entro-settings-page__title">{{ $household->name }}</h2>
+<main class="comelo-settings-page" x-data="{ leaveOpen: false, deleteOpen: false }">
+    <h2 class="comelo-settings-page__title">{{ $household->name }}</h2>
 
     <div role="status">
         @if ($saved)
-            <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+            <x-comelo.notice type="info">{{ __('Saved.') }}</x-comelo.notice>
         @endif
     </div>
 
     @if ($error !== '')
-        <x-entro.notice type="error" data-test="household-error">{{ $error }}</x-entro.notice>
+        <x-comelo.notice type="error" data-test="household-error">{{ $error }}</x-comelo.notice>
     @endif
 
     @if ($isOwner)
-        <section class="entro-settings-section" aria-labelledby="rename-title">
-            <h3 id="rename-title" class="entro-settings-section__title">{{ __('Name') }}</h3>
+        <section class="comelo-settings-section" aria-labelledby="rename-title">
+            <h3 id="rename-title" class="comelo-settings-section__title">{{ __('Name') }}</h3>
 
-            <form wire:submit="rename" class="entro-settings-section" novalidate data-test="rename-household">
-                <x-entro.field
+            <form wire:submit="rename" class="comelo-settings-section" novalidate data-test="rename-household">
+                <x-comelo.field
                     name="name"
                     id="household-name"
                     :label="__('Household name')"
@@ -237,34 +237,34 @@ new class extends Component {
                     autocomplete="off"
                 />
 
-                <div class="entro-settings-section__actions">
-                    <x-entro.button variant="primary" type="submit">{{ __('Save') }}</x-entro.button>
+                <div class="comelo-settings-section__actions">
+                    <x-comelo.button variant="primary" type="submit">{{ __('Save') }}</x-comelo.button>
                 </div>
             </form>
         </section>
     @endif
 
-    <section class="entro-settings-section" aria-labelledby="members-title">
-        <h3 id="members-title" class="entro-settings-section__title">{{ __('Members') }}</h3>
+    <section class="comelo-settings-section" aria-labelledby="members-title">
+        <h3 id="members-title" class="comelo-settings-section__title">{{ __('Members') }}</h3>
 
-        <ul class="entro-settings-list">
+        <ul class="comelo-settings-list">
             @foreach ($members as $member)
                 @php
                     $isYou = $member->is(auth()->user());
                     $subtitle = ($member->pivot->role === 'owner' ? __('Owner') : __('Member')).($isYou ? ' · '.__('You') : '');
                 @endphp
                 <li x-data="{ removeOpen: false, transferOpen: false }">
-                    <x-entro.list-row :title="$member->name" :subtitle="$subtitle">
+                    <x-comelo.list-row :title="$member->name" :subtitle="$subtitle">
                         @if ($isOwner && ! $isYou)
                             <x-slot:actions>
-                                <x-entro.button type="button" x-on:click="transferOpen = true" data-test="make-owner">{{ __('Make owner') }}<span class="entro-sr-only"> {{ $member->name }}</span></x-entro.button>
-                                <x-entro.button type="button" variant="danger" x-on:click="removeOpen = true" data-test="remove-member">{{ __('Remove') }}<span class="entro-sr-only"> {{ $member->name }}</span></x-entro.button>
+                                <x-comelo.button type="button" x-on:click="transferOpen = true" data-test="make-owner">{{ __('Make owner') }}<span class="comelo-sr-only"> {{ $member->name }}</span></x-comelo.button>
+                                <x-comelo.button type="button" variant="danger" x-on:click="removeOpen = true" data-test="remove-member">{{ __('Remove') }}<span class="comelo-sr-only"> {{ $member->name }}</span></x-comelo.button>
                             </x-slot:actions>
                         @endif
-                    </x-entro.list-row>
+                    </x-comelo.list-row>
 
                     @if ($isOwner && ! $isYou)
-                        <x-entro.confirm-sheet
+                        <x-comelo.confirm-sheet
                             :id="'transfer-'.$member->id"
                             show="transferOpen"
                             :title="__('Make this person the owner?')"
@@ -275,7 +275,7 @@ new class extends Component {
                             data-test="confirm-make-owner"
                         />
 
-                        <x-entro.confirm-sheet
+                        <x-comelo.confirm-sheet
                             :id="'remove-'.$member->id"
                             show="removeOpen"
                             :title="__('Remove this member?')"
@@ -293,17 +293,17 @@ new class extends Component {
     </section>
 
     @if ($isOwner)
-        <section class="entro-settings-section" aria-labelledby="invitations-title">
-            <h3 id="invitations-title" class="entro-settings-section__title">{{ __('Invitations') }}</h3>
-            <p class="entro-settings-section__text">{{ __('Create a link and send it to the person you want to invite. It works once and expires after :days days. It is shown only once: create another if you lose it.', ['days' => CreateInvitation::VALID_DAYS]) }}</p>
+        <section class="comelo-settings-section" aria-labelledby="invitations-title">
+            <h3 id="invitations-title" class="comelo-settings-section__title">{{ __('Invitations') }}</h3>
+            <p class="comelo-settings-section__text">{{ __('Create a link and send it to the person you want to invite. It works once and expires after :days days. It is shown only once: create another if you lose it.', ['days' => CreateInvitation::VALID_DAYS]) }}</p>
 
-            <div class="entro-settings-section__actions">
-                <x-entro.button type="button" wire:click="createInvitation" data-test="create-invitation">{{ __('Create invitation link') }}</x-entro.button>
+            <div class="comelo-settings-section__actions">
+                <x-comelo.button type="button" wire:click="createInvitation" data-test="create-invitation">{{ __('Create invitation link') }}</x-comelo.button>
             </div>
 
             @if ($invitationUrl !== null)
-                <div class="entro-settings-section" x-data="{ copied: false }" data-test="new-invitation">
-                    <x-entro.field
+                <div class="comelo-settings-section" x-data="{ copied: false }" data-test="new-invitation">
+                    <x-comelo.field
                         name="invitation-link"
                         id="invitation-link"
                         :label="__('Invitation link')"
@@ -314,30 +314,30 @@ new class extends Component {
                         autocomplete="off"
                         x-on:focus="$el.select()"
                     />
-                    <div class="entro-settings-section__actions">
-                        <x-entro.button
+                    <div class="comelo-settings-section__actions">
+                        <x-comelo.button
                             type="button"
                             variant="primary"
                             data-test="copy-invitation"
                             x-on:click="const link = $refs.link; link.select(); (navigator.clipboard ? navigator.clipboard.writeText(link.value) : Promise.reject()).catch(() => document.execCommand('copy')).finally(() => copied = true)"
-                        >{{ __('Copy') }}</x-entro.button>
+                        >{{ __('Copy') }}</x-comelo.button>
                     </div>
-                    <p class="entro-settings-section__text" role="status"><span x-show="copied" x-cloak>{{ __('Copied.') }}</span></p>
+                    <p class="comelo-settings-section__text" role="status"><span x-show="copied" x-cloak>{{ __('Copied.') }}</span></p>
                 </div>
             @endif
 
             @if ($invitations->isNotEmpty())
-                <ul class="entro-settings-list" data-test="pending-invitations">
+                <ul class="comelo-settings-list" data-test="pending-invitations">
                     @foreach ($invitations as $invitation)
                         <li>
-                            <x-entro.list-row
+                            <x-comelo.list-row
                                 :title="__('Pending invitation')"
                                 :subtitle="__('Expires :date', ['date' => $invitation->expires_at->timezone(auth()->user()->timezone)->isoFormat('LLL')])"
                             >
                                 <x-slot:actions>
-                                    <x-entro.button type="button" wire:click="cancelInvitation('{{ $invitation->id }}')" data-test="cancel-invitation">{{ __('Cancel') }}<span class="entro-sr-only"> {{ __('invitation') }}</span></x-entro.button>
+                                    <x-comelo.button type="button" wire:click="cancelInvitation('{{ $invitation->id }}')" data-test="cancel-invitation">{{ __('Cancel') }}<span class="comelo-sr-only"> {{ __('invitation') }}</span></x-comelo.button>
                                 </x-slot:actions>
-                            </x-entro.list-row>
+                            </x-comelo.list-row>
                         </li>
                     @endforeach
                 </ul>
@@ -345,10 +345,10 @@ new class extends Component {
         </section>
     @endif
 
-    <section class="entro-settings-section" aria-labelledby="household-notifications-title">
-        <h3 id="household-notifications-title" class="entro-settings-section__title">{{ __('Notifications') }}</h3>
+    <section class="comelo-settings-section" aria-labelledby="household-notifications-title">
+        <h3 id="household-notifications-title" class="comelo-settings-section__title">{{ __('Notifications') }}</h3>
 
-        <x-entro.switch
+        <x-comelo.switch
             name="muted"
             id="household-muted"
             :label="__('Mute notifications for this household')"
@@ -359,28 +359,28 @@ new class extends Component {
         />
     </section>
 
-    <section class="entro-settings-section" aria-labelledby="household-leave-title">
-        <h3 id="household-leave-title" class="entro-settings-section__title">{{ $isLastMember ? __('Delete household') : __('Leave or delete') }}</h3>
+    <section class="comelo-settings-section" aria-labelledby="household-leave-title">
+        <h3 id="household-leave-title" class="comelo-settings-section__title">{{ $isLastMember ? __('Delete household') : __('Leave or delete') }}</h3>
 
         @if ($isLastMember)
-            <p id="leave-household-hint" class="entro-settings-section__text">{{ __('You are the only member, so you cannot leave. Use "Delete the household" instead.') }}</p>
+            <p id="leave-household-hint" class="comelo-settings-section__text">{{ __('You are the only member, so you cannot leave. Use "Delete the household" instead.') }}</p>
         @endif
 
-        <div class="entro-settings-section__actions">
-            <x-entro.button
+        <div class="comelo-settings-section__actions">
+            <x-comelo.button
                 type="button"
                 x-on:click="leaveOpen = true"
                 data-test="leave-household"
                 :disabled="$isLastMember"
                 :aria-describedby="$isLastMember ? 'leave-household-hint' : null"
-            >{{ __('Leave household') }}</x-entro.button>
+            >{{ __('Leave household') }}</x-comelo.button>
             @if ($isOwner)
-                <x-entro.button type="button" variant="danger" x-on:click="deleteOpen = true" data-test="delete-household">{{ $isLastMember ? __('Delete the household') : __('Delete household') }}</x-entro.button>
+                <x-comelo.button type="button" variant="danger" x-on:click="deleteOpen = true" data-test="delete-household">{{ $isLastMember ? __('Delete the household') : __('Delete household') }}</x-comelo.button>
             @endif
         </div>
 
         @unless ($isLastMember)
-            <x-entro.confirm-sheet
+            <x-comelo.confirm-sheet
                 id="leave-household"
                 show="leaveOpen"
                 :title="__('Leave this household?')"
@@ -396,7 +396,7 @@ new class extends Component {
         @endunless
 
         @if ($isOwner)
-            <x-entro.confirm-sheet
+            <x-comelo.confirm-sheet
                 id="delete-household"
                 show="deleteOpen"
                 :title="__('Delete this household?')"

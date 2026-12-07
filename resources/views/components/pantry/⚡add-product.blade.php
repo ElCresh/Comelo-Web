@@ -430,26 +430,26 @@ new class extends Component {
 };
 ?>
 
-<div class="entro-add-product">
+<div class="comelo-add-product">
     @if ($notice !== null && ! $open)
         <div
-            class="entro-toast"
+            class="comelo-toast"
             wire:key="add-notice-{{ md5(json_encode($notice)) }}"
             x-data="{ shown: true }"
             x-show="shown"
             x-init="setTimeout(() => shown = false, 8000)"
             x-on:click="shown = false"
         >
-            <x-entro.notice :type="$notice['type']">{{ $notice['message'] }}</x-entro.notice>
+            <x-comelo.notice :type="$notice['type']">{{ $notice['message'] }}</x-comelo.notice>
         </div>
     @endif
 
     @if ($open)
-        <x-entro.sheet :title="__('Add product')" show="$wire.open" id="add-product" wire:key="add-product-{{ $step }}">
+        <x-comelo.sheet :title="__('Add product')" show="$wire.open" id="add-product" wire:key="add-product-{{ $step }}">
             @if ($places === [])
-                <x-entro.notice type="info">{{ __('There is no place to put it yet: add a place first.') }}</x-entro.notice>
+                <x-comelo.notice type="info">{{ __('There is no place to put it yet: add a place first.') }}</x-comelo.notice>
             @elseif ($step === 'search')
-                <x-entro.field
+                <x-comelo.field
                     :label="__('Name or barcode')"
                     name="query"
                     id="add-product-query"
@@ -462,15 +462,15 @@ new class extends Component {
                     x-init="$el.focus()"
                 />
 
-                <div class="entro-add-product__results" aria-live="polite">
+                <div class="comelo-add-product__results" aria-live="polite">
                     @if (($results['catalog'] ?? []) !== [])
-                        <h3 class="entro-add-product__group">{{ __('Your products') }}</h3>
-                        <ul class="entro-add-product__list">
+                        <h3 class="comelo-add-product__group">{{ __('Your products') }}</h3>
+                        <ul class="comelo-add-product__list">
                             @foreach ($results['catalog'] as $index => $product)
                                 <li wire:key="catalog-{{ $product['product_id'] }}">
-                                    <button type="button" class="entro-add-product__result entro-focus" wire:click="choose('catalog', {{ $index }})">
-                                        <span class="entro-add-product__name">{{ $product['name'] }}</span>
-                                        <span class="entro-add-product__meta">{{ $product['meta'] }}</span>
+                                    <button type="button" class="comelo-add-product__result comelo-focus" wire:click="choose('catalog', {{ $index }})">
+                                        <span class="comelo-add-product__name">{{ $product['name'] }}</span>
+                                        <span class="comelo-add-product__meta">{{ $product['meta'] }}</span>
                                     </button>
                                 </li>
                             @endforeach
@@ -478,75 +478,75 @@ new class extends Component {
                     @endif
 
                     @if (($results['barcode'] ?? null) !== null)
-                        <h3 class="entro-add-product__group">{{ __('Barcode :code', ['code' => $results['barcode']['barcode']]) }}</h3>
-                        <ul class="entro-add-product__list">
+                        <h3 class="comelo-add-product__group">{{ __('Barcode :code', ['code' => $results['barcode']['barcode']]) }}</h3>
+                        <ul class="comelo-add-product__list">
                             <li wire:key="barcode-{{ $results['barcode']['barcode'] }}">
-                                <button type="button" class="entro-add-product__result entro-focus" wire:click="choose('barcode', 0)">
-                                    <span class="entro-add-product__name">{{ $results['barcode']['name'] ?? $results['barcode']['barcode'] }}</span>
-                                    <span class="entro-add-product__meta">{{ $results['barcode']['meta'] }}</span>
+                                <button type="button" class="comelo-add-product__result comelo-focus" wire:click="choose('barcode', 0)">
+                                    <span class="comelo-add-product__name">{{ $results['barcode']['name'] ?? $results['barcode']['barcode'] }}</span>
+                                    <span class="comelo-add-product__meta">{{ $results['barcode']['meta'] }}</span>
                                 </button>
                             </li>
                         </ul>
-                        <x-entro.off-source />
+                        <x-comelo.off-source />
                     @elseif ($barcodeMessage !== null)
-                        <p class="entro-add-product__line">{{ $barcodeMessage }}</p>
+                        <p class="comelo-add-product__line">{{ $barcodeMessage }}</p>
                     @endif
 
                     @if (($results['off'] ?? []) !== [])
-                        <h3 class="entro-add-product__group">{{ __('On Open Food Facts') }}</h3>
-                        <x-entro.off-source />
-                        <ul class="entro-add-product__list">
+                        <h3 class="comelo-add-product__group">{{ __('On Open Food Facts') }}</h3>
+                        <x-comelo.off-source />
+                        <ul class="comelo-add-product__list">
                             @foreach ($results['off'] as $index => $product)
                                 <li wire:key="off-{{ $product['barcode'] }}">
-                                    <button type="button" class="entro-add-product__result entro-focus" wire:click="choose('off', {{ $index }})">
-                                        <span class="entro-add-product__name">{{ $product['name'] }}</span>
-                                        <span class="entro-add-product__meta">{{ $product['meta'] }}</span>
+                                    <button type="button" class="comelo-add-product__result comelo-focus" wire:click="choose('off', {{ $index }})">
+                                        <span class="comelo-add-product__name">{{ $product['name'] }}</span>
+                                        <span class="comelo-add-product__meta">{{ $product['meta'] }}</span>
                                     </button>
                                 </li>
                             @endforeach
                         </ul>
                     @elseif ($results['offUnavailable'] ?? false)
-                        <p class="entro-add-product__line">{{ __('Open Food Facts cannot be searched right now: only your products are shown.') }}</p>
+                        <p class="comelo-add-product__line">{{ __('Open Food Facts cannot be searched right now: only your products are shown.') }}</p>
                     @elseif (($results['external'] ?? false) && ($results['typedBarcode'] ?? null) === null)
-                        <p class="entro-add-product__line">{{ __('Nothing found on Open Food Facts.') }}</p>
+                        <p class="comelo-add-product__line">{{ __('Nothing found on Open Food Facts.') }}</p>
                     @elseif ($canSearchExternal)
-                        <x-entro.button wire:click="searchExternal">{{ __('Search Open Food Facts') }}</x-entro.button>
+                        <x-comelo.button wire:click="searchExternal">{{ __('Search Open Food Facts') }}</x-comelo.button>
                     @elseif ($searched && $offTooShort && ($results['typedBarcode'] ?? null) === null)
-                        <p class="entro-add-product__line">{{ __('Type at least 3 letters to search Open Food Facts too.') }}</p>
+                        <p class="comelo-add-product__line">{{ __('Type at least 3 letters to search Open Food Facts too.') }}</p>
                     @endif
 
-                    <x-entro.button class="entro-add-product__new" wire:click="chooseNew">{{ __('New product') }}</x-entro.button>
+                    <x-comelo.button class="comelo-add-product__new" wire:click="chooseNew">{{ __('New product') }}</x-comelo.button>
                 </div>
             @else
-                <form class="entro-item-sheet__form" wire:submit="add">
-                    <p class="entro-add-product__chosen">
-                        <span class="entro-add-product__name">{{ $choice['source'] === 'new' ? __('New product') : $chosenName }}</span>
+                <form class="comelo-item-sheet__form" wire:submit="add">
+                    <p class="comelo-add-product__chosen">
+                        <span class="comelo-add-product__name">{{ $choice['source'] === 'new' ? __('New product') : $chosenName }}</span>
                         @if ($chosenDetails !== '')
-                            <span class="entro-add-product__meta">{{ $chosenDetails }}</span>
+                            <span class="comelo-add-product__meta">{{ $chosenDetails }}</span>
                         @endif
                     </p>
 
                     @if ($notice !== null)
-                        <x-entro.notice :type="$notice['type']">{{ $notice['message'] }}</x-entro.notice>
+                        <x-comelo.notice :type="$notice['type']">{{ $notice['message'] }}</x-comelo.notice>
                     @endif
 
                     @error(ContractErrorMap::GENERAL)
-                        <x-entro.notice type="error">{{ $message }}</x-entro.notice>
+                        <x-comelo.notice type="error">{{ $message }}</x-comelo.notice>
                     @enderror
 
                     @if ($choice['source'] === 'new')
-                        <x-entro.field :label="__('Name')" name="name" id="add-product-name" :error="$errors->first('name')" wire:model="name" autofocus x-init="$el.focus()" />
+                        <x-comelo.field :label="__('Name')" name="name" id="add-product-name" :error="$errors->first('name')" wire:model="name" autofocus x-init="$el.focus()" />
                         @if (($choice['barcode'] ?? null) !== null)
-                            <p class="entro-item-sheet__details">{{ __('Barcode :code', ['code' => $choice['barcode']]) }}</p>
+                            <p class="comelo-item-sheet__details">{{ __('Barcode :code', ['code' => $choice['barcode']]) }}</p>
                         @endif
-                        <x-entro.field :label="__('Brand')" name="brand" id="add-product-brand" :error="$errors->first('brand')" wire:model="brand" />
+                        <x-comelo.field :label="__('Brand')" name="brand" id="add-product-brand" :error="$errors->first('brand')" wire:model="brand" />
                     @endif
 
                     @if ($choice['source'] !== 'catalog')
-                        <div @class(['entro-field', 'has-error' => $errors->has('shape')])>
-                            <label for="add-product-shape" class="entro-field__label">{{ __('Shape') }}</label>
-                            <div class="entro-field__well">
-                                <select id="add-product-shape" name="shape" class="entro-field__input entro-field__input--select" wire:model="shape">
+                        <div @class(['comelo-field', 'has-error' => $errors->has('shape')])>
+                            <label for="add-product-shape" class="comelo-field__label">{{ __('Shape') }}</label>
+                            <div class="comelo-field__well">
+                                <select id="add-product-shape" name="shape" class="comelo-field__input comelo-field__input--select" wire:model="shape">
                                     <option value="">{{ ($choice['barcode'] ?? null) === null ? __('Other') : __('As found on Open Food Facts') }}</option>
                                     @foreach ($shapes as $value => $shapeName)
                                         @continue(($choice['barcode'] ?? null) === null && $value === 'generic')
@@ -555,12 +555,12 @@ new class extends Component {
                                 </select>
                             </div>
                             @error('shape')
-                                <p class="entro-field__error">{{ $message }}</p>
+                                <p class="comelo-field__error">{{ $message }}</p>
                             @enderror
                         </div>
                     @endif
 
-                    <x-entro.field
+                    <x-comelo.field
                         :label="__('How many')"
                         name="count"
                         id="add-product-count"
@@ -572,7 +572,7 @@ new class extends Component {
                         :autofocus="$choice['source'] !== 'new'"
                         :x-init="$choice['source'] !== 'new' ? '$el.focus()' : null"
                     />
-                    <x-entro.field
+                    <x-comelo.field
                         :label="__('Expiry date')"
                         name="expiryDate"
                         id="add-product-expiry"
@@ -581,33 +581,33 @@ new class extends Component {
                         :error="$errors->first('expiryDate')"
                         wire:model="expiryDate"
                     />
-                    <label class="entro-check">
-                        <input type="checkbox" class="entro-check__box entro-focus" wire:model="expiryMonthOnly">
+                    <label class="comelo-check">
+                        <input type="checkbox" class="comelo-check__box comelo-focus" wire:model="expiryMonthOnly">
                         <span>{{ __('Only month and year') }}</span>
                     </label>
                     @error('expiryMonthOnly')
-                        <p class="entro-field__error">{{ $message }}</p>
+                        <p class="comelo-field__error">{{ $message }}</p>
                     @enderror
-                    <div @class(['entro-field', 'has-error' => $errors->has('placeId')])>
-                        <label for="add-product-place" class="entro-field__label">{{ __('Place') }}</label>
-                        <div class="entro-field__well">
-                            <select id="add-product-place" name="placeId" class="entro-field__input entro-field__input--select" wire:model="placeId">
+                    <div @class(['comelo-field', 'has-error' => $errors->has('placeId')])>
+                        <label for="add-product-place" class="comelo-field__label">{{ __('Place') }}</label>
+                        <div class="comelo-field__well">
+                            <select id="add-product-place" name="placeId" class="comelo-field__input comelo-field__input--select" wire:model="placeId">
                                 @foreach ($places as $place)
                                     <option value="{{ $place->getKey() }}" wire:key="place-{{ $place->getKey() }}">{{ $place->name }}</option>
                                 @endforeach
                             </select>
                         </div>
                         @error('placeId')
-                            <p class="entro-field__error">{{ $message }}</p>
+                            <p class="comelo-field__error">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="entro-item-sheet__actions">
-                        <x-entro.button wire:click="back">{{ __('Back') }}</x-entro.button>
-                        <x-entro.button type="submit" variant="primary">{{ __('Add') }}</x-entro.button>
+                    <div class="comelo-item-sheet__actions">
+                        <x-comelo.button wire:click="back">{{ __('Back') }}</x-comelo.button>
+                        <x-comelo.button type="submit" variant="primary">{{ __('Add') }}</x-comelo.button>
                     </div>
                 </form>
             @endif
-        </x-entro.sheet>
+        </x-comelo.sheet>
     @endif
 </div>

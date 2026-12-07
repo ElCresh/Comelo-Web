@@ -22,7 +22,7 @@ class ClosedRegistrationPageTest extends TestCase
 
     public function test_closed_registration_hides_link_and_page(): void
     {
-        config(['entro.registration_open' => false]);
+        config(['comelo.registration_open' => false]);
 
         $this->get('/login')
             ->assertOk()
@@ -38,7 +38,7 @@ class ClosedRegistrationPageTest extends TestCase
 
     public function test_closed_registration_opens_with_a_valid_invitation(): void
     {
-        config(['entro.registration_open' => false]);
+        config(['comelo.registration_open' => false]);
         $token = $this->token();
 
         $this->get("/invite/{$token}")->assertOk()->assertSee(route('register'), false);
@@ -47,7 +47,7 @@ class ClosedRegistrationPageTest extends TestCase
 
     public function test_closed_registration_stays_shut_after_the_invitation_expires(): void
     {
-        config(['entro.registration_open' => false]);
+        config(['comelo.registration_open' => false]);
         $token = $this->token();
 
         $this->get("/invite/{$token}")->assertOk();
@@ -58,7 +58,7 @@ class ClosedRegistrationPageTest extends TestCase
 
     public function test_invitation_expiring_before_submit_shows_the_error(): void
     {
-        config(['entro.registration_open' => false]);
+        config(['comelo.registration_open' => false]);
         $token = $this->token();
 
         $this->from('/register')->get("/invite/{$token}");
@@ -72,7 +72,7 @@ class ClosedRegistrationPageTest extends TestCase
             'password_confirmation' => 'correct horse battery',
         ])
             ->assertRedirect('/register')
-            ->assertSessionHasErrors(['email' => __('entro.errors.registration_closed')]);
+            ->assertSessionHasErrors(['email' => __('comelo.errors.registration_closed')]);
 
         $this->assertGuest();
         $this->assertDatabaseMissing('users', ['email' => 'marco@example.com']);

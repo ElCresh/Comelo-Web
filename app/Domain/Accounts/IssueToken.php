@@ -28,7 +28,7 @@ class IssueToken
         $user = User::where('email', Str::lower($input['email']))->first();
 
         if ($user === null || ! Hash::check($input['password'], $user->password)) {
-            throw ValidationException::withMessages(['email' => __('entro.auth.failed')]);
+            throw ValidationException::withMessages(['email' => __('comelo.auth.failed')]);
         }
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
@@ -45,7 +45,7 @@ class IssueToken
     {
         if ($code === null || trim($code) === '') {
             throw CodedValidationException::withCode('two_factor_required', [
-                'two_factor_code' => __('entro.auth.two_factor_code_required'),
+                'two_factor_code' => __('comelo.auth.two_factor_code_required'),
             ]);
         }
 
@@ -65,6 +65,6 @@ class IssueToken
             return;
         }
 
-        throw ValidationException::withMessages(['two_factor_code' => __('entro.auth.two_factor_code_invalid')]);
+        throw ValidationException::withMessages(['two_factor_code' => __('comelo.auth.two_factor_code_invalid')]);
     }
 }

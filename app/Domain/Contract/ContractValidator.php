@@ -18,7 +18,7 @@ class ContractValidator
      * Base URI under which the contract components are registered, so that the
      * document's local references (#/components/schemas/...) resolve.
      */
-    public const BASE_ID = 'https://entro.invalid/contract';
+    public const BASE_ID = 'https://comelo.invalid/contract';
 
     private const MAX_ERRORS = 100;
 

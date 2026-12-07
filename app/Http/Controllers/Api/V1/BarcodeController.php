@@ -18,11 +18,11 @@ class BarcodeController extends Controller
         $classified = Barcode::classify($code);
 
         if ($classified['normalized'] === null) {
-            throw CodedValidationException::withCode('invalid_barcode', ['code' => __('entro.errors.invalid_barcode')]);
+            throw CodedValidationException::withCode('invalid_barcode', ['code' => __('comelo.errors.invalid_barcode')]);
         }
 
         if ($classified['restricted']) {
-            throw CodedValidationException::withCode('restricted_barcode', ['code' => __('entro.errors.restricted_barcode')]);
+            throw CodedValidationException::withCode('restricted_barcode', ['code' => __('comelo.errors.restricted_barcode')]);
         }
 
         try {

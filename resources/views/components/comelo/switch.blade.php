@@ -12,9 +12,9 @@
     $describedBy = trim(($hint ? $id.'-hint ' : '').($error ? $id.'-error' : ''));
 @endphp
 
-<div @class(['entro-switch', 'has-error' => filled($error)]) x-data>
-    <label class="entro-switch__row" for="{{ $id }}">
-        <span class="entro-switch__label">{{ $label }}</span>
+<div @class(['comelo-switch', 'has-error' => filled($error)]) x-data>
+    <label class="comelo-switch__row" for="{{ $id }}">
+        <span class="comelo-switch__label">{{ $label }}</span>
         <input
             type="checkbox"
             role="switch"
@@ -26,14 +26,14 @@
             @checked($checked)
             @if ($error) aria-invalid="true" @endif
             @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
-            {{ $attributes->class(['entro-switch__input', 'entro-focus']) }}
+            {{ $attributes->class(['comelo-switch__input', 'comelo-focus']) }}
         >
-        <span class="entro-switch__track" aria-hidden="true"><span class="entro-switch__knob"></span></span>
+        <span class="comelo-switch__track" aria-hidden="true"><span class="comelo-switch__knob"></span></span>
     </label>
     @if ($hint)
-        <p id="{{ $id }}-hint" class="entro-field__hint">{{ $hint }}</p>
+        <p id="{{ $id }}-hint" class="comelo-field__hint">{{ $hint }}</p>
     @endif
     @if ($error)
-        <p id="{{ $id }}-error" class="entro-field__error">{{ $error }}</p>
+        <p id="{{ $id }}-error" class="comelo-field__error">{{ $error }}</p>
     @endif
 </div>

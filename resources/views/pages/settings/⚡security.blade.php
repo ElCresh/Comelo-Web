@@ -217,15 +217,15 @@ new class extends Component {
 };
 ?>
 
-<main class="entro-settings-page" x-data="{ open: false }">
-    <h2 class="entro-settings-page__title">{{ __('Security') }}</h2>
+<main class="comelo-settings-page" x-data="{ open: false }">
+    <h2 class="comelo-settings-page__title">{{ __('Security') }}</h2>
 
-    <section class="entro-settings-section" aria-labelledby="password-title">
-        <h3 id="password-title" class="entro-settings-section__title">{{ __('Update password') }}</h3>
-        <p class="entro-settings-section__text">{{ __('Ensure your account is using a long, random password to stay secure') }}</p>
+    <section class="comelo-settings-section" aria-labelledby="password-title">
+        <h3 id="password-title" class="comelo-settings-section__title">{{ __('Update password') }}</h3>
+        <p class="comelo-settings-section__text">{{ __('Ensure your account is using a long, random password to stay secure') }}</p>
 
-        <form wire:submit="updatePassword" class="entro-settings-section" novalidate>
-            <x-entro.field
+        <form wire:submit="updatePassword" class="comelo-settings-section" novalidate>
+            <x-comelo.field
                 name="current_password"
                 type="password"
                 :label="__('Current password')"
@@ -234,7 +234,7 @@ new class extends Component {
                 required
                 autocomplete="current-password"
             />
-            <x-entro.field
+            <x-comelo.field
                 name="password"
                 type="password"
                 :label="__('New password')"
@@ -243,7 +243,7 @@ new class extends Component {
                 required
                 autocomplete="new-password"
             />
-            <x-entro.field
+            <x-comelo.field
                 name="password_confirmation"
                 type="password"
                 :label="__('Confirm password')"
@@ -252,32 +252,32 @@ new class extends Component {
                 autocomplete="new-password"
             />
 
-            <div class="entro-settings-section__actions">
-                <x-entro.button variant="primary" type="submit" data-test="update-password-button">{{ __('Save') }}</x-entro.button>
+            <div class="comelo-settings-section__actions">
+                <x-comelo.button variant="primary" type="submit" data-test="update-password-button">{{ __('Save') }}</x-comelo.button>
             </div>
 
             <div role="status">
                 @if ($passwordSaved)
-                    <x-entro.notice type="info">{{ __('Saved.') }}</x-entro.notice>
+                    <x-comelo.notice type="info">{{ __('Saved.') }}</x-comelo.notice>
                 @endif
             </div>
         </form>
     </section>
 
     @if ($canManageTwoFactor)
-        <section class="entro-settings-section" aria-labelledby="two-factor-title">
-            <h3 id="two-factor-title" class="entro-settings-section__title">{{ __('Two-factor authentication') }}</h3>
+        <section class="comelo-settings-section" aria-labelledby="two-factor-title">
+            <h3 id="two-factor-title" class="comelo-settings-section__title">{{ __('Two-factor authentication') }}</h3>
 
             @if ($twoFactorEnabled)
-                <p class="entro-settings-section__text">{{ __('You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.') }}</p>
+                <p class="comelo-settings-section__text">{{ __('You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.') }}</p>
 
-                <div class="entro-settings-section__actions">
-                    <x-entro.button variant="danger" x-on:click="open = true" data-test="disable-two-factor-button">{{ __('Disable 2FA') }}</x-entro.button>
+                <div class="comelo-settings-section__actions">
+                    <x-comelo.button variant="danger" x-on:click="open = true" data-test="disable-two-factor-button">{{ __('Disable 2FA') }}</x-comelo.button>
                 </div>
 
                 <livewire:pages::settings.two-factor.recovery-codes />
 
-                <x-entro.confirm-sheet
+                <x-comelo.confirm-sheet
                     id="disable-two-factor"
                     :title="__('Disable two-factor authentication?')"
                     :message="__('Your account will be protected by the password alone. You can enable two-factor authentication again at any time.')"
@@ -288,22 +288,22 @@ new class extends Component {
                     data-test="confirm-disable-two-factor-button"
                 />
             @elseif ($settingUp)
-                <p class="entro-settings-section__text">{{ __('To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app.') }}</p>
+                <p class="comelo-settings-section__text">{{ __('To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app.') }}</p>
 
                 @error('setupData')
-                    <x-entro.notice type="error">{{ $message }}</x-entro.notice>
+                    <x-comelo.notice type="error">{{ $message }}</x-comelo.notice>
                 @enderror
 
                 @if ($qrCodeSvg !== '')
-                    <div class="entro-qr" role="img" aria-label="{{ __('QR code for your authenticator app') }}">{!! $qrCodeSvg !!}</div>
+                    <div class="comelo-qr" role="img" aria-label="{{ __('QR code for your authenticator app') }}">{!! $qrCodeSvg !!}</div>
 
-                    <p class="entro-settings-section__text">{{ __('or, enter the code manually') }}</p>
-                    <p class="entro-settings-section__key" data-test="manual-setup-key">{{ $manualSetupKey }}</p>
+                    <p class="comelo-settings-section__text">{{ __('or, enter the code manually') }}</p>
+                    <p class="comelo-settings-section__key" data-test="manual-setup-key">{{ $manualSetupKey }}</p>
                 @endif
 
                 @if ($requiresConfirmation)
-                    <form wire:submit="confirmTwoFactor" class="entro-settings-section" novalidate>
-                        <x-entro.field
+                    <form wire:submit="confirmTwoFactor" class="comelo-settings-section" novalidate>
+                        <x-comelo.field
                             name="code"
                             :label="__('Authentication code')"
                             :hint="__('Enter the 6-digit code from your authenticator app.')"
@@ -315,22 +315,22 @@ new class extends Component {
                             required
                         />
 
-                        <div class="entro-settings-section__actions">
-                            <x-entro.button variant="primary" type="submit" data-test="confirm-two-factor-button">{{ __('Confirm') }}</x-entro.button>
-                            <x-entro.button wire:click="cancelTwoFactorSetup">{{ __('Cancel') }}</x-entro.button>
+                        <div class="comelo-settings-section__actions">
+                            <x-comelo.button variant="primary" type="submit" data-test="confirm-two-factor-button">{{ __('Confirm') }}</x-comelo.button>
+                            <x-comelo.button wire:click="cancelTwoFactorSetup">{{ __('Cancel') }}</x-comelo.button>
                         </div>
                     </form>
                 @else
-                    <div class="entro-settings-section__actions">
-                        <x-entro.button variant="primary" wire:click="finishSetup">{{ __('Continue') }}</x-entro.button>
-                        <x-entro.button wire:click="cancelTwoFactorSetup">{{ __('Cancel') }}</x-entro.button>
+                    <div class="comelo-settings-section__actions">
+                        <x-comelo.button variant="primary" wire:click="finishSetup">{{ __('Continue') }}</x-comelo.button>
+                        <x-comelo.button wire:click="cancelTwoFactorSetup">{{ __('Cancel') }}</x-comelo.button>
                     </div>
                 @endif
             @else
-                <p class="entro-settings-section__text">{{ __('When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.') }}</p>
+                <p class="comelo-settings-section__text">{{ __('When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.') }}</p>
 
-                <div class="entro-settings-section__actions">
-                    <x-entro.button variant="primary" wire:click="startTwoFactorSetup" data-test="enable-two-factor-button">{{ __('Enable 2FA') }}</x-entro.button>
+                <div class="comelo-settings-section__actions">
+                    <x-comelo.button variant="primary" wire:click="startTwoFactorSetup" data-test="enable-two-factor-button">{{ __('Enable 2FA') }}</x-comelo.button>
                 </div>
             @endif
         </section>

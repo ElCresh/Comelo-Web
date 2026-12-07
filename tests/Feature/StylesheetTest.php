@@ -16,10 +16,10 @@ class StylesheetTest extends TestCase
 
         $css = file_get_contents(public_path('build/'.$manifest['resources/css/app.css']['file']));
 
-        $this->assertStringContainsString('--entro-color-paper', $css);
+        $this->assertStringContainsString('--comelo-color-paper', $css);
         $this->assertStringContainsString('.dark', $css);
-        $this->assertStringContainsString('--entro-evening-wood-veil', $css);
+        $this->assertStringContainsString('--comelo-evening-wood-veil', $css);
         $this->assertStringContainsString('PatrickHand', $css);
-        $this->assertStringContainsString('.entro-wood', $css);
+        $this->assertStringContainsString('.comelo-wood', $css);
     }
 }

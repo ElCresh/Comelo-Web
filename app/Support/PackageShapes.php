@@ -31,7 +31,7 @@ class PackageShapes
 
     /**
      * @param  string  $shape  shape name; unknown names fall back to "generic"
-     * @param  string|null  $fill  "#rrggbb" or a token name such as "entro-color-cream"; anything else keeps the base colour
+     * @param  string|null  $fill  "#rrggbb" or a token name such as "comelo-color-cream"; anything else keeps the base colour
      * @param  string  $uid  key that makes the ids of this instance unique in the page
      */
     public static function render(string $shape, ?string $fill, string $uid): string
@@ -47,7 +47,7 @@ class PackageShapes
         $color = self::color($fill);
 
         if ($color !== null) {
-            $svg = preg_replace('/<svg\b/', '<svg style="--entro-fill: '.$color.'; color: var(--entro-fill)"', $svg, 1) ?? $svg;
+            $svg = preg_replace('/<svg\b/', '<svg style="--comelo-fill: '.$color.'; color: var(--comelo-fill)"', $svg, 1) ?? $svg;
         }
 
         return $svg;
@@ -112,7 +112,7 @@ class PackageShapes
             return $fill;
         }
 
-        if (preg_match('/^entro-[a-z0-9-]+$/', $fill) === 1) {
+        if (preg_match('/^comelo-[a-z0-9-]+$/', $fill) === 1) {
             return "var(--{$fill})";
         }
 

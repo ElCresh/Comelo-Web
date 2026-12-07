@@ -74,7 +74,7 @@ class PurgeDeletedHouseholdsTest extends TestCase
         $this->assertSame(2, $recentBefore['household_members']);
         $this->assertSame(1, $recentBefore['items']);
 
-        $this->artisan('entro:purge-deleted-households')
+        $this->artisan('comelo:purge-deleted-households')
             ->expectsOutput('Purged 1 deleted household(s).')
             ->assertSuccessful();
 
@@ -88,7 +88,7 @@ class PurgeDeletedHouseholdsTest extends TestCase
     {
         $this->seedHousehold(now()->subDays(1));
 
-        $this->artisan('entro:purge-deleted-households')->expectsOutput('Purged 0 deleted household(s).')->assertSuccessful();
+        $this->artisan('comelo:purge-deleted-households')->expectsOutput('Purged 0 deleted household(s).')->assertSuccessful();
     }
 
     public function test_a_failing_household_does_not_stop_the_others(): void
@@ -103,7 +103,7 @@ class PurgeDeletedHouseholdsTest extends TestCase
         });
         Log::spy();
 
-        $this->artisan('entro:purge-deleted-households')
+        $this->artisan('comelo:purge-deleted-households')
             ->expectsOutputToContain("Could not purge household {$failing->id}: Disk full.")
             ->expectsOutput('Purged 1 deleted household(s), 1 failed.')
             ->assertFailed();
@@ -116,7 +116,7 @@ class PurgeDeletedHouseholdsTest extends TestCase
     public function test_is_scheduled_daily(): void
     {
         $event = collect(app(Schedule::class)->events())
-            ->first(fn ($event) => str_contains($event->command, 'entro:purge-deleted-households'));
+            ->first(fn ($event) => str_contains($event->command, 'comelo:purge-deleted-households'));
 
         $this->assertNotNull($event);
         $this->assertSame('0 0 * * *', $event->expression);

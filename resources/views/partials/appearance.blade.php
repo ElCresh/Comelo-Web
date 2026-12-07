@@ -20,7 +20,7 @@
         }
 
         // Applies an appearance on the page at once: 'system', 'light' or 'dark'.
-        window.entroSetAppearance = function (value) {
+        window.comeloSetAppearance = function (value) {
             current = value === 'dark' || value === 'light' ? value : 'system';
             apply();
         };

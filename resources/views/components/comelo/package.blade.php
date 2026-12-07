@@ -43,22 +43,22 @@
 
 <{{ $tag }}
     @if ($href) href="{{ $href }}" @else type="button" @endif
-    {{ $attributes->class(['entro-package', 'entro-focus']) }}
+    {{ $attributes->class(['comelo-package', 'comelo-focus']) }}
     data-urgency="{{ $level->value }}"
     data-shape="{{ $shapeName }}"
     style="{{ $style }}"
 >
-    <span class="entro-package__shape" aria-hidden="true">{!! PackageShapes::render($shapeName, $fill ?? 'entro-color-package-'.$shapeName, (string) $uid) !!}</span>
-    <span class="entro-package__zone">
-        <span class="entro-package__push-top"></span>
-        <span class="entro-package__space"></span>
-        <span class="entro-package__label">
-            <span class="entro-package__name">{{ $name }}</span>
+    <span class="comelo-package__shape" aria-hidden="true">{!! PackageShapes::render($shapeName, $fill ?? 'comelo-color-package-'.$shapeName, (string) $uid) !!}</span>
+    <span class="comelo-package__zone">
+        <span class="comelo-package__push-top"></span>
+        <span class="comelo-package__space"></span>
+        <span class="comelo-package__label">
+            <span class="comelo-package__name">{{ $name }}</span>
             @if ($due !== '')
-                <span class="entro-package__due">{{ $due }}</span>
+                <span class="comelo-package__due">{{ $due }}</span>
             @endif
         </span>
-        <span class="entro-package__space"></span>
-        <span class="entro-package__push-bottom"></span>
+        <span class="comelo-package__space"></span>
+        <span class="comelo-package__push-bottom"></span>
     </span>
 </{{ $tag }}>

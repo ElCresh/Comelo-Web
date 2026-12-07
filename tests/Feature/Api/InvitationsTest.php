@@ -174,7 +174,7 @@ class InvitationsTest extends TestCase
     {
         [$owner, $household] = $this->ownerWithHousehold();
         [, $token] = $this->invite($owner, $household);
-        config(['entro.registration_open' => false]);
+        config(['comelo.registration_open' => false]);
 
         $this->postJson('/api/v1/auth/register', [
             'name' => 'Marco', 'email' => 'marco@example.com', 'password' => 'correct horse battery',
@@ -189,7 +189,7 @@ class InvitationsTest extends TestCase
         [$owner, $household] = $this->ownerWithHousehold();
         [$id, $token] = $this->invite($owner, $household);
         HouseholdInvitation::whereKey($id)->update(['expires_at' => now()->subMinute()]);
-        config(['entro.registration_open' => false]);
+        config(['comelo.registration_open' => false]);
         $users = User::count();
         $households = Household::count();
 

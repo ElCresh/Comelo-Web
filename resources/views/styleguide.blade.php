@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Style guide - {{ config('app.name', 'Entro') }}</title>
+    <title>Style guide - {{ config('app.name', 'Comelo') }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     <style>
         .styleguide {
             margin: 0;
-            background: var(--entro-color-wood-dark-bottom);
-            color: var(--entro-color-cream);
-            font-family: var(--entro-font-body), ui-sans-serif, system-ui, sans-serif;
+            background: var(--comelo-color-wood-dark-bottom);
+            color: var(--comelo-color-cream);
+            font-family: var(--comelo-font-body), ui-sans-serif, system-ui, sans-serif;
         }
 
         .styleguide-intro {
@@ -24,7 +24,7 @@
 
         .styleguide-intro h1 {
             margin: 0 0 0.25rem;
-            font-family: var(--entro-font-title), Georgia, serif;
+            font-family: var(--comelo-font-title), Georgia, serif;
             font-size: 1.5rem;
             font-weight: 600;
         }
@@ -57,16 +57,16 @@
 
         .styleguide-caption {
             margin: 0;
-            font-family: var(--entro-font-title), Georgia, serif;
+            font-family: var(--comelo-font-title), Georgia, serif;
             font-size: 1.25rem;
             font-weight: 600;
-            color: var(--entro-color-cream);
+            color: var(--comelo-color-cream);
         }
 
         .styleguide-screen {
             overflow: hidden;
-            border-radius: var(--entro-radius-sheet);
-            box-shadow: 0 6px 18px var(--entro-color-sheet-handle);
+            border-radius: var(--comelo-radius-sheet);
+            box-shadow: 0 6px 18px var(--comelo-color-sheet-handle);
         }
 
         .styleguide-pantry {
@@ -92,22 +92,22 @@
             }
         }
 
-        .styleguide-screen > .entro-wall {
+        .styleguide-screen > .comelo-wall {
             container: styleguide / inline-size;
         }
 
         .styleguide-panel {
             padding: 0.75rem 0.75rem 1rem;
-            border-radius: var(--entro-radius-sheet);
+            border-radius: var(--comelo-radius-sheet);
         }
 
         .styleguide-subtitle {
             margin: 0 0 0.5rem;
-            font-family: var(--entro-font-title), Georgia, serif;
+            font-family: var(--comelo-font-title), Georgia, serif;
             font-size: 1rem;
             font-weight: 600;
-            color: var(--entro-color-cream);
-            text-shadow: var(--entro-shadow-engrave-on-dark);
+            color: var(--comelo-color-cream);
+            text-shadow: var(--comelo-shadow-engrave-on-dark);
         }
 
         .styleguide-tab-strip {
@@ -115,12 +115,12 @@
             gap: 0.25rem;
             max-width: 12rem;
             padding: 0.5rem 0;
-            border-right: 0.375rem solid var(--entro-color-paper);
+            border-right: 0.375rem solid var(--comelo-color-paper);
         }
 
         .styleguide-details {
             margin: 0;
-            color: var(--entro-color-ink-muted);
+            color: var(--comelo-color-ink-muted);
         }
 
         .styleguide-actions {
@@ -133,8 +133,8 @@
             grid-column: 1 / -1;
         }
 
-        .styleguide-settings .entro-page,
-        .styleguide-settings .entro-settings {
+        .styleguide-settings .comelo-page,
+        .styleguide-settings .comelo-settings {
             min-height: 0;
         }
 
@@ -142,7 +142,7 @@
             display: flex;
         }
 
-        .styleguide-door .entro-door {
+        .styleguide-door .comelo-door {
             flex: 1;
             min-height: 34rem;
         }
@@ -205,7 +205,7 @@
 @endphp
 
 <header class="styleguide-intro">
-    <h1>Entro style guide</h1>
+    <h1>Comelo style guide</h1>
     <p>Every pantry component in day light and in evening light, side by side. Only available locally or with debug enabled.</p>
 </header>
 
@@ -216,12 +216,12 @@
             <h2 id="sg-{{ $mode }}" class="styleguide-caption">{{ $caption }}</h2>
 
             <div class="styleguide-screen">
-                <x-entro.wood-bar :title="__('Use soon')" settings-href="#settings" :heading-level="3" />
+                <x-comelo.wood-bar :title="__('Use soon')" settings-href="#settings" :heading-level="3" />
 
-                <x-entro.wall>
-                    <x-entro.shelf :label="__('Use soon')">
+                <x-comelo.wall>
+                    <x-comelo.shelf :label="__('Use soon')">
                         @foreach ($showcase as $i => $item)
-                            <x-entro.package
+                            <x-comelo.package
                                 :name="$item['name']"
                                 :urgency="$item['urgency']"
                                 :expiry-label="$item['label']"
@@ -230,20 +230,20 @@
                                 x-on:click="open = true"
                             />
                         @endforeach
-                    </x-entro.shelf>
+                    </x-comelo.shelf>
 
                     <div class="styleguide-pantry">
                         <nav class="styleguide-tabs" aria-label="Places">
                             @foreach ($places as $place)
-                                <x-entro.place-tab :place="$place" :active="$loop->first" />
+                                <x-comelo.place-tab :place="$place" :active="$loop->first" />
                             @endforeach
                         </nav>
 
-                        <x-entro.pad :title="__('The whole pantry')" :heading-level="3">
+                        <x-comelo.pad :title="__('The whole pantry')" :heading-level="3">
                             @foreach ($places as $place)
-                                <x-entro.place-divider :place="$place" :count="count($rows[$place->type])" :heading-level="4" />
+                                <x-comelo.place-divider :place="$place" :count="count($rows[$place->type])" :heading-level="4" />
                                 @foreach ($rows[$place->type] as $row)
-                                    <x-entro.pad-row
+                                    <x-comelo.pad-row
                                         :name="$row['name']"
                                         :quantity="$row['quantity']"
                                         :urgency="$row['urgency']"
@@ -255,117 +255,117 @@
                             @endforeach
 
                             <x-slot:footer>
-                                <x-entro.button variant="primary">+ {{ __('Add product') }}</x-entro.button>
+                                <x-comelo.button variant="primary">+ {{ __('Add product') }}</x-comelo.button>
                             </x-slot:footer>
-                        </x-entro.pad>
+                        </x-comelo.pad>
                     </div>
-                </x-entro.wall>
+                </x-comelo.wall>
             </div>
 
-            <x-entro.wall class="styleguide-panel">
+            <x-comelo.wall class="styleguide-panel">
                 <h3 class="styleguide-subtitle">Empty showcase</h3>
-                <x-entro.shelf />
-            </x-entro.wall>
+                <x-comelo.shelf />
+            </x-comelo.wall>
 
-            <x-entro.wall class="styleguide-panel">
+            <x-comelo.wall class="styleguide-panel">
                 <h3 class="styleguide-subtitle">Place tabs</h3>
                 <div class="styleguide-tab-strip">
                     @foreach ($places as $place)
-                        <x-entro.place-tab :place="$place" :active="$loop->index === 1" />
+                        <x-comelo.place-tab :place="$place" :active="$loop->index === 1" />
                     @endforeach
                 </div>
-            </x-entro.wall>
+            </x-comelo.wall>
 
-            <x-entro.wall class="styleguide-panel">
+            <x-comelo.wall class="styleguide-panel">
                 <h3 class="styleguide-subtitle">Product sheet</h3>
-                <x-entro.sheet title="Passata di pomodoro biologica con basilico fresco" inline>
+                <x-comelo.sheet title="Passata di pomodoro biologica con basilico fresco" inline>
                     <p class="styleguide-details">31 marzo 2027 · 700 g</p>
 
-                    <x-entro.notice type="info">Il prodotto è stato aggiornato.</x-entro.notice>
-                    <x-entro.notice type="warning">La quantità era già cambiata su un altro dispositivo.</x-entro.notice>
-                    <x-entro.notice type="error">Questa azione non è consentita.</x-entro.notice>
+                    <x-comelo.notice type="info">Il prodotto è stato aggiornato.</x-comelo.notice>
+                    <x-comelo.notice type="warning">La quantità era già cambiata su un altro dispositivo.</x-comelo.notice>
+                    <x-comelo.notice type="error">Questa azione non è consentita.</x-comelo.notice>
 
-                    <x-entro.field label="Nombre del producto" name="{{ $mode }}-name" value="Mermelada de naranja amarga" />
-                    <x-entro.field label="Codice a barre" name="{{ $mode }}-barcode" value="12345" error="Il codice a barre non è valido." />
-                    <x-entro.field label="Ricerca" name="{{ $mode }}-search" type="search" placeholder="{{ __('Search a product…') }}" hint="Nome o codice a barre" />
+                    <x-comelo.field label="Nombre del producto" name="{{ $mode }}-name" value="Mermelada de naranja amarga" />
+                    <x-comelo.field label="Codice a barre" name="{{ $mode }}-barcode" value="12345" error="Il codice a barre non è valido." />
+                    <x-comelo.field label="Ricerca" name="{{ $mode }}-search" type="search" placeholder="{{ __('Search a product…') }}" hint="Nome o codice a barre" />
 
                     <div class="styleguide-actions">
-                        <x-entro.button variant="primary" class="is-wide">{{ __('Used up') }}</x-entro.button>
-                        <x-entro.button>{{ __('Use some') }}</x-entro.button>
-                        <x-entro.button>{{ __('Thrown away') }}</x-entro.button>
-                        <x-entro.button href="#move">{{ __('Move') }}</x-entro.button>
-                        <x-entro.button disabled>{{ __('Edit') }}</x-entro.button>
+                        <x-comelo.button variant="primary" class="is-wide">{{ __('Used up') }}</x-comelo.button>
+                        <x-comelo.button>{{ __('Use some') }}</x-comelo.button>
+                        <x-comelo.button>{{ __('Thrown away') }}</x-comelo.button>
+                        <x-comelo.button href="#move">{{ __('Move') }}</x-comelo.button>
+                        <x-comelo.button disabled>{{ __('Edit') }}</x-comelo.button>
                     </div>
-                </x-entro.sheet>
+                </x-comelo.sheet>
 
                 <p class="styleguide-hint">
-                    <x-entro.button x-on:click="open = true">Open the sheet as a dialog</x-entro.button>
+                    <x-comelo.button x-on:click="open = true">Open the sheet as a dialog</x-comelo.button>
                 </p>
-            </x-entro.wall>
+            </x-comelo.wall>
 
             <div class="styleguide-screen styleguide-settings">
-                <x-entro.settings-layout :title="__('Appearance')" back-href="#settings" :back-label="__('Settings')">
+                <x-comelo.settings-layout :title="__('Appearance')" back-href="#settings" :back-label="__('Settings')">
                     <x-slot:menu>
-                        <x-entro.settings-menu
+                        <x-comelo.settings-menu
                             :items="[['account', __('Account'), '#account'], ['security', __('Security'), '#security'], ['appearance', __('Appearance'), '#appearance'], ['preferences', __('Preferences'), '#preferences'], ['households', __('Households'), '#households']]"
                             active="appearance"
                         />
                     </x-slot:menu>
 
                     <div class="styleguide-stack">
-                        <x-entro.choice-group :name="$mode.'-appearance'" label="Appearance" :options="['light' => 'Day', 'dark' => 'Evening', 'system' => 'Automatic']" value="dark" />
-                        <x-entro.choice-group :name="$mode.'-language'" label="Language" :options="['en' => 'English', 'it' => 'Italiano']" value="it" error="Pick a language." />
-                        <x-entro.switch :name="$mode.'-reminders'" label="Daily reminder" hint="A notification when something expires soon." :checked="true" />
-                        <x-entro.switch :name="$mode.'-digest'" label="Weekly summary" />
-                        <x-entro.time-field :name="$mode.'-time'" label="Reminder time" value="08:30" />
-                        <x-entro.time-field :name="$mode.'-time-bad'" label="Quiet hours until" value="25:00" error="Enter a valid time." />
+                        <x-comelo.choice-group :name="$mode.'-appearance'" label="Appearance" :options="['light' => 'Day', 'dark' => 'Evening', 'system' => 'Automatic']" value="dark" />
+                        <x-comelo.choice-group :name="$mode.'-language'" label="Language" :options="['en' => 'English', 'it' => 'Italiano']" value="it" error="Pick a language." />
+                        <x-comelo.switch :name="$mode.'-reminders'" label="Daily reminder" hint="A notification when something expires soon." :checked="true" />
+                        <x-comelo.switch :name="$mode.'-digest'" label="Weekly summary" />
+                        <x-comelo.time-field :name="$mode.'-time'" label="Reminder time" value="08:30" />
+                        <x-comelo.time-field :name="$mode.'-time-bad'" label="Quiet hours until" value="25:00" error="Enter a valid time." />
 
                         <div>
-                            <x-entro.list-row title="Casa di Andrea" subtitle="Proprietaria, 3 membri">
+                            <x-comelo.list-row title="Casa di Andrea" subtitle="Proprietaria, 3 membri">
                                 <x-slot:actions>
-                                    <x-entro.button>Open</x-entro.button>
+                                    <x-comelo.button>Open</x-comelo.button>
                                 </x-slot:actions>
-                            </x-entro.list-row>
-                            <x-entro.list-row title="Mariana Fernández-Castellanos de la Vega" subtitle="Invito: scade tra 5 giorni">
+                            </x-comelo.list-row>
+                            <x-comelo.list-row title="Mariana Fernández-Castellanos de la Vega" subtitle="Invito: scade tra 5 giorni">
                                 <x-slot:actions>
-                                    <x-entro.button>Cancel</x-entro.button>
-                                    <x-entro.button variant="danger" x-on:click="confirm = true">Remove</x-entro.button>
+                                    <x-comelo.button>Cancel</x-comelo.button>
+                                    <x-comelo.button variant="danger" x-on:click="confirm = true">Remove</x-comelo.button>
                                 </x-slot:actions>
-                            </x-entro.list-row>
+                            </x-comelo.list-row>
                         </div>
                     </div>
-                </x-entro.settings-layout>
+                </x-comelo.settings-layout>
             </div>
 
             <div class="styleguide-screen styleguide-door">
-                <x-entro.shelf-card label="Sign in" :uid="$mode.'-door'">
-                    <x-entro.field label="Email" name="{{ $mode }}-door-email" type="email" value="andrea@example.com" />
-                    <x-entro.field label="Password" name="{{ $mode }}-door-password" type="password" />
-                    <x-entro.button variant="primary">Sign in</x-entro.button>
-                </x-entro.shelf-card>
+                <x-comelo.shelf-card label="Sign in" :uid="$mode.'-door'">
+                    <x-comelo.field label="Email" name="{{ $mode }}-door-email" type="email" value="andrea@example.com" />
+                    <x-comelo.field label="Password" name="{{ $mode }}-door-password" type="password" />
+                    <x-comelo.button variant="primary">Sign in</x-comelo.button>
+                </x-comelo.shelf-card>
             </div>
 
-            <x-entro.wall class="styleguide-panel">
+            <x-comelo.wall class="styleguide-panel">
                 <h3 class="styleguide-subtitle">Confirmation</h3>
-                <x-entro.sheet title="Remove this member?" inline>
-                    <p class="entro-confirm__message">They will lose access to the pantry of this household straight away.</p>
-                    <div class="entro-confirm__actions">
-                        <x-entro.button>Cancel</x-entro.button>
-                        <x-entro.button variant="danger">Remove</x-entro.button>
+                <x-comelo.sheet title="Remove this member?" inline>
+                    <p class="comelo-confirm__message">They will lose access to the pantry of this household straight away.</p>
+                    <div class="comelo-confirm__actions">
+                        <x-comelo.button>Cancel</x-comelo.button>
+                        <x-comelo.button variant="danger">Remove</x-comelo.button>
                     </div>
-                </x-entro.sheet>
-            </x-entro.wall>
+                </x-comelo.sheet>
+            </x-comelo.wall>
 
-            <x-entro.confirm-sheet :id="'confirm-'.$mode" title="Remove this member?" message="They will lose access to the pantry of this household straight away." confirm-label="Remove" danger show="confirm" x-on:click="confirm = false" />
+            <x-comelo.confirm-sheet :id="'confirm-'.$mode" title="Remove this member?" message="They will lose access to the pantry of this household straight away." confirm-label="Remove" danger show="confirm" x-on:click="confirm = false" />
 
-            <x-entro.sheet title="Latte intero fresco di alta qualità" show="open" :id="'sheet-'.$mode">
+            <x-comelo.sheet title="Latte intero fresco di alta qualità" show="open" :id="'sheet-'.$mode">
                 <p class="styleguide-details">{{ __('Today') }} · 1 l</p>
                 <div class="styleguide-actions">
-                    <x-entro.button variant="primary" class="is-wide" x-on:click="open = false">{{ __('Used up') }}</x-entro.button>
-                    <x-entro.button x-on:click="open = false">{{ __('Use some') }}</x-entro.button>
-                    <x-entro.button x-on:click="open = false">{{ __('Thrown away') }}</x-entro.button>
+                    <x-comelo.button variant="primary" class="is-wide" x-on:click="open = false">{{ __('Used up') }}</x-comelo.button>
+                    <x-comelo.button x-on:click="open = false">{{ __('Use some') }}</x-comelo.button>
+                    <x-comelo.button x-on:click="open = false">{{ __('Thrown away') }}</x-comelo.button>
                 </div>
-            </x-entro.sheet>
+            </x-comelo.sheet>
         </section>
     @endforeach
 </main>

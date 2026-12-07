@@ -12,22 +12,22 @@
     $describedBy = trim(($hint ? $id.'-hint ' : '').($error ? $id.'-error' : ''));
 @endphp
 
-<div @class(['entro-field', 'has-error' => filled($error)])>
-    <label for="{{ $id }}" class="entro-field__label">{{ $label }}</label>
-    <div class="entro-field__well">
+<div @class(['comelo-field', 'has-error' => filled($error)])>
+    <label for="{{ $id }}" class="comelo-field__label">{{ $label }}</label>
+    <div class="comelo-field__well">
         <input
             type="{{ $type }}"
             id="{{ $id }}"
             name="{{ $name }}"
             @if ($error) aria-invalid="true" @endif
             @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
-            {{ $attributes->class(['entro-field__input']) }}
+            {{ $attributes->class(['comelo-field__input']) }}
         >
     </div>
     @if ($hint)
-        <p id="{{ $id }}-hint" class="entro-field__hint">{{ $hint }}</p>
+        <p id="{{ $id }}-hint" class="comelo-field__hint">{{ $hint }}</p>
     @endif
     @if ($error)
-        <p id="{{ $id }}-error" class="entro-field__error">{{ $error }}</p>
+        <p id="{{ $id }}-error" class="comelo-field__error">{{ $error }}</p>
     @endif
 </div>

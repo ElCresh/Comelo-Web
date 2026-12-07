@@ -29,7 +29,7 @@ class TransferOwnership
             }
 
             if (! (clone $members)->where('user_id', $toUserId)->exists()) {
-                throw ValidationException::withMessages(['user_id' => __('entro.households.not_a_member')]);
+                throw ValidationException::withMessages(['user_id' => __('comelo.households.not_a_member')]);
             }
 
             (clone $members)->where('user_id', $fromUserId)->update(['role' => 'member']);

@@ -19,7 +19,7 @@ class CodedValidationException extends ValidationException
     {
         $exception = static::withMessages($messages);
         $exception->errorCode = $errorCode;
-        $exception->message = $message ?? __('entro.errors.'.$errorCode);
+        $exception->message = $message ?? __('comelo.errors.'.$errorCode);
 
         return $exception;
     }

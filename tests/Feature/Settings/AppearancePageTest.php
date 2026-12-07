@@ -43,7 +43,7 @@ class AppearancePageTest extends TestCase
 
         $html = $this->get(route('settings.appearance'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('entroSetAppearance', $html);
+        $this->assertStringContainsString('comeloSetAppearance', $html);
         $this->assertMatchesRegularExpression('/value="dark"[^>]*checked/', $html);
         $this->assertSame(1, substr_count($html, '<main'));
         $this->assertSame(1, substr_count($html, '<h1'));

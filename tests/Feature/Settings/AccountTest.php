@@ -40,7 +40,7 @@ class AccountTest extends TestCase
 
     public function test_changing_the_email_clears_its_verification(): void
     {
-        config(['entro.email_verification' => true]);
+        config(['comelo.email_verification' => true]);
 
         $user = User::factory()->create();
 

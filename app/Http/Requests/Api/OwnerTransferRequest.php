@@ -35,7 +35,7 @@ class OwnerTransferRequest extends ContractRequest
         $isMember = $this->route('householdId')->members()->whereKey($this->validated('user_id'))->exists();
 
         if (! $isMember) {
-            $validator->errors()->add('user_id', __('entro.households.not_a_member'));
+            $validator->errors()->add('user_id', __('comelo.households.not_a_member'));
         }
     }
 }

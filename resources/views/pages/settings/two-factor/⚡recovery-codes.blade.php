@@ -45,31 +45,31 @@ new class extends Component {
     }
 }; ?>
 
-<div class="entro-settings-section" x-data="{ showRecoveryCodes: false }">
-    <h4 class="entro-settings-section__title">{{ __('2FA recovery codes') }}</h4>
-    <p class="entro-settings-section__text">{{ __('Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.') }}</p>
+<div class="comelo-settings-section" x-data="{ showRecoveryCodes: false }">
+    <h4 class="comelo-settings-section__title">{{ __('2FA recovery codes') }}</h4>
+    <p class="comelo-settings-section__text">{{ __('Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.') }}</p>
 
-    <div class="entro-settings-section__actions">
-        <x-entro.button x-show="!showRecoveryCodes" x-on:click="showRecoveryCodes = true" aria-expanded="false" x-bind:aria-expanded="showRecoveryCodes.toString()" aria-controls="recovery-codes-section">{{ __('View recovery codes') }}</x-entro.button>
-        <x-entro.button x-show="showRecoveryCodes" x-cloak x-on:click="showRecoveryCodes = false" aria-expanded="true" x-bind:aria-expanded="showRecoveryCodes.toString()" aria-controls="recovery-codes-section">{{ __('Hide recovery codes') }}</x-entro.button>
+    <div class="comelo-settings-section__actions">
+        <x-comelo.button x-show="!showRecoveryCodes" x-on:click="showRecoveryCodes = true" aria-expanded="false" x-bind:aria-expanded="showRecoveryCodes.toString()" aria-controls="recovery-codes-section">{{ __('View recovery codes') }}</x-comelo.button>
+        <x-comelo.button x-show="showRecoveryCodes" x-cloak x-on:click="showRecoveryCodes = false" aria-expanded="true" x-bind:aria-expanded="showRecoveryCodes.toString()" aria-controls="recovery-codes-section">{{ __('Hide recovery codes') }}</x-comelo.button>
 
         @if (filled($recoveryCodes))
-            <x-entro.button x-show="showRecoveryCodes" x-cloak wire:click="regenerateRecoveryCodes" data-test="regenerate-recovery-codes-button">{{ __('Regenerate codes') }}</x-entro.button>
+            <x-comelo.button x-show="showRecoveryCodes" x-cloak wire:click="regenerateRecoveryCodes" data-test="regenerate-recovery-codes-button">{{ __('Regenerate codes') }}</x-comelo.button>
         @endif
     </div>
 
-    <div id="recovery-codes-section" x-show="showRecoveryCodes" x-cloak class="entro-settings-section">
+    <div id="recovery-codes-section" x-show="showRecoveryCodes" x-cloak class="comelo-settings-section">
         @error('recoveryCodes')
-            <x-entro.notice type="error">{{ $message }}</x-entro.notice>
+            <x-comelo.notice type="error">{{ $message }}</x-comelo.notice>
         @enderror
 
         @if (filled($recoveryCodes))
-            <ul class="entro-codes" aria-label="{{ __('Recovery codes') }}">
+            <ul class="comelo-codes" aria-label="{{ __('Recovery codes') }}">
                 @foreach ($recoveryCodes as $recoveryCode)
                     <li wire:key="recovery-code-{{ $loop->index }}">{{ $recoveryCode }}</li>
                 @endforeach
             </ul>
-            <p class="entro-settings-section__text">{{ __('Each recovery code can be used once to access your account and will be removed after use. If you need more, click Regenerate codes above.') }}</p>
+            <p class="comelo-settings-section__text">{{ __('Each recovery code can be used once to access your account and will be removed after use. If you need more, click Regenerate codes above.') }}</p>
         @endif
     </div>
 </div>

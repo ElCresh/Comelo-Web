@@ -47,7 +47,7 @@ class SearchTest extends TestCase
 
     public function test_search_returns_mapped_products(): void
     {
-        config(['entro.off_user_agent' => 'Entro/0.1.0 (https://entro.example)']);
+        config(['comelo.off_user_agent' => 'Comelo/0.1.0 (https://comelo.example)']);
         Http::fake([self::SEARCH => $this->hits()]);
 
         $results = $this->client()->search('  Pesto   GENOVESE: (fresco) ', 'it');
@@ -62,7 +62,7 @@ class SearchTest extends TestCase
 
             return str_starts_with($request->url(), 'https://search.openfoodfacts.org/search?')
                 && $request->method() === 'GET'
-                && $request->header('User-Agent') === ['Entro/0.1.0 (https://entro.example)']
+                && $request->header('User-Agent') === ['Comelo/0.1.0 (https://comelo.example)']
                 && $query['q'] === 'pesto genovese fresco'
                 && $query['langs'] === 'it,en'
                 && $query['fields'] === 'code,product_name,product_name_it,brands,quantity,packagings,categories'
@@ -85,7 +85,7 @@ class SearchTest extends TestCase
 
     public function test_search_respects_the_instance_limit(): void
     {
-        config(['entro.off_searches_per_minute' => 8]);
+        config(['comelo.off_searches_per_minute' => 8]);
         Http::fake([self::SEARCH => $this->hits()]);
 
         foreach (range(1, 8) as $i) {
@@ -125,7 +125,7 @@ class SearchTest extends TestCase
 
     public function test_search_limit_is_separate_from_product_reads(): void
     {
-        config(['entro.off_searches_per_minute' => 1, 'entro.off_requests_per_minute' => 1]);
+        config(['comelo.off_searches_per_minute' => 1, 'comelo.off_requests_per_minute' => 1]);
         Http::fake([
             self::SEARCH => $this->hits(),
             self::PRODUCT => Http::response(['status' => 0], 404),

@@ -348,65 +348,65 @@ new class extends Component {
 };
 ?>
 
-<div class="entro-places">
+<div class="comelo-places">
     @if ($open)
-        <x-entro.sheet :title="$mode === 'form' ? ($editing === null ? __('New place') : __('Edit place')) : __('Places')" show="$wire.open" id="places" wire:key="places-{{ $mode }}">
+        <x-comelo.sheet :title="$mode === 'form' ? ($editing === null ? __('New place') : __('Edit place')) : __('Places')" show="$wire.open" id="places" wire:key="places-{{ $mode }}">
             @if ($notice !== null)
-                <x-entro.notice :type="$notice['type']">{{ $notice['message'] }}</x-entro.notice>
+                <x-comelo.notice :type="$notice['type']">{{ $notice['message'] }}</x-comelo.notice>
             @endif
 
             @if ($mode === 'form')
-                <form class="entro-item-sheet__form" wire:submit="save">
+                <form class="comelo-item-sheet__form" wire:submit="save">
                     @error(ContractErrorMap::GENERAL)
-                        <x-entro.notice type="error">{{ $message }}</x-entro.notice>
+                        <x-comelo.notice type="error">{{ $message }}</x-comelo.notice>
                     @enderror
 
-                    <x-entro.field :label="__('Name')" name="name" id="place-name" :error="$errors->first('name')" wire:model="name" :autofocus="true" />
+                    <x-comelo.field :label="__('Name')" name="name" id="place-name" :error="$errors->first('name')" wire:model="name" :autofocus="true" />
 
-                    <div @class(['entro-field', 'has-error' => $errors->has('type')])>
-                        <label for="place-type" class="entro-field__label">{{ __('Type') }}</label>
-                        <div class="entro-field__well">
-                            <select id="place-type" name="type" class="entro-field__input entro-field__input--select" wire:model="type">
+                    <div @class(['comelo-field', 'has-error' => $errors->has('type')])>
+                        <label for="place-type" class="comelo-field__label">{{ __('Type') }}</label>
+                        <div class="comelo-field__well">
+                            <select id="place-type" name="type" class="comelo-field__input comelo-field__input--select" wire:model="type">
                                 @foreach ($types as $value => $label)
                                     <option value="{{ $value }}">{{ $label }}</option>
                                 @endforeach
                             </select>
                         </div>
                         @error('type')
-                            <p class="entro-field__error">{{ $message }}</p>
+                            <p class="comelo-field__error">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <div class="entro-item-sheet__actions">
-                        <x-entro.button wire:click="cancel">{{ __('Back') }}</x-entro.button>
-                        <x-entro.button type="submit" variant="primary">{{ __('Save') }}</x-entro.button>
+                    <div class="comelo-item-sheet__actions">
+                        <x-comelo.button wire:click="cancel">{{ __('Back') }}</x-comelo.button>
+                        <x-comelo.button type="submit" variant="primary">{{ __('Save') }}</x-comelo.button>
                     </div>
                 </form>
             @else
-                <ul class="entro-places__list">
+                <ul class="comelo-places__list">
                     @foreach ($places as $place)
-                        <li class="entro-places__item" wire:key="place-{{ $place->getKey() }}" x-data="{ deleteOpen: false }">
-                            <span class="entro-places__text">
-                                <span class="entro-places__name">{{ $place->name }}</span>
-                                <span class="entro-places__type">{{ $types[$place->type] ?? $types['other'] }}</span>
+                        <li class="comelo-places__item" wire:key="place-{{ $place->getKey() }}" x-data="{ deleteOpen: false }">
+                            <span class="comelo-places__text">
+                                <span class="comelo-places__name">{{ $place->name }}</span>
+                                <span class="comelo-places__type">{{ $types[$place->type] ?? $types['other'] }}</span>
                             </span>
-                            <span class="entro-places__buttons">
-                                <button type="button" class="entro-places__button entro-focus" wire:click="moveUp('{{ $place->getKey() }}')" @disabled($loop->first) aria-label="{{ __('Move :name up', ['name' => $place->name]) }}">
+                            <span class="comelo-places__buttons">
+                                <button type="button" class="comelo-places__button comelo-focus" wire:click="moveUp('{{ $place->getKey() }}')" @disabled($loop->first) aria-label="{{ __('Move :name up', ['name' => $place->name]) }}">
                                     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12.5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                 </button>
-                                <button type="button" class="entro-places__button entro-focus" wire:click="moveDown('{{ $place->getKey() }}')" @disabled($loop->last) aria-label="{{ __('Move :name down', ['name' => $place->name]) }}">
+                                <button type="button" class="comelo-places__button comelo-focus" wire:click="moveDown('{{ $place->getKey() }}')" @disabled($loop->last) aria-label="{{ __('Move :name down', ['name' => $place->name]) }}">
                                     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                 </button>
-                                <button type="button" class="entro-places__button entro-places__button--text entro-focus" wire:click="startEdit('{{ $place->getKey() }}')" aria-label="{{ __('Edit :name', ['name' => $place->name]) }}">{{ __('Edit') }}</button>
+                                <button type="button" class="comelo-places__button comelo-places__button--text comelo-focus" wire:click="startEdit('{{ $place->getKey() }}')" aria-label="{{ __('Edit :name', ['name' => $place->name]) }}">{{ __('Edit') }}</button>
                                 <button
                                     type="button"
-                                    class="entro-places__button entro-places__button--text entro-focus"
+                                    class="comelo-places__button comelo-places__button--text comelo-focus"
                                     x-on:click="deleteOpen = true"
                                     aria-label="{{ __('Delete :name', ['name' => $place->name]) }}"
                                 >{{ __('Delete') }}</button>
                             </span>
 
-                            <x-entro.confirm-sheet
+                            <x-comelo.confirm-sheet
                                 :id="'delete-place-'.$place->getKey()"
                                 show="deleteOpen"
                                 :title="__('Delete this place?')"
@@ -421,10 +421,10 @@ new class extends Component {
                     @endforeach
                 </ul>
 
-                <div class="entro-item-sheet__actions">
-                    <x-entro.button variant="primary" class="is-wide" wire:click="startCreate">{{ __('Add place') }}</x-entro.button>
+                <div class="comelo-item-sheet__actions">
+                    <x-comelo.button variant="primary" class="is-wide" wire:click="startCreate">{{ __('Add place') }}</x-comelo.button>
                 </div>
             @endif
-        </x-entro.sheet>
+        </x-comelo.sheet>
     @endif
 </div>

@@ -12,9 +12,9 @@ class SourceLinkTest extends TestCase
 
     public function test_source_link_on_guest_and_app_pages(): void
     {
-        config(['entro.source_url' => 'https://example.org/entro-fork']);
+        config(['comelo.source_url' => 'https://example.org/comelo-fork']);
 
-        $link = 'href="https://example.org/entro-fork"';
+        $link = 'href="https://example.org/comelo-fork"';
 
         $this->get('/login')->assertOk()->assertSee($link, false)->assertSee('Source code');
 

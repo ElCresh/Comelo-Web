@@ -12,33 +12,33 @@
     $describedBy = $error ? $id.'-error' : null;
 @endphp
 
-<div @class(['entro-choice', 'has-error' => filled($error)])>
+<div @class(['comelo-choice', 'has-error' => filled($error)])>
     <div
-        class="entro-choice__group"
+        class="comelo-choice__group"
         role="radiogroup"
         @if ($label) aria-labelledby="{{ $id }}-label" @endif
         @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
     >
         @if ($label)
-            <span id="{{ $id }}-label" class="entro-field__label entro-choice__label">{{ $label }}</span>
+            <span id="{{ $id }}-label" class="comelo-field__label comelo-choice__label">{{ $label }}</span>
         @endif
-        <div class="entro-choice__options">
+        <div class="comelo-choice__options">
             @foreach ($options as $optionValue => $optionLabel)
-                <label class="entro-choice__option">
+                <label class="comelo-choice__option">
                     <input
                         type="radio"
                         name="{{ $name }}"
                         value="{{ $optionValue }}"
                         @checked((string) $optionValue === (string) $value)
                         @if ($error) aria-invalid="true" @endif
-                        {{ $attributes->class(['entro-choice__input']) }}
+                        {{ $attributes->class(['comelo-choice__input']) }}
                     >
-                    <span class="entro-choice__face">{{ $optionLabel }}</span>
+                    <span class="comelo-choice__face">{{ $optionLabel }}</span>
                 </label>
             @endforeach
         </div>
     </div>
     @if ($error)
-        <p id="{{ $id }}-error" class="entro-field__error">{{ $error }}</p>
+        <p id="{{ $id }}-error" class="comelo-field__error">{{ $error }}</p>
     @endif
 </div>

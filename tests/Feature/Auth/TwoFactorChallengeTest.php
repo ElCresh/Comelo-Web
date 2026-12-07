@@ -85,6 +85,6 @@ class TwoFactorChallengeTest extends TestCase
         $this->get(route('two-factor.login'))->assertOk()
             ->assertSee('name="recovery_code"', false)
             ->assertDontSee('name="code"', false)
-            ->assertSee('entro-field__error', false);
+            ->assertSee('comelo-field__error', false);
     }
 }

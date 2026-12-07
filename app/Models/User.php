@@ -86,12 +86,12 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Email verification applies only when the instance requires it (ENTRO_EMAIL_VERIFICATION);
+     * Email verification applies only when the instance requires it (COMELO_EMAIL_VERIFICATION);
      * otherwise every address counts as verified.
      */
     public function hasVerifiedEmail(): bool
     {
-        return ! config('entro.email_verification') || parent::hasVerifiedEmail();
+        return ! config('comelo.email_verification') || parent::hasVerifiedEmail();
     }
 
     /**
@@ -99,7 +99,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function sendEmailVerificationNotification(): void
     {
-        if (config('entro.email_verification')) {
+        if (config('comelo.email_verification')) {
             parent::sendEmailVerificationNotification();
         }
     }

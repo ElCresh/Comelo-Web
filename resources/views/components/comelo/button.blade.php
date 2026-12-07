@@ -6,7 +6,7 @@
 
 @php
     $variant = in_array($variant, ['primary', 'danger'], true) ? $variant : 'plain';
-    $classes = ['entro-button', 'entro-focus', 'entro-button--'.$variant, 'entro-wood-dark' => $variant === 'primary'];
+    $classes = ['comelo-button', 'comelo-focus', 'comelo-button--'.$variant, 'comelo-wood-dark' => $variant === 'primary'];
 @endphp
 
 @if ($href)

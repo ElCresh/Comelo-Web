@@ -40,7 +40,7 @@ class PackageShapesTest extends TestCase
     public function test_fill_is_applied_and_escaped(): void
     {
         $svg = PackageShapes::render('jar', '#aabbcc', 'x');
-        $this->assertStringContainsString('--entro-fill: #aabbcc', $svg);
+        $this->assertStringContainsString('--comelo-fill: #aabbcc', $svg);
 
         $svg = PackageShapes::render('jar', '"><script>alert(1)</script>', 'x');
         $this->assertStringNotContainsString('<script', $svg);
@@ -49,8 +49,8 @@ class PackageShapesTest extends TestCase
 
     public function test_token_name_fill_is_accepted(): void
     {
-        $svg = PackageShapes::render('jar', 'entro-color-cream', 'x');
-        $this->assertStringContainsString('--entro-fill: var(--entro-color-cream)', $svg);
+        $svg = PackageShapes::render('jar', 'comelo-color-cream', 'x');
+        $this->assertStringContainsString('--comelo-fill: var(--comelo-color-cream)', $svg);
     }
 
     /**

@@ -166,7 +166,7 @@ class PlacesTest extends TestCase
         $html = $this->sheet()->html();
 
         $this->assertStringNotContainsString('wire:confirm', $html);
-        $this->assertStringContainsString('entro-confirm', $html);
+        $this->assertStringContainsString('comelo-confirm', $html);
         $this->assertStringContainsString('id="delete-place-'.$this->pantry->id.'-title"', $html);
         $this->assertStringContainsString('Delete Cupboard? Only an empty place can be deleted.', $html);
         $this->assertStringContainsString('data-test="confirm-delete-place"', $html);

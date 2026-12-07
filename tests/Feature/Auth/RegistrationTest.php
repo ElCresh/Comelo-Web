@@ -78,7 +78,7 @@ class RegistrationTest extends TestCase
 
     public function test_registration_is_refused_when_closed(): void
     {
-        config(['entro.registration_open' => false]);
+        config(['comelo.registration_open' => false]);
 
         $this->post(route('register.store'), [
             'name' => 'Giulia',

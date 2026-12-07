@@ -3,10 +3,10 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="entro-page">
-        <x-entro.shelf-card :label="$title ?? null">
+    <body class="comelo-page">
+        <x-comelo.shelf-card :label="$title ?? null">
             {{ $slot }}
-            <p class="entro-door__source"><a href="{{ config('entro.source_url') }}" class="entro-door__link entro-focus" target="_blank" rel="noopener">{{ __('Source code') }}</a></p>
-        </x-entro.shelf-card>
+            <p class="comelo-door__source"><a href="{{ config('comelo.source_url') }}" class="comelo-door__link comelo-focus" target="_blank" rel="noopener">{{ __('Source code') }}</a></p>
+        </x-comelo.shelf-card>
     </body>
 </html>

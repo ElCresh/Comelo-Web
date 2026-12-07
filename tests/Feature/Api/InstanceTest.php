@@ -12,8 +12,8 @@ class InstanceTest extends TestCase
     public function test_instance_reports_configuration(): void
     {
         config([
-            'entro.registration_open' => false,
-            'entro.source_url' => 'https://example.org/entro-fork',
+            'comelo.registration_open' => false,
+            'comelo.source_url' => 'https://example.org/comelo-fork',
         ]);
 
         $response = $this->getJson('/api/v1/instance');
@@ -21,7 +21,7 @@ class InstanceTest extends TestCase
         $response->assertOk()->assertExactJson([
             'registration_open' => false,
             'version' => '0.1.0',
-            'source_url' => 'https://example.org/entro-fork',
+            'source_url' => 'https://example.org/comelo-fork',
         ]);
         $this->assertMatchesContract($response, 'get', '/instance');
     }

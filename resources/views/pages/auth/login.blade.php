@@ -1,16 +1,16 @@
 <x-layouts::door :title="__('Log in')">
-    <main class="entro-door__main">
-        <h1 class="entro-door__title">{{ __('Log in to your account') }}</h1>
-        <p class="entro-door__lead">{{ __('Enter your email and password below to log in') }}</p>
+    <main class="comelo-door__main">
+        <h1 class="comelo-door__title">{{ __('Log in to your account') }}</h1>
+        <p class="comelo-door__lead">{{ __('Enter your email and password below to log in') }}</p>
 
         @if (session('status'))
-            <x-entro.notice type="info">{{ session('status') }}</x-entro.notice>
+            <x-comelo.notice type="info">{{ session('status') }}</x-comelo.notice>
         @endif
 
         <form method="POST" action="{{ route('login.store') }}">
             @csrf
 
-            <x-entro.field
+            <x-comelo.field
                 name="email"
                 :label="__('Email address')"
                 type="email"
@@ -22,7 +22,7 @@
                 placeholder="email@example.com"
             />
 
-            <x-entro.field
+            <x-comelo.field
                 name="password"
                 :label="__('Password')"
                 type="password"
@@ -31,20 +31,20 @@
                 autocomplete="current-password"
             />
 
-            <label class="entro-check">
-                <input type="checkbox" name="remember" value="1" class="entro-check__box entro-focus" @checked(old('remember'))>
+            <label class="comelo-check">
+                <input type="checkbox" name="remember" value="1" class="comelo-check__box comelo-focus" @checked(old('remember'))>
                 <span>{{ __('Remember me') }}</span>
             </label>
 
-            <x-entro.button variant="primary" type="submit" data-test="login-button">{{ __('Log in') }}</x-entro.button>
+            <x-comelo.button variant="primary" type="submit" data-test="login-button">{{ __('Log in') }}</x-comelo.button>
         </form>
 
-        <p class="entro-door__links">
+        <p class="comelo-door__links">
             @if (Route::has('password.request'))
-                <a class="entro-door__link entro-focus" href="{{ route('password.request') }}">{{ __('Forgot your password?') }}</a>
+                <a class="comelo-door__link comelo-focus" href="{{ route('password.request') }}">{{ __('Forgot your password?') }}</a>
             @endif
             @if (($canRegister ?? false) && Route::has('register'))
-                <span>{{ __('Don\'t have an account?') }} <a class="entro-door__link entro-focus" href="{{ route('register') }}">{{ __('Sign up') }}</a></span>
+                <span>{{ __('Don\'t have an account?') }} <a class="comelo-door__link comelo-focus" href="{{ route('register') }}">{{ __('Sign up') }}</a></span>
             @endif
         </p>
     </main>

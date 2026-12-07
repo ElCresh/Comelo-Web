@@ -99,7 +99,7 @@ class AuthTest extends TestCase
 
     public function test_closed_registration_without_invitation_is_403(): void
     {
-        config(['entro.registration_open' => false]);
+        config(['comelo.registration_open' => false]);
 
         $response = $this->postJson('/api/v1/auth/register', $this->registration());
 
@@ -110,7 +110,7 @@ class AuthTest extends TestCase
 
     public function test_closed_registration_with_an_unknown_invitation_is_403(): void
     {
-        config(['entro.registration_open' => false]);
+        config(['comelo.registration_open' => false]);
 
         $this->postJson('/api/v1/auth/register', $this->registration(['invitation_token' => 'Zk3vQ9tLw2XbN7cRfY4mHs8JdAe5UgPi']))
             ->assertForbidden()
