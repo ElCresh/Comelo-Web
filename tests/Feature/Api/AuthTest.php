@@ -80,6 +80,14 @@ class AuthTest extends TestCase
         $this->assertMatchesContract($response, 'post', '/auth/register');
     }
 
+    public function test_register_rejects_an_email_without_a_real_domain(): void
+    {
+        $response = $this->postJson('/api/v1/auth/register', $this->registration(['email' => 'play@local']));
+
+        $response->assertStatus(422)->assertJsonValidationErrors(['email']);
+        $this->assertDatabaseMissing('users', ['email' => 'play@local']);
+    }
+
     public function test_register_rejects_a_taken_email_in_italian(): void
     {
         User::factory()->create(['email' => 'giulia@example.com']);

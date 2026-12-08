@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users;
 use App\Domain\Admin\GrantAdmin;
 use App\Domain\Admin\LastAdmin;
 use App\Domain\Admin\RevokeAdmin;
+use App\Domain\Households\DeleteAccount;
 use App\Filament\CountedLabel;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\User;
@@ -91,6 +92,7 @@ class UserResource extends Resource
             ->recordActions([
                 self::makeAdminAction(),
                 self::removeAdminAction(),
+                self::deleteUserAction(),
             ]);
     }
 
@@ -112,6 +114,27 @@ class UserResource extends Resource
                 $grant($record);
 
                 Notification::make()->success()->title(__('Administrator role granted.'))->send();
+            });
+    }
+
+    /**
+     * Deletes the account the way the person would from their own settings. Administrators are
+     * left out: their role is removed first, which keeps the last-administrator rule in one place.
+     */
+    private static function deleteUserAction(): Action
+    {
+        return Action::make('deleteUser')
+            ->label(__('Delete account'))
+            ->icon(Heroicon::OutlinedTrash)
+            ->color('danger')
+            ->visible(fn (User $record): bool => ! $record->is_admin)
+            ->requiresConfirmation()
+            ->modalHeading(fn (User $record): string => __('Delete the account of :name?', ['name' => $record->name]))
+            ->modalDescription(__('Their households pass to the oldest member; households with nobody else are deleted. This cannot be undone.'))
+            ->action(function (User $record, DeleteAccount $deleteAccount): void {
+                $deleteAccount($record);
+
+                Notification::make()->success()->title(__('Account deleted.'))->send();
             });
     }
 

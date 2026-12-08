@@ -23,6 +23,10 @@ class UpdateMeRequest extends ContractRequest
             return;
         }
 
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $validator->errors()->add('email', __('validation.email', ['attribute' => 'email']));
+        }
+
         $user = $this->user();
 
         $password = $this->validated('current_password');

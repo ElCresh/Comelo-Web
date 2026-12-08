@@ -401,5 +401,8 @@
     "OFF had “:value” when corrected": "OFF aveva “:value” alla correzione",
     "Verified": "Verificata",
     "2FA": "2FA",
-    "Admin": "Admin"
+    "Admin": "Admin",
+    "Delete the account of :name?": "Eliminare l'account di :name?",
+    "Their households pass to the oldest member; households with nobody else are deleted. This cannot be undone.": "Le sue case passano al membro più vecchio; quelle senza altri membri vengono eliminate. Non si può annullare.",
+    "Account deleted.": "Account eliminato."
 }

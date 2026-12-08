@@ -40,7 +40,8 @@ trait ProfileValidationRules
         return [
             'required',
             'string',
-            'email',
+            // "filter" also wants a dot in the domain, so addresses like play@local are refused.
+            'email:rfc,filter',
             'max:255',
             $userId === null
                 ? Rule::unique(User::class)

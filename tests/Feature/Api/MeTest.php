@@ -64,4 +64,13 @@ class MeTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['email']);
     }
+
+    public function test_email_change_rejects_an_email_without_a_real_domain(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->patchJson('/api/v1/me', ['email' => 'play@local', 'current_password' => 'password'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
+    }
 }

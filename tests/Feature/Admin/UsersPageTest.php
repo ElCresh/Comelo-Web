@@ -154,6 +154,32 @@ class UsersPageTest extends TestCase
             ->assertActionDoesNotExist(TestAction::make('edit')->table($other));
     }
 
+    public function test_delete_a_user_with_their_lone_household(): void
+    {
+        $other = User::factory()->create();
+        $household = Household::factory()->create();
+        $household->members()->attach($other, ['joined_at' => now(), 'role' => 'owner']);
+        $other->createToken('phone');
+
+        Livewire::test(ListUsers::class)
+            ->assertActionVisible(TestAction::make('deleteUser')->table($other))
+            ->callAction(TestAction::make('deleteUser')->table($other))
+            ->assertNotified(__('Account deleted.'));
+
+        $this->assertModelMissing($other);
+        $this->assertSoftDeleted($household);
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $other->id]);
+    }
+
+    public function test_administrators_cannot_be_deleted_from_the_list(): void
+    {
+        $other = User::factory()->create(['is_admin' => true]);
+
+        Livewire::test(ListUsers::class)
+            ->assertActionHidden(TestAction::make('deleteUser')->table($other))
+            ->assertActionHidden(TestAction::make('deleteUser')->table($this->admin));
+    }
+
     public function test_no_private_data_in_the_page(): void
     {
         $user = User::factory()->withTwoFactor()->create(['timezone' => 'Pacific/Kiritimati']);
