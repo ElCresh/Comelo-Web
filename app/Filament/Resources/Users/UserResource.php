@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Filament\Resources\Users;
+
+use App\Domain\Admin\GrantAdmin;
+use App\Domain\Admin\LastAdmin;
+use App\Domain\Admin\RevokeAdmin;
+use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\User;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * The people with an account, and who administers the instance. It shows only what is needed to
+ * manage the role: no time zone, settings, tokens, two-factor secrets or household details.
+ */
+class UserResource extends Resource
+{
+    protected static ?string $model = User::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
+
+    protected static ?string $slug = 'users';
+
+    public static function getModelLabel(): string
+    {
+        return __('User');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Users');
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('households'))
+            ->columns([
+                TextColumn::make('name')->label(__('Name'))->searchable()->sortable(),
+                TextColumn::make('email')->label(__('Email'))->searchable()->sortable(),
+                IconColumn::make('email_verified')->label(__('Email verified'))->boolean()
+                    ->state(fn (User $record): bool => $record->email_verified_at !== null),
+                IconColumn::make('two_factor')->label(__('Two-factor authentication'))->boolean()
+                    ->state(fn (User $record): bool => $record->two_factor_confirmed_at !== null),
+                IconColumn::make('is_admin')->label(__('Administrator'))->boolean()->sortable(),
+                TextColumn::make('households_count')->label(__('Households'))->sortable(),
+                TextColumn::make('created_at')->label(__('Registered'))->dateTime()->sortable(),
+            ])
+            ->defaultSort('created_at', 'desc')
+            ->filters([
+                Filter::make('administrators')->label(__('Administrators'))
+                    ->query(fn (Builder $query): Builder => $query->where('is_admin', true)),
+            ])
+            ->recordActions([
+                self::makeAdminAction(),
+                self::removeAdminAction(),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListUsers::route('/'),
+        ];
+    }
+
+    private static function makeAdminAction(): Action
+    {
+        return Action::make('makeAdmin')
+            ->label(__('Make administrator'))
+            ->icon(Heroicon::OutlinedShieldCheck)
+            ->visible(fn (User $record): bool => ! $record->is_admin)
+            ->requiresConfirmation()
+            ->action(function (User $record, GrantAdmin $grant): void {
+                $grant($record);
+
+                Notification::make()->success()->title(__('Administrator role granted.'))->send();
+            });
+    }
+
+    private static function removeAdminAction(): Action
+    {
+        return Action::make('removeAdmin')
+            ->label(__('Remove administrator'))
+            ->icon(Heroicon::OutlinedShieldExclamation)
+            ->color('danger')
+            ->visible(fn (User $record): bool => $record->is_admin && ! $record->is(auth()->user()))
+            ->requiresConfirmation()
+            ->action(function (User $record, RevokeAdmin $revoke): void {
+                try {
+                    $revoke($record);
+                } catch (LastAdmin) {
+                    Notification::make()->danger()->title(__('The last administrator cannot be removed.'))->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title(__('Administrator role removed.'))->send();
+            });
+    }
+}
