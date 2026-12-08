@@ -52,7 +52,7 @@ class AppearanceTest extends TestCase
 
     public function test_the_appearance_is_applied_again_after_a_navigation(): void
     {
-        // wire:navigate copies the attributes of the new <html>, which has no "dark" class for "system".
+        // wire:navigate copies the attributes of the new html element, which has no "dark" class for "system".
         $this->actingAs(User::factory()->create(['appearance' => 'system']))
             ->get('/settings/households')->assertOk()
             ->assertSee("document.addEventListener('livewire:navigated', apply)", false);
