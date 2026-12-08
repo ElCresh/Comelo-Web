@@ -1,6 +1,7 @@
 /.phpunit.cache
 /node_modules
 /public/hot
+/public/js/filament
 /public/storage
 /storage/*.key
 /storage/pail
@@ -20,3 +21,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+/public/css/filament
+/public/fonts/filament

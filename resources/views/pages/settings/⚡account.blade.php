@@ -3,6 +3,7 @@
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Domain\Households\DeleteAccount;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -111,6 +112,15 @@ new class extends Component {
         return Auth::user() instanceof MustVerifyEmail && ! Auth::user()->hasVerifiedEmail();
     }
 
+    /**
+     * Whether deleting the account would leave the instance without administrators.
+     */
+    #[Computed]
+    public function isLastAdmin(): bool
+    {
+        return Auth::user()->is_admin && User::where('is_admin', true)->count() === 1;
+    }
+
     #[Computed]
     public function showDeleteUser(): bool
     {
@@ -180,6 +190,10 @@ new class extends Component {
         <section class="comelo-settings-section" aria-labelledby="delete-title">
             <h3 id="delete-title" class="comelo-settings-section__title">{{ __('Delete account') }}</h3>
             <p class="comelo-settings-section__text">{{ __('Delete your account and all of its resources') }}</p>
+
+            @if ($this->isLastAdmin)
+                <x-comelo.notice type="warning">{{ __('This instance will have no administrators.') }}</x-comelo.notice>
+            @endif
 
             <form class="comelo-settings-section" x-on:submit.prevent="open = true" novalidate>
                 <x-comelo.field

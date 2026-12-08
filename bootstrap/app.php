@@ -1,9 +1,11 @@
 <?php
 
 use App\Exceptions\ApiExceptionRenderer;
+use App\Http\Middleware\HideAdminPanel;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\SetWebLocale;
 use App\Http\Middleware\TrustProxies;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->replace(Illuminate\Http\Middleware\TrustProxies::class, TrustProxies::class);
         $middleware->api(prepend: [SetLocale::class]);
         $middleware->web(append: [SetWebLocale::class]);
+        // Laravel sorts the authentication middleware ahead of the others: the 404 for non-admins has to come first.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: HideAdminPanel::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());

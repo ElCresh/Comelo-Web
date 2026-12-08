@@ -75,6 +75,23 @@ Comelo reads these variables besides the usual Laravel ones:
 | `COMELO_OFF_REQUESTS_PER_MINUTE` | `15` | Product requests the whole instance sends to Open Food Facts per minute at most, the [limit Open Food Facts sets](https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits) per IP address. Beyond it, barcode lookups answer 503 (`lookup_unavailable`) and the completion job tries again later. The count is kept in the cache store. |
 | `COMELO_OFF_SEARCHES_PER_MINUTE` | `8` | Name searches the whole instance sends to Open Food Facts per minute at most, below the limit of 10 per minute per IP that Open Food Facts sets for its search. Results are cached for 7 days and only uncached searches count. The web app searches Open Food Facts only when someone asks for it (a button or Enter), never while typing; beyond the limit it shows only the household's own products. |
 
+### Administration
+
+The admin panel lives at `/admin` and is open to administrators only; everyone else gets a 404.
+Sign in on the site as usual: administrators see an "Administration" entry in the settings menu.
+Grant the role to an existing account from the command line:
+
+```bash
+php artisan comelo:admin you@example.com
+```
+
+Remove it with `--revoke`. The last administrator cannot be revoked, and the account page warns
+them before they delete their own account:
+
+```bash
+php artisan comelo:admin you@example.com --revoke
+```
+
 ### Source code of modified instances
 
 Comelo is licensed under the AGPL-3.0. If you run a modified version and let people use it over

@@ -8,6 +8,10 @@
         ['preferences', __('Preferences'), route('settings.preferences')],
         ['households', __('Households'), route('settings.households')],
     ];
+    // The admin panel is outside the settings: its entry shows only to administrators.
+    if (auth()->user()?->is_admin) {
+        $items[] = ['administration', __('Administration'), url('/admin')];
+    }
     $active ??= null;
     $wideCurrent ??= null;
     // A page below a section (one household) goes back to that section instead of the menu.

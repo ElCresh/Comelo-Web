@@ -318,5 +318,7 @@
     "This product is already open.": "Questo prodotto è già aperto.",
     "This product is not open.": "Questo prodotto non è aperto.",
     "The open package of :name becomes :count :pieces: 1 in use and :rest still closed.": "La confezione aperta di :name diventa :count :pieces: 1 in uso e :rest da aprire.",
-    "Enter 1 if it is not a multipack.": "Scrivi 1 se non è una confezione multipla."
+    "Enter 1 if it is not a multipack.": "Scrivi 1 se non è una confezione multipla.",
+    "Administration": "Amministrazione",
+    "This instance will have no administrators.": "Questa istanza resterà senza amministratori."
 }

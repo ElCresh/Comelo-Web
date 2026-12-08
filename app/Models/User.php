@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Http\Middleware\SetLocale;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +16,7 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
+class User extends Authenticatable implements FilamentUser, HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, TwoFactorAuthenticatable;
@@ -67,6 +69,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'notification_scope',
         'appearance',
         'web_household_id',
+        'is_admin',
         'two_factor_secret',
         'two_factor_recovery_codes',
         'remember_token',
@@ -84,6 +87,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'password' => 'hashed',
             'showcase_threshold_days' => 'integer',
             'notifications_enabled' => 'boolean',
+            'is_admin' => 'boolean',
         ];
     }
 
@@ -93,6 +97,14 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function preferredLocale(): ?string
     {
         return in_array($this->locale, SetLocale::LOCALES, true) ? $this->locale : null;
+    }
+
+    /**
+     * The admin panel is for administrators with a verified address (when the instance requires one).
+     */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->is_admin && $this->hasVerifiedEmail();
     }
 
     /**
