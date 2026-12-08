@@ -405,5 +405,21 @@
     "Admin": "Admin",
     "Delete the account of :name?": "Eliminare l'account di :name?",
     "Their households pass to the oldest member; households with nobody else are deleted. This cannot be undone.": "Le sue case passano al membro più vecchio; quelle senza altri membri vengono eliminate. Non si può annullare.",
-    "Account deleted.": "Account eliminato."
+    "Account deleted.": "Account eliminato.",
+    "Changes from OFF": "Modifiche da OFF",
+    "Changes from Open Food Facts": "Modifiche da Open Food Facts",
+    "Daily file": "File giornaliero",
+    "Found on OFF": "Trovato su OFF",
+    "Date": "Data",
+    "Before": "Prima",
+    "After": "Dopo",
+    "Source": "Origine",
+    "Latest imports": "Ultime importazioni",
+    "File": "File",
+    "Imported": "Importato",
+    "Read": "Letti",
+    "Updated": "Aggiornati",
+    "No daily file has been read yet.": "Nessun file giornaliero è stato ancora letto.",
+    "History": "Storico",
+    "No changes recorded yet.": "Nessuna modifica registrata finora."
 }

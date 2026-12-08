@@ -10,9 +10,11 @@ use App\Domain\OpenFoodFacts\ReloadOffProduct;
 use App\Domain\OpenFoodFacts\ReloadResult;
 use App\Domain\PackagingShape;
 use App\Filament\CountedLabel;
+use App\Filament\Pages\ChangesFromOff;
 use App\Filament\Resources\OffProducts\Pages\ListOffProducts;
 use App\Filament\Resources\OffProducts\Pages\ViewOffProduct;
 use App\Models\OffProduct;
+use App\Models\OffProductChange;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -79,7 +81,7 @@ class OffProductResource extends Resource
     /**
      * @return array<string, string>
      */
-    private static function fieldLabels(): array
+    public static function fieldLabels(): array
     {
         return [
             'product_name_it' => __('Name (Italian)'),
@@ -157,6 +159,14 @@ class OffProductResource extends Resource
             View::make('filament.admin.off-compare')
                 ->viewData(fn (OffProduct $record): array => ['lines' => self::compareLines($record)])
                 ->visible(fn (OffProduct $record): bool => $record->found),
+            Section::make(__('History'))->schema([
+                View::make('filament.admin.off-history')
+                    ->viewData(fn (OffProduct $record): array => [
+                        'changes' => OffProductChange::where('barcode', $record->barcode)->orderByDesc('recorded_at')->orderByDesc('id')->limit(50)->get(),
+                        'fields' => self::fieldLabels(),
+                        'sources' => ChangesFromOff::sourceLabels(),
+                    ]),
+            ]),
         ]);
     }
 
