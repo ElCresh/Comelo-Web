@@ -737,7 +737,6 @@ a.fi-breadcrumbs-item-label:hover {
 
     container-type: inline-size;
     overflow-x: auto;
-    padding-bottom: calc(var(--comelo-size-pad-line) * 2);
     border: 0;
     border-radius: var(--comelo-radius-sheet) var(--comelo-radius-sheet) 0 0;
     background-color: var(--comelo-color-paper);
@@ -750,20 +749,14 @@ a.fi-breadcrumbs-item-label:hover {
             var(--comelo-color-paper-margin) calc(var(--comelo-pad-margin) + 3px) calc(var(--comelo-pad-margin) + 4px),
             transparent calc(var(--comelo-pad-margin) + 4px)
         ),
-        /* Two blank ruled lines close the pad. */
-        repeating-linear-gradient(
-            to bottom,
-            transparent 0 calc(var(--comelo-size-pad-line) - 1px),
-            var(--comelo-color-paper-line) calc(var(--comelo-size-pad-line) - 1px) var(--comelo-size-pad-line)
-        ),
         linear-gradient(
             color-mix(in srgb, var(--comelo-color-paper) 72%, transparent),
             color-mix(in srgb, var(--comelo-color-paper) 72%, transparent)
         ),
         url('../../../../node_modules/comelo-shared/assets/textures/paper.webp');
-    background-position: 0 0, 0 100%, 0 0, 0 0;
-    background-repeat: repeat, no-repeat, repeat, repeat;
-    background-size: auto, 100% calc(var(--comelo-size-pad-line) * 2), auto, 256px auto;
+    background-position: 0 0, 0 0, 0 0;
+    background-repeat: repeat, repeat, repeat;
+    background-size: auto, auto, 256px auto;
     box-shadow: 0 2px 6px var(--comelo-color-shelf-edge-dark);
 }
 
@@ -1548,15 +1541,6 @@ a.fi-breadcrumbs-item-label:hover {
 
 .admin-muted {
     color: var(--comelo-color-ink-muted);
-}
-
-.admin-pad__rest {
-    height: calc(var(--comelo-size-pad-line) * 2);
-    background: repeating-linear-gradient(
-        to bottom,
-        transparent 0 calc(var(--comelo-size-pad-line) - 1px),
-        var(--comelo-color-paper-line) calc(var(--comelo-size-pad-line) - 1px) var(--comelo-size-pad-line)
-    );
 }
 
 .admin-mark {
