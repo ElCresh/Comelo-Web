@@ -3,14 +3,21 @@
 namespace Tests\Feature\OpenFoodFacts;
 
 use App\Domain\OpenFoodFacts\Client;
+use App\Domain\OpenFoodFacts\OffCorrections;
 use App\Domain\OpenFoodFacts\OpenFoodFactsUnavailable;
+use App\Models\OffProduct;
+use App\Models\User;
 use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SearchTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const SEARCH = 'search.openfoodfacts.org/search*';
 
     private const PRODUCT = 'world.openfoodfacts.org/api/v2/product/*';
@@ -161,5 +168,75 @@ class SearchTest extends TestCase
 
         $this->assertSame([], $this->client()->search('pesto', 'it'));
         Http::assertSentCount(2);
+    }
+
+    private function offProduct(string $barcode = '8076809513753'): OffProduct
+    {
+        return OffProduct::create([
+            'barcode' => $barcode,
+            'found' => true,
+            'data' => ['product_name' => 'Pesto', 'product_name_it' => 'Pesto alla genovese', 'brands' => 'barilla', 'quantity' => '190 g'],
+            'fetched_at' => now(),
+        ]);
+    }
+
+    public function test_search_shows_corrected_brand(): void
+    {
+        Http::fake([self::SEARCH => $this->hits()]);
+        (new OffCorrections)->correct($this->offProduct(), 'brands', 'Milbona', User::factory()->create());
+
+        $results = $this->client()->search('pesto', 'it');
+
+        $this->assertSame('Milbona', $results[0]['brand']);
+        $this->assertSame('Pesto alla genovese', $results[0]['name']);
+        $this->assertSame('190 g', $results[0]['quantity']);
+        $this->assertSame('Barilla, Academia Barilla', $results[1]['brand']);
+    }
+
+    public function test_cached_search_shows_a_later_correction(): void
+    {
+        Http::fake([self::SEARCH => $this->hits()]);
+        $product = $this->offProduct();
+
+        $this->assertSame('barilla', $this->client()->search('pesto', 'it')[0]['brand']);
+
+        (new OffCorrections)->correct($product, 'brands', 'Milbona', User::factory()->create());
+
+        $this->assertSame('Milbona', $this->client()->search('pesto', 'it')[0]['brand']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_uncorrected_fields_keep_the_search_values(): void
+    {
+        Http::fake([self::SEARCH => $this->hits()]);
+        (new OffCorrections)->correct($this->offProduct(), 'quantity', null, User::factory()->create());
+
+        $result = $this->client()->search('pesto', 'it')[0];
+
+        $this->assertSame('Pesto alla genovese', $result['name']);
+        $this->assertSame('barilla', $result['brand']);
+        $this->assertSame('jar', $result['shape']);
+        $this->assertNull($result['quantity']);
+    }
+
+    public function test_a_corrected_name_replaces_the_result_name(): void
+    {
+        Http::fake([self::SEARCH => $this->hits()]);
+        (new OffCorrections)->correct($this->offProduct(), 'product_name_it', 'Pesto basilico', User::factory()->create());
+
+        $this->assertSame('Pesto basilico', $this->client()->search('pesto', 'it')[0]['name']);
+    }
+
+    public function test_search_without_corrections_makes_one_query(): void
+    {
+        Http::fake([self::SEARCH => $this->hits()]);
+        $this->offProduct();
+        $this->offProduct('0000076808005');
+
+        DB::enableQueryLog();
+        $this->client()->search('pesto', 'it');
+        $queries = array_filter(DB::getQueryLog(), fn (array $q): bool => str_contains($q['query'], 'off_products'));
+
+        $this->assertCount(1, $queries);
     }
 }

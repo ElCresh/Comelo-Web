@@ -126,11 +126,14 @@ class Client
             return [];
         }
 
-        return Cache::remember(
+        $results = Cache::remember(
             'off-search:'.sha1($locale."\n".$terms),
             now()->addDays(self::SEARCH_CACHE_DAYS),
             fn (): array => $this->askSearch($terms, $locale),
         );
+
+        // Applied after the cache, so a correction shows even in an answer cached days ago.
+        return OffCorrections::overlaySearch($results, $locale);
     }
 
     /**

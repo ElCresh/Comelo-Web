@@ -172,6 +172,52 @@ class OffCorrections
         return $changed;
     }
 
+    /**
+     * Search results with the corrections on top: only the fields whose keys were corrected are
+     * replaced (the name when any of the name keys was), the rest keeps what the search found.
+     * One query for all the results; meant for the cached answers, so a correction shows at once.
+     *
+     * @param  list<array{barcode: string, name: string, brand: ?string, quantity: ?string, shape: ?string}>  $results
+     * @return list<array{barcode: string, name: string, brand: ?string, quantity: ?string, shape: ?string}>
+     */
+    public static function overlaySearch(array $results, string $locale): array
+    {
+        if ($results === []) {
+            return $results;
+        }
+
+        $rows = OffProduct::whereIn('barcode', array_column($results, 'barcode'))
+            ->whereNotNull('overrides')
+            ->get()
+            ->keyBy('barcode');
+
+        if ($rows->isEmpty()) {
+            return $results;
+        }
+
+        foreach ($results as $index => $result) {
+            $row = $rows->get($result['barcode']);
+
+            if ($row === null || ! $row->found) {
+                continue;
+            }
+
+            $corrected = array_keys($row->overrides ?? []);
+            $fields = Lookup::fields($row, $locale);
+
+            if (array_filter($corrected, fn (string $field): bool => str_starts_with($field, 'product_name')) !== [] && $fields['name'] !== null) {
+                $results[$index]['name'] = $fields['name'];
+            }
+            foreach (['brands' => 'brand', 'quantity' => 'quantity', 'shape' => 'shape'] as $key => $field) {
+                if (in_array($key, $corrected, true)) {
+                    $results[$index][$field] = $fields[$field];
+                }
+            }
+        }
+
+        return $results;
+    }
+
     private static function assertField(string $field): void
     {
         if (! in_array($field, self::FIELDS, true)) {
