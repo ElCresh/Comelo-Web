@@ -140,10 +140,17 @@ class PropagateOffProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
                 'units_per_package' => PackageQuantity::units($fields['quantity']),
             ];
 
+            // The units follow the package description only while the person did not change it.
+            $untouched = [];
+            foreach (array_keys($values) as $field) {
+                $untouched[$field] = OffValues::isUntouched($product, $field);
+            }
+            $untouched['units_per_package'] = $untouched['units_per_package'] && $untouched['package_description'];
+
             $changed = false;
             foreach ($values as $field => $value) {
                 // Checked under the lock: a value the person edited meanwhile is theirs.
-                if (OffValues::isUntouched($product, $field) && $product->{$field} !== $value) {
+                if ($untouched[$field] && $product->{$field} !== $value) {
                     $product->{$field} = $value;
                     $remembered[$field] = $value;
                     $changed = true;

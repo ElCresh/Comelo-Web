@@ -158,6 +158,20 @@ class PropagateOffProductsTest extends TestCase
         $this->assertSame(4, $edited->fresh()->units_per_package);
     }
 
+    public function test_units_per_package_stay_when_the_person_owns_the_package_description(): void
+    {
+        $this->off(['quantity' => '4 x 125 g']);
+        $household = Household::factory()->create();
+        $product = $this->product($household, ['package_description' => '1 kg'], ['locale' => 'it', 'name' => 'Yogurt', 'brand' => 'LIDL', 'units_per_package' => null]);
+
+        $this->propagate($household);
+
+        $product->refresh();
+        $this->assertSame('1 kg', $product->package_description);
+        $this->assertNull($product->units_per_package);
+        $this->assertNull($product->off_values['units_per_package']);
+    }
+
     public function test_off_shape_always_follows(): void
     {
         $this->off(['packagings' => [['shape' => 'en:bottle']], 'categories_tags' => []]);

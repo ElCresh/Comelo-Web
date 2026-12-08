@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Domain\OpenFoodFacts\PropagateOffProducts;
 use App\Models\Household;
 use App\Models\OffProduct;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class RememberOffValuesTest extends TestCase
@@ -119,5 +121,25 @@ class RememberOffValuesTest extends TestCase
         $this->artisan('comelo:off-remember-values')->assertSuccessful();
 
         $this->assertNull($product->fresh()->off_values);
+    }
+
+    public function test_values_received_before_a_correction_are_remembered_and_the_correction_is_brought(): void
+    {
+        Queue::fake();
+        OffProduct::forceCreate([
+            'barcode' => self::BARCODE, 'found' => true, 'fetched_at' => now(),
+            'data' => ['product_name_en' => 'Spaghetti no. 5', 'brands' => 'Barilla', 'quantity' => '500 g'],
+            'overrides' => ['brands' => ['value' => 'Barilla S.p.A.', 'off_value' => 'Barilla', 'by' => null, 'at' => now()->toIso8601String()]],
+        ]);
+        $this->off(['product_name_en' => 'Cola'], '5449000000996');
+        $household = $this->householdWithOwner('en');
+        $product = $this->product($household);
+        $this->product($household, ['barcode' => '5449000000996', 'name' => 'Cola', 'brand' => null, 'package_description' => null]);
+
+        $this->artisan('comelo:off-remember-values')->assertSuccessful();
+
+        $this->assertSame('Barilla', $product->fresh()->off_values['brand']);
+        Queue::assertPushed(PropagateOffProducts::class, 1);
+        Queue::assertPushed(PropagateOffProducts::class, fn ($job) => $job->householdId === $household->id && $job->barcodes === [self::BARCODE]);
     }
 }

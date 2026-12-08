@@ -21,9 +21,13 @@ final class OffValues
 
     /**
      * What to store in off_values: the fields of the product equal to the effective values of
-     * the Open Food Facts product (null equals null). The name is tried in each language in
-     * order and the first one that reproduces it becomes `locale`; with none, the name is not
-     * remembered and `locale` is the first language.
+     * the Open Food Facts product (null equals null), or to the raw values of Open Food Facts
+     * without the corrections, which a product received before an administrator corrected
+     * them. The value remembered is the one the product holds, so a raw one is brought to the
+     * effective value by the next propagation. The name is tried in each language in order and
+     * the first one that reproduces it becomes `locale`; with none, the name is not remembered
+     * and `locale` is the first language. The units are remembered only with the package
+     * description they were derived from.
      *
      * @param  list<string>  $locales  Languages to try for the name, in order.
      * @return ?array<string, mixed> Null when the Open Food Facts product is not found.
@@ -34,31 +38,39 @@ final class OffValues
             return null;
         }
 
+        $raw = $off->replicate();
+        $raw->overrides = null;
+        $sources = [$off, $raw];
+
         $locales = array_values(array_unique($locales));
         $locale = $locales[0];
         $values = ['locale' => $locale];
 
         foreach ($locales as $candidate) {
-            if (Lookup::fields($off, $candidate)['name'] === $product->name) {
-                $locale = $candidate;
-                $values = ['locale' => $locale, 'name' => $product->name];
-                break;
+            foreach ($sources as $source) {
+                if (Lookup::fields($source, $candidate)['name'] === $product->name) {
+                    $locale = $candidate;
+                    $values = ['locale' => $locale, 'name' => $product->name];
+                    break 2;
+                }
             }
         }
 
-        $fields = Lookup::fields($off, $locale);
+        $fields = array_map(fn (OffProduct $source): array => Lookup::fields($source, $locale), $sources);
 
-        if ($product->brand === $fields['brand']) {
+        if (in_array($product->brand, array_column($fields, 'brand'), true)) {
             $values['brand'] = $product->brand;
         }
 
-        if ($product->package_description === $fields['quantity']) {
-            $values['package_description'] = $product->package_description;
-        }
+        foreach ($fields as $candidate) {
+            if ($product->package_description === $candidate['quantity']) {
+                $values['package_description'] = $product->package_description;
 
-        $units = PackageQuantity::units($fields['quantity']);
-        if ($product->units_per_package === $units) {
-            $values['units_per_package'] = $units;
+                if ($product->units_per_package === PackageQuantity::units($candidate['quantity'])) {
+                    $values['units_per_package'] = $product->units_per_package;
+                }
+                break;
+            }
         }
 
         return $values;

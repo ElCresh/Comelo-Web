@@ -109,6 +109,43 @@ class OffValuesTest extends TestCase
         $this->assertArrayNotHasKey('units_per_package', $changed);
     }
 
+    public function test_values_received_before_a_correction_are_remembered_as_the_raw_ones(): void
+    {
+        $off = $this->off(['product_name_it' => 'Provolone', 'brands' => 'LIDL', 'quantity' => '250 g']);
+        $admin = User::factory()->create();
+        (new OffCorrections)->correct($off, 'brands', 'Milbona', $admin);
+        (new OffCorrections)->correct($off, 'product_name_it', 'Provolone dolce', $admin);
+        (new OffCorrections)->correct($off, 'quantity', '4 x 62,5 g', $admin);
+
+        $values = OffValues::remember($this->product(['brand' => 'LIDL']), $off->fresh(), ['it']);
+
+        $this->assertSame(
+            ['locale' => 'it', 'name' => 'Provolone', 'brand' => 'LIDL', 'package_description' => '250 g', 'units_per_package' => null],
+            $values,
+        );
+    }
+
+    public function test_a_raw_value_is_compared_with_the_same_truncation(): void
+    {
+        $long = str_repeat('b', 120);
+        $off = $this->off(['product_name_it' => 'Provolone', 'brands' => $long, 'quantity' => '250 g']);
+        (new OffCorrections)->correct($off, 'brands', 'Milbona', User::factory()->create());
+
+        $values = OffValues::remember($this->product(['brand' => str_repeat('b', 100)]), $off->fresh(), ['it']);
+
+        $this->assertSame(str_repeat('b', 100), $values['brand']);
+    }
+
+    public function test_units_are_remembered_only_with_the_package_description(): void
+    {
+        $off = $this->off(['product_name_it' => 'Yogurt', 'quantity' => '500 g']);
+
+        $values = OffValues::remember($this->product(['name' => 'Yogurt', 'brand' => null, 'package_description' => '1 kg', 'units_per_package' => null]), $off, ['it']);
+
+        $this->assertArrayNotHasKey('package_description', $values);
+        $this->assertArrayNotHasKey('units_per_package', $values);
+    }
+
     public function test_a_product_not_found_has_nothing_to_remember(): void
     {
         $off = OffProduct::create(['barcode' => '8076809513753', 'found' => false, 'data' => null, 'fetched_at' => now()]);
