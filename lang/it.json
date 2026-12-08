@@ -360,5 +360,15 @@
     "Clear from cache": "Svuota la cache",
     "The corrections and the ratification of this product are lost, and the next search asks Open Food Facts again.": "Le correzioni e la ratifica di questo prodotto si perdono e la prossima ricerca chiede di nuovo a Open Food Facts.",
     "The corrections and the ratification of the products that were found are lost, and the next search asks Open Food Facts again.": "Le correzioni e la ratifica dei prodotti trovati si perdono e la prossima ricerca chiede di nuovo a Open Food Facts.",
-    "Cleared from the cache.": "Cache svuotata."
+    "Cleared from the cache.": "Cache svuotata.",
+    "To send to Open Food Facts": "Da inviare a Open Food Facts",
+    "Decision": "Decisione",
+    "Pending": "In attesa",
+    "To send": "Da inviare",
+    "Discard": "Scarta",
+    "Discarded": "Scartato",
+    "Typed values": "Valori digitati",
+    "Decision saved.": "Decisione salvata.",
+    "Reset decision": "Annulla la decisione",
+    "Decision reset.": "Decisione annullata."
 }
