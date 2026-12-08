@@ -109,11 +109,10 @@ class OffDailyUpdates extends Command
         }
 
         $imported = OffDeltaImport::pluck('file')->flip();
-        $since = null;
-        if ($imported->isEmpty()) {
-            $oldest = OffProduct::min('fetched_at');
-            $since = $oldest === null ? null : CarbonImmutable::parse($oldest, 'UTC');
-        }
+        // Nothing older than the cache is read: on the first run the oldest data of the cache is
+        // the limit, afterwards the start of the first file imported.
+        $limit = $imported->isEmpty() ? OffProduct::min('fetched_at') : OffDeltaImport::min('starts_at');
+        $since = $limit === null ? null : CarbonImmutable::parse($limit, 'UTC');
 
         $files = [];
         foreach (preg_split('/\R/', $response->body()) ?: [] as $line) {

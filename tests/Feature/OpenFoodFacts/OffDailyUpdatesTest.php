@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\File;
@@ -175,6 +176,32 @@ class OffDailyUpdatesTest extends TestCase
 
         $this->assertSame([$first, $day], OffDeltaImport::orderBy('starts_at')->pluck('file')->all());
         Http::assertNotSent(fn ($request) => str_contains($request->url(), $before) || str_contains($request->url(), $edge));
+    }
+
+    public function test_files_skipped_on_the_first_run_are_never_requested_later(): void
+    {
+        $this->cache(fetchedAt: '2026-12-06 10:00:00');
+        $old = $this->fileName('2026-12-04 06:48:00', '2026-12-05 06:48:00');
+        $first = $this->fileName('2026-12-06 06:48:00', '2026-12-07 06:48:00');
+        $day = $this->dayFile();
+        $this->index([$day, $first, $old]);
+        $this->file($first, [$this->doc(self::BARCODE)]);
+        $this->file($day, [$this->doc(self::BARCODE, ['last_modified_t' => 3000])]);
+
+        $this->runCommand();
+        $this->assertSame([$first, $day], OffDeltaImport::orderBy('starts_at')->pluck('file')->all());
+
+        Date::setTestNow('2026-12-09 09:00:00');
+        $next = $this->fileName('2026-12-08 06:48:00', '2026-12-09 06:48:00');
+        // A new fake: the first one would keep answering with the old index.
+        Http::swap(new Factory);
+        $this->index([$next, $day, $first, $old]);
+        $this->file($next, [$this->doc(self::BARCODE, ['last_modified_t' => 4000])]);
+
+        $this->runCommand();
+
+        $this->assertSame([$first, $day, $next], OffDeltaImport::orderBy('starts_at')->pluck('file')->all());
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), $old));
     }
 
     public function test_eight_digit_codes_match_the_normalized_cache(): void
