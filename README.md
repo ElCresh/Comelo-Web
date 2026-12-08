@@ -85,6 +85,8 @@ Comelo reads these variables besides the usual Laravel ones:
 | `COMELO_OFF_USER_AGENT` | `Comelo/<version> (<APP_URL>)` | User agent sent to Open Food Facts, which asks every client to identify itself. |
 | `COMELO_OFF_REQUESTS_PER_MINUTE` | `15` | Product requests the whole instance sends to Open Food Facts per minute at most, the [limit Open Food Facts sets](https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits) per IP address. Beyond it, barcode lookups answer 503 (`lookup_unavailable`) and the completion job tries again later. The count is kept in the cache store. |
 | `COMELO_OFF_SEARCHES_PER_MINUTE` | `8` | Name searches the whole instance sends to Open Food Facts per minute at most, below the limit of 10 per minute per IP that Open Food Facts sets for its search. Results are cached for 7 days and only uncached searches count. The web app searches Open Food Facts only when someone asks for it (a button or Enter), never while typing; beyond the limit it shows only the household's own products. |
+| `COMELO_OFF_DAILY_UPDATES` | `true` | Update the cached Open Food Facts products every day from their delta files (see [Daily Open Food Facts updates](#daily-open-food-facts-updates)). Set to `false` to turn it off. |
+| `COMELO_OFF_DELTA_TIMEOUT` | `3600` | Longest time, in seconds, the download of one daily file may take. |
 
 ### Administration
 
@@ -145,6 +147,29 @@ Run the Laravel scheduler every minute from cron:
 
 It runs `php artisan comelo:purge-deleted-households` daily, which permanently removes households
 deleted more than 30 days ago, with all their data.
+
+### Daily Open Food Facts updates
+
+Open Food Facts publishes a file every day with the products changed in the last day. Between
+08:00 and 12:00 UTC the scheduler checks every hour for the files not read yet and updates the
+products of the shared cache that changed; the administrator corrections stay. The products of
+the households that still hold the values received from Open Food Facts then get the new ones
+through the queue, so both the scheduler and a [queue worker](#queue-worker) are needed. The
+changes are listed in the admin panel under "Changes from OFF".
+
+The files take about 1.5 GB of download a month, with peaks of about 150 MiB a day. Each file is
+saved in `storage/app/off-delta` while it is read and deleted afterwards, so that directory needs
+room for one file. Set `COMELO_OFF_DAILY_UPDATES=false` to turn the updates off, and
+`COMELO_OFF_DELTA_TIMEOUT` to give a slow connection more time for a download.
+
+After upgrading from a version without the daily updates, run once:
+
+```bash
+php artisan comelo:off-remember-values
+```
+
+It records which fields of the products completed before still hold the Open Food Facts values,
+so that they receive the updates; the fields changed by people are left as they are.
 
 ### Appearance
 
