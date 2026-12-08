@@ -484,7 +484,7 @@ class OperationRulesTest extends TestCase
         $fresh = $product->fresh();
         $this->assertSame([null, 'jar', 'bottle', 'Milk'], [$fresh->brand, $fresh->shape, $fresh->off_shape, $fresh->name]);
         $this->assertNotNull($fresh->off_completed_at);
-        $this->assertSame(['locale' => 'it', 'name' => 'Milk'], $fresh->off_values);
+        $this->assertSameJsonObject(['locale' => 'it', 'name' => 'Milk'], $fresh->off_values);
         $this->assertSame(1, $fresh->seq);
 
         $this->apply('product.update', ['product_id' => $product->id, 'barcode' => '96385074', 'typical_shelf_life_days' => 7])

@@ -52,7 +52,7 @@ class RememberOffValuesTest extends TestCase
             ->expectsOutput('Remembered Open Food Facts values on 1 product(s).')
             ->assertSuccessful();
 
-        $this->assertSame(
+        $this->assertSameJsonObject(
             ['locale' => 'en', 'name' => 'Spaghetti no. 5', 'brand' => 'Barilla', 'package_description' => '500 g', 'units_per_package' => null],
             $completed->fresh()->off_values,
         );

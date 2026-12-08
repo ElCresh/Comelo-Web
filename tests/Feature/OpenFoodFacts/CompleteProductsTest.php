@@ -438,7 +438,7 @@ class CompleteProductsTest extends TestCase
 
         $product->refresh();
         $this->assertSame('Barilla', $product->brand);
-        $this->assertSame(['locale' => 'it', 'name' => 'Spaghetti numero 5', 'brand' => 'Barilla'], $product->off_values);
+        $this->assertSameJsonObject(['locale' => 'it', 'name' => 'Spaghetti numero 5', 'brand' => 'Barilla'], $product->off_values);
     }
 
     public function test_filled_empty_name_uses_the_job_locale(): void

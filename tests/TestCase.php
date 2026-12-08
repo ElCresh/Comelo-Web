@@ -16,6 +16,20 @@ abstract class TestCase extends BaseTestCase
         Http::preventStrayRequests();
     }
 
+    /**
+     * Compares a decoded JSON object with the expected one regardless of key order: MySQL
+     * stores JSON objects with their keys sorted its own way.
+     *
+     * @param  array<string, mixed>  $expected
+     */
+    protected function assertSameJsonObject(array $expected, mixed $actual): void
+    {
+        $this->assertIsArray($actual);
+        ksort($expected);
+        ksort($actual);
+        $this->assertSame($expected, $actual);
+    }
+
     protected function skipUnlessFortifyFeature(string $feature, ?string $message = null): void
     {
         if (! Features::enabled($feature)) {

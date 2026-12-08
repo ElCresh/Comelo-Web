@@ -99,7 +99,7 @@ class PropagateOffProductsTest extends TestCase
 
         $product->refresh();
         $this->assertSame('LIDL', $product->brand);
-        $this->assertSame(['locale' => 'it'], $product->off_values);
+        $this->assertSameJsonObject(['locale' => 'it'], $product->off_values);
     }
 
     public function test_a_new_null_is_written(): void
