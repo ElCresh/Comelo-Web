@@ -171,6 +171,15 @@ php artisan comelo:off-remember-values
 It records which fields of the products completed before still hold the Open Food Facts values,
 so that they receive the updates; the fields changed by people are left as they are.
 
+Run it with `--again` after upgrading from a version where it already ran: it works the values
+out again with the current rule (a name received in English, or in the main language, because
+the language of the household had none counts as that language's name) and brings every
+product up to date.
+
+```bash
+php artisan comelo:off-remember-values --again
+```
+
 ### Appearance
 
 The pantry has a day look and an evening look, with darker wood and wall. The choice (Day,

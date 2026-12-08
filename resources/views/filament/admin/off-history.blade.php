@@ -19,13 +19,12 @@
                     <tr>
                         <td>{{ $change->recorded_at->translatedFormat('j M, H:i') }}</td>
                         <td>{{ $fields[$change->field] ?? $change->field }}</td>
-                        <td>@if (filled($change->old_value)){{ $change->old_value }}@else<span class="admin-muted">— {{ __('empty') }}</span>@endif</td>
-                        <td>@if (filled($change->new_value)){{ $change->new_value }}@else<span class="admin-muted">— {{ __('empty') }}</span>@endif</td>
+                        <td>@if (filled($change->old_value)){{ $change->field === 'shape' ? \App\Domain\PackagingShape::label($change->old_value) : $change->old_value }}@else<span class="admin-muted">— {{ __('empty') }}</span>@endif</td>
+                        <td>@if (filled($change->new_value)){{ $change->field === 'shape' ? \App\Domain\PackagingShape::label($change->new_value) : $change->new_value }}@else<span class="admin-muted">— {{ __('empty') }}</span>@endif</td>
                         <td>{{ $sources[$change->source] ?? $change->source }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
-        <div class="admin-pad__rest" aria-hidden="true"></div>
     </div>
 @endif

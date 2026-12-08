@@ -219,6 +219,17 @@ class OffProductsPageTest extends TestCase
             ->assertSee('https://world.openfoodfacts.org/product/8076809513753');
     }
 
+    public function test_view_names_the_shape_instead_of_its_contract_value(): void
+    {
+        $product = $this->off('8076809513753');
+        (new OffCorrections)->correct($product, 'shape', 'tray', $this->admin);
+        app()->setLocale('it');
+
+        Livewire::test(ViewOffProduct::class, ['record' => $product->getRouteKey()])
+            ->assertSee('Vaschetta')
+            ->assertDontSee('>tray<', false);
+    }
+
     public function test_view_of_a_not_found_product_has_no_corrections(): void
     {
         $product = $this->off('4006381333931', found: false);

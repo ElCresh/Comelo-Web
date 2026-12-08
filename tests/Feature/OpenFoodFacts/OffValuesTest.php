@@ -60,12 +60,27 @@ class OffValuesTest extends TestCase
 
     public function test_locale_is_the_first_language_reproducing_the_name(): void
     {
-        $off = $this->off(['product_name_it' => 'Provolone dolce', 'product_name_en' => 'Provolone', 'product_name_es' => 'Provolone']);
+        $off = $this->off(['product_name_it' => 'Provolone dolce', 'product_name_es' => 'Provolone']);
 
         $values = OffValues::remember($this->product(), $off, ['it', 'en', 'es']);
 
-        $this->assertSame('en', $values['locale']);
+        $this->assertSame('es', $values['locale']);
         $this->assertSame('Provolone', $values['name']);
+    }
+
+    public function test_a_name_received_by_fallback_belongs_to_the_first_language(): void
+    {
+        // Completed in Italian when only the English name existed; Italian was added on OFF later.
+        $off = $this->off(['product_name_it' => 'Bastoncini di pesce', 'product_name_en' => 'Fischstäbchen', 'product_name' => 'Рибни пръчици']);
+
+        $english = OffValues::remember($this->product(['name' => 'Fischstäbchen']), $off, ['it']);
+        $main = OffValues::remember($this->product(['name' => 'Рибни пръчици']), $off, ['it']);
+        $chosen = OffValues::remember($this->product(['name' => 'Fischstäbchen']), $off, ['it', 'en']);
+
+        $this->assertSame(['it', 'Fischstäbchen'], [$english['locale'], $english['name']]);
+        $this->assertSame(['it', 'Рибни пръчици'], [$main['locale'], $main['name']]);
+        // A member reading in English may have chosen it: then it stays English.
+        $this->assertSame('en', $chosen['locale']);
     }
 
     public function test_duplicate_locales_are_tried_once(): void

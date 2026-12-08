@@ -18,6 +18,34 @@ final class PackagingShape
     public const SHAPES = ['jar', 'bottle', 'can', 'box', 'carton', 'bag', 'tray', 'egg-carton', 'generic'];
 
     /**
+     * Names of the shapes for people, in the order of SHAPES.
+     *
+     * @return array<string, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            'jar' => __('Jar'),
+            'bottle' => __('Bottle'),
+            'can' => __('Can'),
+            'box' => __('Box'),
+            'carton' => __('Carton'),
+            'bag' => __('Bag'),
+            'tray' => __('Tray'),
+            'egg-carton' => __('Egg carton'),
+            'generic' => __('Other'),
+        ];
+    }
+
+    /**
+     * Name of a shape for people; an unknown value is shown as it is.
+     */
+    public static function label(?string $shape): ?string
+    {
+        return $shape === null ? null : (self::labels()[$shape] ?? $shape);
+    }
+
+    /**
      * @var array{packaging_shapes: array<string, string>, categories: array<string, string>}|null
      */
     private static ?array $map = null;

@@ -76,6 +76,29 @@ class Lookup
     }
 
     /**
+     * The name of the product in exactly this language, without falling back.
+     */
+    public static function ownName(OffProduct $product, string $locale): ?string
+    {
+        return self::text(OffCorrections::effectiveData($product)['product_name_'.$locale] ?? null, 150);
+    }
+
+    /**
+     * The names the rule falls back to when a language has none: English, then the main one.
+     *
+     * @return list<string>
+     */
+    public static function fallbackNames(OffProduct $product): array
+    {
+        $data = OffCorrections::effectiveData($product);
+
+        return array_values(array_filter(
+            [self::text($data['product_name_en'] ?? null, 150), self::text($data['product_name'] ?? null, 150)],
+            fn (?string $name): bool => $name !== null,
+        ));
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     private static function name(array $data, string $locale): ?string

@@ -183,14 +183,16 @@ class OffProductResource extends Resource
 
         foreach (self::fieldLabels() as $field => $label) {
             $override = $record->overrides[$field] ?? null;
+            // Shapes are stored as contract values ("tray") and shown by their name.
+            $show = fn (?string $value): ?string => $field === 'shape' ? PackagingShape::label($value) : $value;
             $lines[] = [
                 'field' => $field,
                 'label' => $label,
-                'off' => $corrections->offValue($record, $field),
+                'off' => $show($corrections->offValue($record, $field)),
                 'corrected' => is_array($override),
-                'correction' => $override['value'] ?? null,
+                'correction' => $show($override['value'] ?? null),
                 'changed' => in_array($field, $changed, true),
-                'offWhenCorrected' => $override['off_value'] ?? null,
+                'offWhenCorrected' => $show($override['off_value'] ?? null),
             ];
         }
 
@@ -367,7 +369,7 @@ class OffProductResource extends Resource
                     ->maxLength(fn (Get $get): int => OffCorrections::LENGTHS[$get('field')] ?? 150)
                     ->visible(fn (Get $get): bool => $get('field') !== 'shape' && ! $get('empty')),
                 Select::make('shape')->label(__('Correct value'))
-                    ->options(array_combine(PackagingShape::SHAPES, PackagingShape::SHAPES))
+                    ->options(PackagingShape::labels())
                     ->visible(fn (Get $get): bool => $get('field') === 'shape' && ! $get('empty')),
                 Toggle::make('empty')->label(__('Keep this field empty'))->live(),
             ])

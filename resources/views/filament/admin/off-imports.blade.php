@@ -27,5 +27,4 @@
             @endforelse
         </tbody>
     </table>
-    <div class="admin-pad__rest" aria-hidden="true"></div>
 </div>

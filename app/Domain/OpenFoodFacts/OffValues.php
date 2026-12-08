@@ -24,8 +24,10 @@ final class OffValues
      * the Open Food Facts product (null equals null), or to the raw values of Open Food Facts
      * without the corrections, which a product received before an administrator corrected
      * them. The value remembered is the one the product holds, so a raw one is brought to the
-     * effective value by the next propagation. The name is tried in each language in order and
-     * the first one that reproduces it becomes `locale`; with none, the name is not remembered
+     * effective value by the next propagation. The name is first looked for in each language in
+     * order, and the first language that has exactly it becomes `locale`; otherwise, when it is
+     * the English or main name the rule falls back to, it is remembered with the first language
+     * (which had no name at the completion, and the next propagation brings its name); with none, the name is not remembered
      * and `locale` is the first language. The units are remembered only with the package
      * description they were derived from.
      *
@@ -48,10 +50,21 @@ final class OffValues
 
         foreach ($locales as $candidate) {
             foreach ($sources as $source) {
-                if (Lookup::fields($source, $candidate)['name'] === $product->name) {
+                if (Lookup::ownName($source, $candidate) === $product->name) {
                     $locale = $candidate;
                     $values = ['locale' => $locale, 'name' => $product->name];
                     break 2;
+                }
+            }
+        }
+
+        // Otherwise a name it falls back to (English, the main one) was received while the first
+        // language had none: it belongs to that language, which may have a name now.
+        if (! array_key_exists('name', $values)) {
+            foreach ($sources as $source) {
+                if (in_array($product->name, Lookup::fallbackNames($source), true)) {
+                    $values['name'] = $product->name;
+                    break;
                 }
             }
         }
