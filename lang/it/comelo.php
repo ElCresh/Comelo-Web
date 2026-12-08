@@ -74,7 +74,7 @@ return [
 
     'privacy' => [
         'title' => 'Informativa sulla privacy',
-        'updated' => 'Ultimo aggiornamento: 7 dicembre 2026',
+        'updated' => 'Ultimo aggiornamento: 8 dicembre 2026',
         'intro' => [
             'Questa informativa riguarda il servizio Comelo ospitato su comeloapp.com, usato dal sito e dall\'app Android.',
             'Comelo è software open source (AGPL-3.0). Chiunque può installarlo sul proprio server: chi gestisce un\'altra istanza è responsabile dei dati che vi sono conservati, e questa informativa non vale per essa.',
@@ -94,6 +94,8 @@ return [
                     'Il tuo account: nome, indirizzo email, password (conservata solo come hash non reversibile), le tue preferenze (come lingua, fuso orario e aspetto) e, se la attivi, la chiave dell\'autenticazione a due fattori.',
                     'La tua dispensa: prodotti, scadenze, posti, case, i loro membri e gli inviti che crei. Sono conservati sul server del servizio, così li ritrovi su ogni dispositivo e li condividi con le persone delle tue case.',
                     'Dati tecnici: mentre hai fatto l\'accesso al sito, il server conserva la sessione insieme all\'indirizzo IP e all\'identificativo del browser (user agent). Il server può anche registrare le richieste nei suoi log. I log e i backup del server sono conservati per 48 ore, poi cancellati.',
+                    'Chi gestisce il servizio può vedere, per ogni persona, il nome, l\'indirizzo email, se l\'email è verificata, se l\'autenticazione a due fattori è attiva, la data di registrazione e il numero di case.',
+                    'Può anche rivedere i codici a barre dei prodotti che Open Food Facts non conosce, con il nome, la marca e la quantità scritti nelle case, senza sapere a quale casa appartengano. Lo fa per migliorare il database dei prodotti. Nulla viene inviato a Open Food Facts senza una revisione.',
                 ],
             ],
             'camera' => [

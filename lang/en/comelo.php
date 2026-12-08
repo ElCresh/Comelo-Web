@@ -77,7 +77,7 @@ return [
 
     'privacy' => [
         'title' => 'Privacy policy',
-        'updated' => 'Last updated: 7 December 2026',
+        'updated' => 'Last updated: 8 December 2026',
         'intro' => [
             'This policy covers the Comelo service hosted at comeloapp.com, used through the website and the Android app.',
             'Comelo is open source software (AGPL-3.0). Anyone can run it on their own server: whoever runs another instance is responsible for the data stored there, and this policy does not apply to it.',
@@ -97,6 +97,8 @@ return [
                     'Your account: name, email address, password (stored only as a one-way hash), your preferences (such as language, time zone and appearance) and, if you turn it on, the two-factor authentication secret.',
                     'Your pantry: products, expiry dates, places, households, their members and the invitations you create. They are stored on the server of the service, so that you can find them on every device and share them with the people in your households.',
                     'Technical data: while you are signed in on the website, the server keeps your session together with the IP address and the browser identification (user agent). The server may also record requests in its logs. Server logs and backups are kept for 48 hours, then deleted.',
+                    'Administrators of the service can see, for each person, the name, the email address, whether the email is verified, whether two-factor authentication is on, the registration date and the number of households.',
+                    'They can also review the barcodes of products that Open Food Facts does not know, with the name, brand and quantity typed in households, without knowing which household they belong to. This is done to improve the products database. Nothing is sent to Open Food Facts without a review.',
                 ],
             ],
             'camera' => [

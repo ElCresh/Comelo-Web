@@ -27,6 +27,21 @@ class PrivacyPageTest extends TestCase
             ->assertSee('href="'.route('settings.account').'"', false);
     }
 
+    public function test_policy_describes_what_administrators_can_see(): void
+    {
+        $this->get('/privacy')
+            ->assertOk()
+            ->assertSee('Administrators of the service can see')
+            ->assertSee('without knowing which household they belong to')
+            ->assertSee('Nothing is sent to Open Food Facts without a review');
+
+        $this->get('/privacy', ['Accept-Language' => 'it'])
+            ->assertOk()
+            ->assertSee('Chi gestisce il servizio può vedere')
+            ->assertSee('senza sapere a quale casa appartengano')
+            ->assertSee('Nulla viene inviato a Open Food Facts senza una revisione');
+    }
+
     public function test_signed_in_person_sees_the_policy_too(): void
     {
         $this->actingAs(User::factory()->create())->get('/privacy')->assertOk()->assertSee('Privacy policy');
