@@ -557,8 +557,9 @@ new class extends Component {
     }
 
     /**
-     * The oldest line of the destination identical to $row (same product and expiry, neither
-     * opened), whose item the moved packages join.
+     * The oldest line of the destination identical to $row (same product, expiry and unit of
+     * count, packages or pieces, neither opened), whose item the moved packages join.
+     * Lines that count differently are never a target: the server rejects that move.
      */
     protected static function identicalIn(PantryData $pantry, PantryRow $row, string $placeId): ?string
     {
@@ -575,7 +576,8 @@ new class extends Component {
                 if (! $candidate->opened
                     && $candidate->product->getKey() === $row->product->getKey()
                     && $candidate->expiryDate === $row->expiryDate
-                    && $candidate->monthOnly === $row->monthOnly) {
+                    && $candidate->monthOnly === $row->monthOnly
+                    && $candidate->countsPieces === $row->countsPieces) {
                     return $candidate->oldest()->getKey();
                 }
             }

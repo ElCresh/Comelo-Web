@@ -682,4 +682,53 @@ class ItemSheetTest extends TestCase
         $this->sheet($item->id)->call('askSplit')
             ->assertSee('La confezione aperta di Yogurt diventa 4 vasetti: 1 in uso e 3 da aprire.');
     }
+
+    public function test_a_pieces_row_moves_into_its_own_target_not_a_packages_row(): void
+    {
+        $yogurt = $this->multipack();
+        $pieces = $this->item(['product_id' => $yogurt->id, 'count' => 8, 'counts_pieces' => true, 'expiry_date' => '2026-12-20']);
+        $packages = $this->item(['product_id' => $yogurt->id, 'count' => 2, 'place_id' => $this->freezer->id, 'expiry_date' => '2026-12-20']);
+
+        $this->sheet($pieces->id)->set('count', 3)->call('moveTo', $this->freezer->id)->assertHasNoErrors();
+
+        $operation = Operation::sole();
+        $this->assertSame('applied', $operation->status);
+        $this->assertNotSame($packages->id, $operation->data->target_item_id);
+        $this->assertSame(5, $pieces->fresh()->count);
+        $this->assertSame(2, $packages->fresh()->count);
+        $target = Item::findOrFail($operation->data->target_item_id);
+        $this->assertSame(3, $target->count);
+        $this->assertTrue($target->counts_pieces);
+        $this->assertSame($this->freezer->id, $target->place_id);
+    }
+
+    public function test_a_packages_row_moves_into_its_own_target_not_a_pieces_row(): void
+    {
+        $yogurt = $this->multipack();
+        $packages = $this->item(['product_id' => $yogurt->id, 'count' => 4, 'expiry_date' => '2026-12-20']);
+        $pieces = $this->item(['product_id' => $yogurt->id, 'count' => 8, 'counts_pieces' => true, 'place_id' => $this->freezer->id, 'expiry_date' => '2026-12-20']);
+
+        $this->sheet($packages->id)->set('count', 2)->call('moveTo', $this->freezer->id)->assertHasNoErrors();
+
+        $operation = Operation::sole();
+        $this->assertSame('applied', $operation->status);
+        $this->assertNotSame($pieces->id, $operation->data->target_item_id);
+        $this->assertSame(2, $packages->fresh()->count);
+        $this->assertSame(8, $pieces->fresh()->count);
+        $target = Item::findOrFail($operation->data->target_item_id);
+        $this->assertSame(2, $target->count);
+        $this->assertFalse($target->counts_pieces);
+    }
+
+    public function test_a_row_still_joins_an_identical_row_when_moved(): void
+    {
+        $yogurt = $this->multipack();
+        $source = $this->item(['product_id' => $yogurt->id, 'count' => 8, 'counts_pieces' => true, 'expiry_date' => '2026-12-20']);
+        $target = $this->item(['product_id' => $yogurt->id, 'count' => 2, 'counts_pieces' => true, 'place_id' => $this->freezer->id, 'expiry_date' => '2026-12-20']);
+
+        $this->sheet($source->id)->set('count', 3)->call('moveTo', $this->freezer->id)->assertHasNoErrors();
+
+        $this->assertSame($target->id, Operation::sole()->data->target_item_id);
+        $this->assertSame(5, $target->fresh()->count);
+    }
 }

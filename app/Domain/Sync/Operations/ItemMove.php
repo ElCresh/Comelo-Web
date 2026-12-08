@@ -17,8 +17,8 @@ use Carbon\CarbonImmutable;
  * target_mismatch, id_conflict.
  *
  * An existing target must be identical to the item in the destination (same product,
- * expiry and counts_pieces, both not opened); it is incremented and reopened if closed. Otherwise the target is
- * created with the fields of the item, opening included.
+ * expiry and counts_pieces, both not opened); it is incremented and reopened if closed.
+ * Otherwise the target is created with the fields of the item, opening included.
  */
 class ItemMove implements OperationHandler
 {

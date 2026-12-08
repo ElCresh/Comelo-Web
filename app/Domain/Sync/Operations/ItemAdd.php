@@ -14,8 +14,8 @@ use Carbon\CarbonImmutable;
 /**
  * item.add: adds to an existing item (item_opened if it is opened), reopening it if it was
  * closed; otherwise creates it, in the check order id_conflict, unknown_product,
- * unknown_place; counts_pieces is only read on creation (false when absent). A deleted place of the item is restored (applied place_restored). Additions
- * are never lost.
+ * unknown_place; counts_pieces is only read on creation (false when absent). A deleted place
+ * of the item is restored (applied place_restored). Additions are never lost.
  */
 class ItemAdd implements OperationHandler
 {

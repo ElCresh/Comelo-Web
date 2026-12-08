@@ -44,7 +44,8 @@ final class PackageQuantity
         while ($offset <= $length) {
             $result = preg_match(self::PATTERN, $text, $m, PREG_OFFSET_CAPTURE, $offset);
             if ($result === false) {
-                throw new \RuntimeException('Could not read the package quantity: '.preg_last_error_msg());
+                // Not valid UTF-8 (or too complex): not recognised, never an error for the caller.
+                return null;
             }
             if ($result === 0) {
                 break;

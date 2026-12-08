@@ -34,9 +34,9 @@ return new class extends Migration
         });
 
         if (DB::getDriverName() !== 'sqlite') {
-            DB::statement(DB::getDriverName() === 'pgsql'
-                ? 'ALTER TABLE products DROP CONSTRAINT products_units_per_package_check'
-                : 'ALTER TABLE products DROP CHECK products_units_per_package_check');
+            // DROP CONSTRAINT works for check constraints on PostgreSQL, MySQL 8.0.19+ and MariaDB;
+            // DROP CHECK is MySQL-only.
+            DB::statement('ALTER TABLE products DROP CONSTRAINT products_units_per_package_check');
         }
 
         Schema::table('products', function (Blueprint $table) {
