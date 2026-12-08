@@ -14,7 +14,7 @@ namespace App\Domain;
 final class PackageQuantity
 {
     // The lookbehind for a preceding separator has a variable length: it is checked in code.
-    private const PATTERN = '/(?<![\d.,])(\d+)\s*[xX×*]\s*(\d+(?:[.,]\d+)?)(?:\s*(kg|mg|ml|cl|dl|lt|gr|g|l))?(?!\p{L})(?!\s*[xX×*]\s*\d)/iu';
+    private const PATTERN = '/(?<![0-9.,])([0-9]+)\s*[xX×*]\s*([0-9]+(?:[.,][0-9]+)?)(?:\s*(kg|mg|ml|cl|dl|lt|gr|g|l))?(?!\p{L})(?!\s*[xX×*]\s*[0-9])/iu';
 
     private const SEPARATOR_BEFORE = '/[xX×*]\s*$/u';
 
@@ -41,12 +41,24 @@ final class PackageQuantity
         $offset = 0;
         $length = strlen($text);
 
-        while ($offset <= $length && preg_match(self::PATTERN, $text, $m, PREG_OFFSET_CAPTURE, $offset) === 1) {
+        while ($offset <= $length) {
+            $result = preg_match(self::PATTERN, $text, $m, PREG_OFFSET_CAPTURE, $offset);
+            if ($result === false) {
+                throw new \RuntimeException('Could not read the package quantity: '.preg_last_error_msg());
+            }
+            if ($result === 0) {
+                break;
+            }
+
             $start = $m[0][1];
 
             if (preg_match(self::SEPARATOR_BEFORE, substr($text, 0, $start)) === 1) {
                 // Not a match at this position; the next one may start inside this text.
                 $offset = $start + 1;
+                // Never resume inside a multibyte character.
+                while ($offset < $length && (ord($text[$offset]) & 0xC0) === 0x80) {
+                    $offset++;
+                }
 
                 continue;
             }
