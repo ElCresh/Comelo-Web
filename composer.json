@@ -20,7 +20,6 @@
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",
         "livewire/blaze": "^1.0",
-        "livewire/flux": "^2.9.0",
         "livewire/livewire": "^4.0",
         "opis/json-schema": "^2.6",
         "symfony/yaml": "^7.4"

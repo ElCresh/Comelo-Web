@@ -114,8 +114,8 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist
 
       # Copies the API contract and builds the front-end assets (public/build) that the
-      # page tests render through the Vite manifest. After Composer: the styles import
-      # Flux from vendor/.
+      # page tests render through the Vite manifest. After Composer: Tailwind scans the
+      # pagination views in vendor/.
       - name: Build assets and copy the API contract
         run: npm run build
 
