@@ -16,6 +16,7 @@
 <header {{ $attributes->except($searchBindings)->class(['comelo-bar', 'comelo-wood-dark']) }}>
     <div class="comelo-bar__start">
         <span class="comelo-bar__brand">{{ $brand ?? config('app.name') }}</span>
+        <x-comelo.beta-badge />
         @isset($switcher)
             {{ $switcher }}
         @endisset

@@ -2138,3 +2138,41 @@ button.comelo-pad-row__main:hover {
     padding: 0;
     list-style: none;
 }
+
+/* Beta badge: next to the wordmark until the first stable release -------------------------------- */
+
+.comelo-beta {
+    display: inline-block;
+    flex: none;
+    padding: 0.0625rem 0.4375rem;
+    border: 1px solid currentcolor;
+    border-radius: 999px;
+    font-family: var(--comelo-font-body), ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.comelo-bar .comelo-beta {
+    color: var(--comelo-color-cream);
+}
+
+.comelo-door__brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem 0.5rem;
+    margin: 0 0 1rem;
+    color: var(--comelo-color-ink);
+}
+
+.comelo-door__wordmark {
+    font-family: var(--comelo-font-title), Georgia, serif;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}

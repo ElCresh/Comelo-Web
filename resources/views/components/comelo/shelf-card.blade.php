@@ -34,6 +34,10 @@
 
     <section class="comelo-door__card" @if ($label) aria-label="{{ $label }}" @endif>
         <span class="comelo-door__pin" aria-hidden="true"></span>
+        <p class="comelo-door__brand">
+            <span class="comelo-door__wordmark">{{ config('app.name') }}</span>
+            <x-comelo.beta-badge />
+        </p>
         <div class="comelo-door__form">{{ $slot }}</div>
     </section>
 </div>
