@@ -97,8 +97,8 @@ return [
                     'Your account: name, email address, password (stored only as a one-way hash), your preferences (such as language, time zone and appearance) and, if you turn it on, the two-factor authentication secret.',
                     'Your pantry: products, expiry dates, places, households, their members and the invitations you create. They are stored on the server of the service, so that you can find them on every device and share them with the people in your households.',
                     'Technical data: while you are signed in on the website, the server keeps your session together with the IP address and the browser identification (user agent). The server may also record requests in its logs. Server logs and backups are kept for 48 hours, then deleted.',
-                    'Administrators of the service can see, for each person, the name, the email address, whether the email is verified, whether two-factor authentication is on, the registration date and the number of households.',
-                    'They can also review the barcodes of products that Open Food Facts does not know, with the name, brand and quantity typed in households, without knowing which household they belong to. This is done to improve the products database. Nothing is sent to Open Food Facts without a review.',
+                    'Administrators of the service can see, for each person, the name, the email address, whether the email is verified, whether two-factor authentication is on, whether the person is an administrator, the registration date and the number of households.',
+                    'They can also review the barcodes of products that Open Food Facts does not know, with the name, brand, quantity and shape typed in households, without knowing which household they belong to. This is done to improve the products database. Nothing is sent to Open Food Facts without a review.',
                 ],
             ],
             'camera' => [

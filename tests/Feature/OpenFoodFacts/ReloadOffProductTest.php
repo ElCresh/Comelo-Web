@@ -13,7 +13,6 @@ use App\Models\OffProduct;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -104,13 +103,12 @@ class ReloadOffProductTest extends TestCase
         Product::factory()->create(['household_id' => $pending->getKey(), 'barcode' => self::BARCODE, 'off_completed_at' => null]);
         Product::factory()->create(['household_id' => $done->getKey(), 'barcode' => self::BARCODE, 'off_completed_at' => now()]);
         Product::factory()->create(['household_id' => $other->getKey(), 'barcode' => '5449000000996', 'off_completed_at' => null]);
-        App::setLocale('it');
 
         (new ForgetOffProduct)(self::BARCODE);
 
         $this->assertNull(OffProduct::find(self::BARCODE));
         Queue::assertPushed(CompleteProducts::class, 1);
-        Queue::assertPushed(fn (CompleteProducts $job): bool => $job->householdId === $pending->getKey() && $job->round === 1 && $job->locale === 'it');
+        Queue::assertPushed(fn (CompleteProducts $job): bool => $job->householdId === $pending->getKey() && $job->round === 1 && $job->locale === null);
     }
 
     public function test_forget_of_an_unknown_code_does_nothing(): void

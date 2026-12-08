@@ -32,12 +32,16 @@ class PrivacyPageTest extends TestCase
         $this->get('/privacy')
             ->assertOk()
             ->assertSee('Administrators of the service can see')
+            ->assertSee('whether the person is an administrator')
+            ->assertSee('quantity and shape typed in households')
             ->assertSee('without knowing which household they belong to')
             ->assertSee('Nothing is sent to Open Food Facts without a review');
 
         $this->get('/privacy', ['Accept-Language' => 'it'])
             ->assertOk()
             ->assertSee('Chi gestisce il servizio può vedere')
+            ->assertSee('se la persona è amministratore')
+            ->assertSee('la quantità e la forma della confezione scritti nelle case')
             ->assertSee('senza sapere a quale casa appartengano')
             ->assertSee('Nulla viene inviato a Open Food Facts senza una revisione');
     }

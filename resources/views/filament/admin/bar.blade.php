@@ -13,7 +13,7 @@
     <div class="comelo-bar__end">
         @if ($user)
             <span class="admin-bar__who">{{ $user->name }}</span>
-            <form method="POST" action="{{ filament()->getLogoutUrl() }}" class="admin-bar__out">
+            <form method="POST" action="{{ route('logout') }}" class="admin-bar__out">
                 @csrf
                 <button type="submit" class="admin-bar__button comelo-focus">{{ __('Log out') }}</button>
             </form>

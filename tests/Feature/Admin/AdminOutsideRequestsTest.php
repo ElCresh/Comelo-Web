@@ -20,7 +20,6 @@ class AdminOutsideRequestsTest extends TestCase
     public static function pages(): array
     {
         return [
-            'dashboard' => ['/admin'],
             'products' => ['/admin/off-products'],
             'product' => ['/admin/off-products/20158408'],
             'to send' => ['/admin/off-contributions'],

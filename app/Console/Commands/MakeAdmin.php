@@ -16,7 +16,7 @@ class MakeAdmin extends Command
 
     public function handle(GrantAdmin $grant, RevokeAdmin $revoke): int
     {
-        $user = User::where('email', $this->argument('email'))->first();
+        $user = User::where('email', mb_strtolower(trim((string) $this->argument('email'))))->first();
 
         if (! $user) {
             $this->error('No account has that email address.');

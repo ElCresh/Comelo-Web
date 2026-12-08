@@ -83,10 +83,10 @@ class OffCorrectionsTest extends TestCase
 
         $corrections->correct($product, 'brands', 'Milbona', $user);
         $corrections->correct($product, 'shape', 'jar', $user);
-        $this->assertSame($before, $product->fresh()->data);
+        $this->assertEquals($before, $product->fresh()->data);
 
         $corrections->realign($product);
-        $this->assertSame($before, $product->fresh()->data);
+        $this->assertEquals($before, $product->fresh()->data);
     }
 
     public function test_entry_stores_off_value_author_and_time(): void

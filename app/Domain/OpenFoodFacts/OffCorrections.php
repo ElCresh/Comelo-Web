@@ -24,7 +24,7 @@ class OffCorrections
     /**
      * Maximum length of each correctable text, as in the product columns they fill.
      */
-    private const LENGTHS = [
+    public const LENGTHS = [
         'product_name_it' => 150,
         'product_name_en' => 150,
         'product_name_es' => 150,

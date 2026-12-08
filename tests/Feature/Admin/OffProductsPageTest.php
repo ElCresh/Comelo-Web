@@ -232,7 +232,23 @@ class OffProductsPageTest extends TestCase
         $test->callMountedAction();
 
         $this->assertNull(OffProduct::find('8076809513753'));
-        Queue::assertPushed(CompleteProducts::class);
+        Queue::assertPushed(CompleteProducts::class, fn (CompleteProducts $job): bool => $job->locale === null);
+    }
+
+    public function test_correct_form_limits_the_length_of_each_field(): void
+    {
+        $product = $this->off('8076809513753');
+        $correct = TestAction::make('correct')->table($product);
+
+        Livewire::test(ListOffProducts::class)
+            ->callAction($correct, ['field' => 'brands', 'value' => str_repeat('a', 101)])
+            ->assertHasActionErrors(['value' => ['max']]);
+        Livewire::test(ListOffProducts::class)
+            ->callAction($correct, ['field' => 'quantity', 'value' => str_repeat('a', 51)])
+            ->assertHasActionErrors(['value' => ['max']]);
+        Livewire::test(ListOffProducts::class)
+            ->callAction($correct, ['field' => 'brands', 'value' => str_repeat('a', 100)])
+            ->assertHasNoActionErrors();
     }
 
     public function test_forget_a_not_found_product_needs_no_confirmation(): void

@@ -5,7 +5,6 @@ namespace App\Domain\OpenFoodFacts;
 use App\Models\Household;
 use App\Models\OffProduct;
 use App\Models\Product;
-use Illuminate\Support\Facades\App;
 
 /**
  * Deletes the cached row of a code, with its corrections and ratification, so the next lookup
@@ -26,9 +25,9 @@ class ForgetOffProduct
 
         foreach ($households as $householdId) {
             if (config('queue.default') === 'sync') {
-                CompleteProducts::dispatchAfterResponse($householdId, 1, App::getLocale());
+                CompleteProducts::dispatchAfterResponse($householdId, 1);
             } else {
-                CompleteProducts::dispatch($householdId, 1, App::getLocale())->afterCommit();
+                CompleteProducts::dispatch($householdId, 1)->afterCommit();
             }
         }
     }

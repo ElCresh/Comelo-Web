@@ -30,7 +30,7 @@ class AdminThemeTest extends TestCase
         $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true);
         $this->assertArrayHasKey(self::THEME, $manifest, 'Run npm run build first.');
 
-        $this->actingAs($this->admin())->get('/admin')
+        $this->actingAs($this->admin())->get('/admin/off-products')
             ->assertOk()
             ->assertSee('build/'.$manifest[self::THEME]['file'], false);
     }
@@ -67,7 +67,7 @@ class AdminThemeTest extends TestCase
             ->assertSee('Pantry')
             ->assertSeeInOrder(['admin-tabs', 'Open Food Facts products', 'To send to Open Food Facts', 'Users'], false)
             ->assertSee('aria-current="page"', false)
-            ->assertSee(route('filament.admin.auth.logout'), false)
+            ->assertSee('action="'.route('logout').'"', false)
             ->assertSee('Log out');
     }
 

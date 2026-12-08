@@ -61,6 +61,17 @@ commit, run `npm run build` and commit both folders: CI fails if they are out of
 Point the web server at `public/`. Set `APP_ENV=production`, `APP_DEBUG=false` and `APP_URL`
 to the public address of the instance.
 
+### Update
+
+```bash
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+```
+
+Filament's assets are published by Composer's `post-autoload-dump` script, so do not pass
+`--no-scripts` to `composer install`: the admin panel would be left without them.
+
 ### Configuration
 
 Comelo reads these variables besides the usual Laravel ones:

@@ -22,6 +22,7 @@ class InitialsAvatarProvider implements AvatarProvider
             ->take(2)
             ->join('');
 
+        // An SVG data URI cannot read the page's CSS variables, hence the fixed colours.
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
             .'<rect width="64" height="64" fill="#3e2612"/>'
             .'<text x="32" y="32" dy=".35em" text-anchor="middle" font-family="sans-serif" font-size="26" font-weight="600" fill="#f5e6c8">'

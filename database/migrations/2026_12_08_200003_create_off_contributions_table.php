@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('barcode', 13)->primary();
             $table->string('status', 16);
             $table->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('decided_at')->nullable();
+            $table->timestamp('decided_at');
             $table->string('note', 500)->nullable();
         });
     }

@@ -195,10 +195,15 @@ class OffProductResource extends Resource
      */
     private static function searchIn(Builder $query, string $search, array $fields): Builder
     {
-        return $query->where(function (Builder $query) use ($search, $fields): void {
+        $grammar = $query->getQuery()->getGrammar();
+        $pattern = '%'.mb_strtolower($search).'%';
+
+        // The JSON text is lowered on both sides: MySQL compares it with a binary collation.
+        return $query->where(function (Builder $query) use ($grammar, $pattern, $fields): void {
             foreach ($fields as $field) {
-                $query->orWhereLike("data->{$field}", "%{$search}%")
-                    ->orWhereLike("overrides->{$field}->value", "%{$search}%");
+                foreach (["data->{$field}", "overrides->{$field}->value"] as $path) {
+                    $query->orWhereRaw('lower('.$grammar->wrap($path).') like ?', [$pattern]);
+                }
             }
         });
     }
@@ -243,6 +248,7 @@ class OffProductResource extends Resource
             ->schema([
                 Select::make('field')->label(__('Field'))->options(self::fieldLabels())->required()->live(),
                 TextInput::make('value')->label(__('Correct value'))
+                    ->maxLength(fn (Get $get): int => OffCorrections::LENGTHS[$get('field')] ?? 150)
                     ->visible(fn (Get $get): bool => $get('field') !== 'shape' && ! $get('empty')),
                 Select::make('shape')->label(__('Correct value'))
                     ->options(array_combine(PackagingShape::SHAPES, PackagingShape::SHAPES))

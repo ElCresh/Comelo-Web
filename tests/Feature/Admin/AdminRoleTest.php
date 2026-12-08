@@ -27,6 +27,15 @@ class AdminRoleTest extends TestCase
         $this->assertTrue($other->refresh()->is_admin);
     }
 
+    public function test_command_trims_and_lowercases_the_email(): void
+    {
+        $user = User::factory()->create(['email' => 'you@example.com']);
+
+        $this->artisan('comelo:admin', ['email' => '  You@Example.com '])->assertExitCode(0);
+
+        $this->assertTrue($user->refresh()->is_admin);
+    }
+
     public function test_command_fails_for_an_unknown_email(): void
     {
         $this->artisan('comelo:admin', ['email' => 'nobody@example.com'])->assertFailed();
