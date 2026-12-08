@@ -33,6 +33,8 @@ class OffContributions extends Page implements HasTable
 
     protected static ?string $slug = 'off-contributions';
 
+    protected static ?int $navigationSort = 2;
+
     public static function getNavigationLabel(): string
     {
         return __('To send to Open Food Facts');

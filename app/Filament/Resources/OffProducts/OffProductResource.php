@@ -14,6 +14,7 @@ use App\Models\OffProduct;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Forms\Components\Select;
@@ -29,6 +30,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,6 +48,11 @@ class OffProductResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
     protected static ?string $slug = 'off-products';
+
+    protected static ?int $navigationSort = 1;
+
+    // Sentence case, like the rest of the interface.
+    protected static bool $hasTitleCaseModelLabel = false;
 
     public static function getModelLabel(): string
     {
@@ -121,7 +128,10 @@ class OffProductResource extends Resource
                 Filter::make('to_ratify')->label(__('To ratify'))
                     ->query(fn (Builder $query): Builder => $query->where('found', true)->whereNull('reviewed_at')),
             ])
-            ->recordActions(self::recordActions())
+            // Filters are pill buttons above the pad; a product's actions fold into one menu per row.
+            ->filtersLayout(FiltersLayout::AboveContent)
+            ->deferFilters(false)
+            ->recordActions([ActionGroup::make(self::recordActions())])
             ->toolbarActions([
                 BulkActionGroup::make([self::forgetManyAction()]),
             ]);
@@ -142,10 +152,16 @@ class OffProductResource extends Resource
                         ->state(fn (OffProduct $record): ?string => $record->overrides[$field]['value'] ?? null)
                         ->placeholder(fn (OffProduct $record): string => array_key_exists($field, $record->overrides ?? []) ? __('Kept empty') : '—'),
                 ]),
-            ])->visible(fn (OffProduct $record): bool => $record->found)->compact();
+            ])->visible(fn (OffProduct $record): bool => $record->found)->compact()
+                // Marks the line for the theme: the Open Food Facts value is struck through when corrected.
+                ->extraAttributes(fn (OffProduct $record): array => [
+                    'class' => 'comelo-compare-line',
+                    'data-corrected' => array_key_exists($field, $record->overrides ?? []) ? 'true' : 'false',
+                    'data-off-changed' => in_array($field, $corrections->offChangedFields($record), true) ? 'true' : 'false',
+                ]);
         }
 
-        return $schema->components([
+        return $schema->columns(1)->components([
             Section::make(__('Product'))->schema([
                 TextEntry::make('barcode')->label(__('Code'))->copyable(),
                 TextEntry::make('found')->label(__('Found'))->formatStateUsing(fn (bool $state): string => $state ? __('Yes') : __('No')),

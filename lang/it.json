@@ -381,5 +381,6 @@
     "Remove administrator": "Rimuovi amministratore",
     "Administrator role granted.": "Ruolo di amministratore assegnato.",
     "Administrator role removed.": "Ruolo di amministratore rimosso.",
-    "The last administrator cannot be removed.": "Non si può rimuovere l'ultimo amministratore."
+    "The last administrator cannot be removed.": "Non si può rimuovere l'ultimo amministratore.",
+    "Comelo · Administration": "Comelo · Amministrazione"
 }

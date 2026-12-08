@@ -1,0 +1,1433 @@
+/*
+ * The Comelo look for the administration panel (Filament).
+ *
+ * A dark wood bar, binder tabs beside a sheet of paper on the wall, tables as ruled pads with a red
+ * strip and margin, raised buttons and carved fields. Colours come from the shared tokens only;
+ * lighter and darker shades are mixed with the edge tokens, as on the site. Evening is the tokens'
+ * .dark block plus the veils of comelo.css: Filament's own dark styles stay off.
+ */
+
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import 'comelo-shared/css/tokens.css';
+@import '../../comelo.css';
+@import '../../comelo-components.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+@custom-variant dark (&:where(.comelo-filament-dark, .comelo-filament-dark *));
+
+/* Filament's palettes, drawn from the tokens --------------------------------------------------- */
+
+:root,
+.dark {
+    color-scheme: light;
+
+    --gray-50: var(--comelo-color-paper);
+    --gray-100: var(--comelo-color-label);
+    --gray-200: var(--comelo-color-label-border);
+    --gray-300: var(--comelo-color-sheet-button-border);
+    --gray-400: color-mix(in srgb, var(--comelo-color-ink-muted), var(--comelo-color-label-border));
+    --gray-500: var(--comelo-color-ink-muted);
+    --gray-600: var(--comelo-color-ink-muted);
+    --gray-700: color-mix(in srgb, var(--comelo-color-ink), var(--comelo-color-ink-muted));
+    --gray-800: var(--comelo-color-ink);
+    --gray-900: var(--comelo-color-ink);
+    --gray-950: var(--comelo-color-ink);
+
+    --primary-50: var(--comelo-color-label);
+    --primary-100: var(--comelo-color-cream);
+    --primary-200: color-mix(in srgb, var(--comelo-color-cream), var(--comelo-color-wood-light-top));
+    --primary-300: var(--comelo-color-wood-light-top);
+    --primary-400: var(--comelo-color-wood-light-bottom);
+    --primary-500: color-mix(in srgb, var(--comelo-color-wood-light-bottom), var(--comelo-color-wood-dark-top));
+    --primary-600: var(--comelo-color-wood-dark-top);
+    --primary-700: var(--comelo-color-wood-dark-bottom);
+    --primary-800: var(--comelo-color-wood-dark-bottom);
+    --primary-900: var(--comelo-color-ink);
+    --primary-950: var(--comelo-color-ink);
+
+    --danger-50: var(--comelo-color-label);
+    --danger-100: color-mix(in srgb, var(--comelo-color-urgent) 12%, var(--comelo-color-label));
+    --danger-200: color-mix(in srgb, var(--comelo-color-urgent) 30%, var(--comelo-color-label));
+    --danger-300: color-mix(in srgb, var(--comelo-color-urgent) 55%, var(--comelo-color-label));
+    --danger-400: var(--comelo-color-urgent);
+    --danger-500: var(--comelo-color-urgent);
+    --danger-600: var(--comelo-color-urgent);
+    --danger-700: var(--comelo-color-expired);
+    --danger-800: var(--comelo-color-expired);
+    --danger-900: var(--comelo-color-expired);
+    --danger-950: var(--comelo-color-expired);
+
+    --warning-50: var(--comelo-color-label);
+    --warning-100: color-mix(in srgb, var(--comelo-color-soon) 12%, var(--comelo-color-label));
+    --warning-200: color-mix(in srgb, var(--comelo-color-soon) 30%, var(--comelo-color-label));
+    --warning-300: color-mix(in srgb, var(--comelo-color-soon) 55%, var(--comelo-color-label));
+    --warning-400: var(--comelo-color-soon);
+    --warning-500: var(--comelo-color-soon);
+    --warning-600: var(--comelo-color-soon);
+    --warning-700: var(--comelo-color-soon);
+    --warning-800: var(--comelo-color-soon);
+    --warning-900: var(--comelo-color-soon);
+    --warning-950: var(--comelo-color-soon);
+
+    /* Success and information are not urgent: frost-blue ink, like "ratified". */
+    --success-50: var(--comelo-color-label);
+    --success-100: var(--comelo-color-frost);
+    --success-200: var(--comelo-color-pad-frost-edge);
+    --success-300: var(--comelo-color-pad-frost-edge);
+    --success-400: var(--comelo-color-frost-ink);
+    --success-500: var(--comelo-color-frost-ink);
+    --success-600: var(--comelo-color-frost-ink);
+    --success-700: var(--comelo-color-frost-ink);
+    --success-800: var(--comelo-color-frost-ink);
+    --success-900: var(--comelo-color-frost-ink);
+    --success-950: var(--comelo-color-frost-ink);
+
+    --info-50: var(--comelo-color-label);
+    --info-100: var(--comelo-color-frost);
+    --info-200: var(--comelo-color-pad-frost-edge);
+    --info-300: var(--comelo-color-pad-frost-edge);
+    --info-400: var(--comelo-color-frost-ink);
+    --info-500: var(--comelo-color-frost-ink);
+    --info-600: var(--comelo-color-frost-ink);
+    --info-700: var(--comelo-color-frost-ink);
+    --info-800: var(--comelo-color-frost-ink);
+    --info-900: var(--comelo-color-frost-ink);
+    --info-950: var(--comelo-color-frost-ink);
+
+    --font-family: var(--comelo-font-body);
+    --font-family-serif: var(--comelo-font-title);
+    --color-white: var(--comelo-color-label);
+}
+
+/* Page: dark wood behind everything, the bar on top, the wall below -------------------------- */
+
+.fi-body {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--comelo-color-wood-dark-bottom);
+    color: var(--comelo-color-ink);
+    font-family: var(--comelo-font-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+.fi-body > .fi-layout {
+    flex: 1;
+}
+
+.admin-bar .comelo-bar__title {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-bar .comelo-bar__title:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+}
+
+.admin-bar__who {
+    overflow: hidden;
+    color: var(--comelo-color-cream);
+    font-size: 0.875rem;
+    opacity: 0.9;
+    text-overflow: ellipsis;
+    text-shadow: var(--comelo-shadow-engrave-on-dark);
+    white-space: nowrap;
+}
+
+.admin-bar__out {
+    display: flex;
+    margin: 0;
+}
+
+/* A small dark-wood button, raised from the bar. */
+.admin-bar__button {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--comelo-color-bar-edge-dark);
+    border-radius: var(--comelo-radius-button);
+    background: linear-gradient(var(--comelo-color-bar-edge-light), transparent 60%), var(--comelo-color-wood-dark-top);
+    box-shadow:
+        inset 0 1px 0 var(--comelo-color-pad-button-highlight),
+        var(--comelo-shadow-raised);
+    color: var(--comelo-color-cream);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-shadow: var(--comelo-shadow-engrave-on-dark);
+}
+
+.admin-bar__button:active {
+    box-shadow: var(--comelo-shadow-field);
+    translate: 0 1px;
+}
+
+@media (max-width: 47.99rem) {
+    .admin-bar {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: 'brand title end';
+    }
+
+    .admin-bar .comelo-bar__end {
+        display: flex;
+    }
+
+    .admin-bar__who {
+        display: none;
+    }
+
+    .admin-bar .comelo-bar__title {
+        font-size: 1.0625rem;
+    }
+}
+
+/* The wall and the binder: tabs on the left edge of the sheet (on the top edge on phones). */
+.fi-main-ctn {
+    position: relative;
+    isolation: isolate;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    padding: 1rem 0.625rem 3rem;
+    background-color: var(--comelo-color-wall-bottom);
+    background-image:
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-wall-top) 50%, transparent),
+            color-mix(in srgb, var(--comelo-color-wall-bottom) 50%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/wall.webp');
+    background-size: auto, 256px auto;
+    opacity: 1 !important;
+}
+
+.dark .fi-main-ctn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(ellipse at 50% 0%, var(--comelo-evening-lamp-glow), transparent 65%),
+        linear-gradient(var(--comelo-evening-wall-veil), var(--comelo-evening-wall-veil));
+    pointer-events: none;
+}
+
+.admin-tabs {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    padding: 0 0.25rem;
+    scrollbar-width: none;
+}
+
+/* Cardboard index tab; the open one is cut from the same paper as the sheet and joins it. */
+.admin-tab {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--comelo-color-package-box), var(--comelo-color-shelf-edge-dark) 30%);
+    border-bottom: 0;
+    border-radius: var(--comelo-radius-button) var(--comelo-radius-button) 0 0;
+    background: linear-gradient(
+        color-mix(in srgb, var(--comelo-color-package-box), var(--comelo-color-label) 35%),
+        var(--comelo-color-package-box)
+    );
+    box-shadow: inset 0 1px 0 var(--comelo-color-pad-button-highlight);
+    color: var(--comelo-color-ink);
+    font-family: var(--comelo-font-title), Georgia, serif;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    text-shadow: var(--comelo-shadow-engrave-on-light);
+    translate: 0 0.25rem;
+    transition: translate 120ms ease-out;
+}
+
+.admin-tab:hover {
+    translate: 0 0.125rem;
+}
+
+.admin-tab.is-active {
+    position: relative;
+    z-index: 1;
+    translate: 0 1px;
+    border-color: var(--comelo-color-sheet-button-border);
+    background-color: var(--comelo-color-paper);
+    background-image:
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-paper) 75%, transparent),
+            color-mix(in srgb, var(--comelo-color-paper) 75%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/paper.webp');
+    background-size: auto, 256px auto;
+}
+
+.admin-tab:focus-visible {
+    outline: 0.1875rem solid var(--comelo-color-cream);
+    outline-offset: 0.125rem;
+}
+
+.admin-tab__count {
+    min-width: 1.5rem;
+    padding: 0.0625rem 0.375rem;
+    border-radius: 0.75rem;
+    background: var(--comelo-color-label);
+    box-shadow: var(--comelo-shadow-field);
+    font-family: var(--comelo-font-body), ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+    text-shadow: none;
+}
+
+/* The sheet of paper: Filament's main column. */
+.fi-main {
+    position: relative;
+    width: 100%;
+    max-width: 73rem;
+    height: auto;
+    margin: 0;
+    padding: 0.25rem 1rem 1.75rem;
+    border-radius: var(--comelo-radius-sheet);
+    background-color: var(--comelo-color-paper);
+    background-image:
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-paper) 75%, transparent),
+            color-mix(in srgb, var(--comelo-color-paper) 75%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/paper.webp');
+    background-size: auto, 256px auto;
+    box-shadow: 0 6px 18px var(--comelo-color-sheet-handle);
+    color: var(--comelo-color-ink);
+    font-size: 0.9375rem;
+}
+
+@media (min-width: 48rem) {
+    .fi-main-ctn {
+        grid-template-columns: minmax(0, 1fr) 11rem minmax(0, 73rem) minmax(0, 1fr);
+        grid-template-rows: auto;
+        align-items: start;
+    }
+
+    .admin-tabs {
+        position: sticky;
+        top: 0.75rem;
+        grid-column: 2;
+        flex-direction: column;
+        overflow: visible;
+        padding: 3.5rem 0 0;
+    }
+
+    .fi-main {
+        grid-column: 3;
+        padding: 0.5rem 1.75rem 2rem;
+    }
+
+    .admin-tab {
+        margin-right: 0.5rem;
+        border: 1px solid color-mix(in srgb, var(--comelo-color-package-box), var(--comelo-color-shelf-edge-dark) 30%);
+        border-right: 0;
+        border-radius: var(--comelo-radius-button) 0 0 var(--comelo-radius-button);
+        box-shadow:
+            inset -0.5rem 0 0.5rem -0.375rem var(--comelo-color-package-gloss),
+            -1px 2px 3px var(--comelo-color-package-gloss);
+        translate: none;
+        transition: margin 120ms ease-out;
+    }
+
+    .admin-tab:hover {
+        margin-right: 0.25rem;
+        translate: none;
+    }
+
+    .admin-tab.is-active {
+        margin-right: -1px;
+        translate: none;
+        border-color: var(--comelo-color-sheet-button-border);
+        box-shadow: -1px 2px 4px var(--comelo-color-shelf-edge-dark);
+    }
+}
+
+/* Keyboard focus, as on the site: a dark ring on paper. */
+.fi-main :is(a, button, input, select, textarea, [tabindex]):focus-visible,
+.fi-modal :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 0.1875rem solid var(--comelo-color-ink);
+    outline-offset: 0.125rem;
+}
+
+/* Sheet content: heading, breadcrumbs, sections ------------------------------------------------ */
+
+.fi-page-header-main-ctn {
+    row-gap: 1.125rem;
+    padding-block: 1.25rem;
+}
+
+.fi-header-heading {
+    color: var(--comelo-color-ink);
+    font-family: var(--comelo-font-title), Georgia, serif;
+    font-size: 1.3125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.25;
+    text-shadow: var(--comelo-shadow-engrave-on-light);
+}
+
+.fi-breadcrumbs-item-label,
+.fi-breadcrumbs-item-separator {
+    color: var(--comelo-color-ink-muted);
+    font-size: 0.8125rem;
+}
+
+a.fi-breadcrumbs-item-label {
+    color: var(--comelo-color-ink);
+    font-weight: 600;
+}
+
+a.fi-breadcrumbs-item-label:hover {
+    color: var(--comelo-color-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+/* Sections are slips of label paper on the sheet. */
+.fi-section:where(:not(.fi-section-not-contained, .fi-aside)) {
+    border-radius: calc(var(--comelo-radius-label) + 1px);
+    background: var(--comelo-color-label);
+    box-shadow: var(--comelo-shadow-raised);
+    --tw-ring-color: var(--comelo-color-label-border);
+}
+
+.fi-section-header-heading {
+    color: var(--comelo-color-ink);
+    font-family: var(--comelo-font-title), Georgia, serif;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.fi-section-header-description,
+.fi-in-placeholder {
+    color: var(--comelo-color-ink-muted);
+}
+
+.fi-in-entry-label,
+.fi-fo-field-label-content {
+    color: var(--comelo-color-ink);
+    font-weight: 600;
+}
+
+.fi-in-text,
+.fi-in-text-item {
+    color: var(--comelo-color-ink);
+}
+
+.fi-in-text-item a,
+.fi-in-text a {
+    color: var(--comelo-color-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+/* Buttons: paper cards, dark wood for the main action, an urgent edge for destructive ones ---- */
+
+.fi-btn {
+    min-height: 2.5rem;
+    border: 1px solid var(--comelo-color-sheet-button-border);
+    border-radius: var(--comelo-radius-button);
+    background: linear-gradient(
+        color-mix(in srgb, var(--comelo-color-sheet-button-top), var(--comelo-color-shelf-edge-light) 70%) 0,
+        var(--comelo-color-sheet-button-top) 6%,
+        var(--comelo-color-sheet-button-bottom) 100%
+    );
+    box-shadow:
+        inset 0 1px 0 var(--comelo-color-pad-button-highlight),
+        var(--comelo-shadow-raised);
+    color: var(--comelo-color-ink);
+    font-family: var(--comelo-font-body), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    text-shadow: var(--comelo-shadow-engrave-on-light);
+}
+
+.fi-btn:hover {
+    background: linear-gradient(var(--comelo-color-sheet-button-top), var(--comelo-color-sheet-button-bottom));
+    color: var(--comelo-color-ink);
+}
+
+.fi-btn > .fi-icon {
+    color: currentColor;
+}
+
+.fi-btn:active:not(:disabled, .fi-disabled) {
+    box-shadow: var(--comelo-shadow-field);
+    translate: 0 1px;
+}
+
+/* The confirming button of a modal is the main action: dark wood with cream lettering. */
+.fi-modal-footer-actions .fi-btn.fi-color-primary {
+    border-color: var(--comelo-color-bar-edge-dark);
+    background-image:
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-shelf-edge-light) 70%, transparent) 0,
+            transparent 6%
+        ),
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-wood-dark-top) 55%, transparent),
+            color-mix(in srgb, var(--comelo-color-wood-dark-bottom) 55%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/wood-dark.webp');
+    background-size: auto, auto, 256px auto;
+    color: var(--comelo-color-cream);
+    text-shadow: var(--comelo-shadow-engrave-on-dark);
+}
+
+.fi-modal-footer-actions .fi-btn.fi-color-primary:focus-visible {
+    outline-color: var(--comelo-color-ink);
+    box-shadow:
+        0 0 0 0.125rem var(--comelo-color-cream),
+        var(--comelo-shadow-raised);
+}
+
+/* Destructive: the card with an urgent border; the lettering stays ink for AA on the card. */
+.fi-btn.fi-color-danger {
+    border: 2px solid var(--comelo-color-urgent);
+    color: var(--comelo-color-ink);
+}
+
+.fi-btn.fi-color-danger > .fi-icon {
+    color: var(--comelo-color-urgent);
+}
+
+.fi-header-actions-ctn .fi-ac {
+    gap: 0.5rem;
+}
+
+/* Links and icon buttons on paper stay ink; only destructive ones are urgent. */
+.fi-link,
+.fi-link:hover,
+.fi-icon-btn {
+    color: var(--comelo-color-ink);
+}
+
+.fi-link.fi-color-danger:not([data-table-filter-action='reset']),
+.fi-dropdown-list-item.fi-color-danger,
+.fi-dropdown-list-item.fi-color-danger .fi-icon {
+    color: var(--comelo-color-urgent);
+}
+
+.fi-icon-btn {
+    border-radius: var(--comelo-radius-button);
+}
+
+.fi-icon-btn:hover {
+    background: color-mix(in srgb, var(--comelo-color-postit) 55%, transparent);
+}
+
+/* Fields: carved into the paper ----------------------------------------------------------------- */
+
+.fi-input-wrp {
+    border-radius: var(--comelo-radius-field);
+    background: var(--comelo-color-label);
+    box-shadow:
+        var(--comelo-shadow-field),
+        0 1px 0 var(--comelo-color-pad-button-highlight);
+    --tw-ring-color: color-mix(in srgb, var(--comelo-color-ink) 45%, transparent);
+}
+
+.fi-input-wrp:focus-within {
+    outline: 0.1875rem solid var(--comelo-color-ink);
+    outline-offset: 0.125rem;
+}
+
+.fi-input-wrp .fi-input:focus-visible,
+.fi-input-wrp .fi-select-input:focus-visible {
+    outline: none;
+}
+
+.fi-input,
+.fi-select-input,
+.fi-input-wrp-label,
+.fi-input-wrp-prefix .fi-icon {
+    color: var(--comelo-color-ink);
+}
+
+.fi-input::placeholder {
+    color: var(--comelo-color-ink-muted);
+    opacity: 1;
+}
+
+.fi-fo-field-wrp-error-message,
+.fi-fo-field-error-message {
+    color: var(--comelo-color-urgent);
+    font-weight: 600;
+}
+
+/* Toolbar: search above the filters; filters are pill buttons ---------------------------------- */
+
+.fi-ta-ctn {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fi-ta-main {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.fi-ta-header-ctn {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border: 0;
+}
+
+.fi-ta-header-toolbar {
+    order: -1;
+    justify-content: flex-start;
+    padding: 0;
+    border: 0;
+}
+
+.fi-ta-search-field {
+    width: min(26rem, 100%);
+}
+
+.fi-ta-header-toolbar > * {
+    margin-inline-start: 0;
+}
+
+.fi-ta-filters-above-content-ctn {
+    padding: 0;
+    border: 0;
+}
+
+.fi-ta-filters-above-content-ctn .fi-ta-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.fi-ta-filters-above-content-ctn .fi-ta-filters-header {
+    order: 1;
+}
+
+.fi-ta-filters-above-content-ctn [data-table-filter-action='reset'] {
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.fi-ta-filters-above-content-ctn .fi-ta-filters-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+.fi-ta-filters-above-content-ctn .fi-ta-filters > .fi-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+/* A small paper button; the chosen filter is pressed in dark wood and ticked, like the choice group. */
+.fi-ta-filters-above-content-ctn .fi-fo-field-label:has(> .fi-checkbox-input) {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.875rem;
+    border: 1px solid var(--comelo-color-sheet-button-border);
+    border-radius: 1.125rem;
+    background: linear-gradient(var(--comelo-color-sheet-button-top), var(--comelo-color-sheet-button-bottom));
+    box-shadow:
+        inset 0 1px 0 var(--comelo-color-pad-button-highlight),
+        var(--comelo-shadow-raised);
+    color: var(--comelo-color-ink);
+    cursor: pointer;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-shadow: var(--comelo-shadow-engrave-on-light);
+}
+
+.fi-ta-filters-above-content-ctn .fi-fo-field-label > .fi-checkbox-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: inherit;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.fi-ta-filters-above-content-ctn .fi-fo-field-label > .fi-checkbox-input + .fi-fo-field-label-content {
+    color: inherit;
+    font-weight: 600;
+}
+
+.fi-ta-filters-above-content-ctn .fi-fo-field-label:has(> .fi-checkbox-input:checked) {
+    border-color: var(--comelo-color-bar-edge-dark);
+    background-image:
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-wood-dark-top) 55%, transparent),
+            color-mix(in srgb, var(--comelo-color-wood-dark-bottom) 55%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/wood-dark.webp');
+    background-size: auto, 256px auto;
+    box-shadow: var(--comelo-shadow-field);
+    color: var(--comelo-color-cream);
+    text-shadow: var(--comelo-shadow-engrave-on-dark);
+}
+
+.fi-ta-filters-above-content-ctn .fi-fo-field-label:has(> .fi-checkbox-input:checked)::before {
+    content: '✓';
+}
+
+.fi-ta-filters-above-content-ctn .fi-fo-field-label:has(> .fi-checkbox-input:focus-visible) {
+    outline: 0.1875rem solid var(--comelo-color-ink);
+    outline-offset: 0.125rem;
+}
+
+/* The pressed pills already show which filters are on. */
+.fi-ta-main:has(.fi-ta-filters-above-content-ctn) .fi-ta-filter-indicators {
+    display: none;
+}
+
+.fi-ta-filters-above-content-ctn .fi-grid-col:has(.fi-select-input) {
+    min-width: 14rem;
+}
+
+/* Ruled notepad table ------------------------------------------------------------------------------ */
+
+.fi-ta-content-ctn {
+    --comelo-pad-margin: 2.375rem;
+
+    container-type: inline-size;
+    overflow-x: auto;
+    padding-bottom: calc(var(--comelo-size-pad-line) * 2);
+    border: 0;
+    border-radius: var(--comelo-radius-sheet) var(--comelo-radius-sheet) 0 0;
+    background-color: var(--comelo-color-paper);
+    background-image:
+        linear-gradient(
+            to right,
+            transparent var(--comelo-pad-margin),
+            var(--comelo-color-paper-margin) var(--comelo-pad-margin) calc(var(--comelo-pad-margin) + 1px),
+            transparent calc(var(--comelo-pad-margin) + 1px) calc(var(--comelo-pad-margin) + 3px),
+            var(--comelo-color-paper-margin) calc(var(--comelo-pad-margin) + 3px) calc(var(--comelo-pad-margin) + 4px),
+            transparent calc(var(--comelo-pad-margin) + 4px)
+        ),
+        /* Two blank ruled lines close the pad. */
+        repeating-linear-gradient(
+            to bottom,
+            transparent 0 calc(var(--comelo-size-pad-line) - 1px),
+            var(--comelo-color-paper-line) calc(var(--comelo-size-pad-line) - 1px) var(--comelo-size-pad-line)
+        ),
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-paper) 72%, transparent),
+            color-mix(in srgb, var(--comelo-color-paper) 72%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/paper.webp');
+    background-position: 0 0, 0 100%, 0 0, 0 0;
+    background-repeat: repeat, no-repeat, repeat, repeat;
+    background-size: auto, 100% calc(var(--comelo-size-pad-line) * 2), auto, 256px auto;
+    box-shadow: 0 2px 6px var(--comelo-color-shelf-edge-dark);
+}
+
+.fi-ta-table {
+    border-collapse: collapse;
+    color: var(--comelo-color-ink);
+    font-size: 0.875rem;
+    line-height: 1.2;
+}
+
+.fi-ta-table > thead,
+.fi-ta-table > tbody,
+.fi-ta-table > thead > tr,
+.fi-ta-table > tbody > tr {
+    border-width: 0;
+}
+
+/* The red binding strip carries the column headings, engraved in cream. */
+.fi-ta-table > thead > tr > th {
+    height: 2.5rem;
+    padding: 0 0.5rem;
+    border-top: 1px solid var(--comelo-color-pad-header-highlight);
+    border-bottom: 1px solid var(--comelo-color-pad-header-edge);
+    background-color: var(--comelo-color-pad-header-bottom);
+    background-image:
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-pad-header-top) 90%, transparent),
+            color-mix(in srgb, var(--comelo-color-pad-header-bottom) 90%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/paper.webp');
+    background-size: auto, 256px auto;
+    color: var(--comelo-color-cream);
+    font-family: var(--comelo-font-title), Georgia, serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-shadow: var(--comelo-shadow-engrave-on-dark);
+    white-space: nowrap;
+}
+
+.fi-ta-table > thead > tr > th:first-child {
+    border-top-left-radius: var(--comelo-radius-sheet);
+}
+
+.fi-ta-table > thead > tr > th:last-child {
+    border-top-right-radius: var(--comelo-radius-sheet);
+}
+
+.fi-ta-header-cell-sort-btn,
+.fi-ta-header-cell-sort-btn .fi-icon,
+.fi-ta-header-cell .fi-icon {
+    color: var(--comelo-color-cream);
+    font: inherit;
+}
+
+.fi-ta-table > thead .fi-ta-header-cell-sort-btn:focus-visible,
+.fi-ta-table > thead .fi-checkbox-input:focus-visible {
+    outline-color: var(--comelo-color-cream);
+}
+
+/* Every row is one ruled line; the select box sits in the margin, left of the red double rule. */
+.fi-ta-table > tbody > tr > td {
+    height: var(--comelo-size-pad-line);
+    padding: 0 0.5rem 0.3125rem;
+    border-bottom: 1px solid var(--comelo-color-paper-line);
+    background: transparent;
+    vertical-align: bottom;
+    white-space: nowrap;
+}
+
+/* Without select boxes the margin stays blank: the writing starts right of the red rule. */
+.fi-ta-table > :is(thead, tbody) > tr > :first-child:not(.fi-ta-selection-cell) {
+    padding-left: calc(var(--comelo-pad-margin) + 0.625rem);
+}
+
+.fi-ta-table .fi-ta-selection-cell {
+    width: var(--comelo-pad-margin);
+    min-width: var(--comelo-pad-margin);
+    padding: 0 !important;
+    text-align: center;
+    vertical-align: middle !important;
+}
+
+.fi-ta-table .fi-ta-cell > .fi-ta-col,
+.fi-ta-table .fi-ta-cell > .fi-ta-col > *,
+.fi-ta-table .fi-ta-text,
+.fi-ta-table .fi-ta-text-item {
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+}
+
+.fi-ta-table .fi-ta-cell > .fi-ta-col {
+    display: block;
+}
+
+.fi-ta-table > tbody > tr:hover > td:not(.fi-ta-selection-cell) {
+    background: linear-gradient(
+        transparent 35%,
+        color-mix(in srgb, var(--comelo-color-postit) 55%, transparent) 35% 85%,
+        transparent 85%
+    );
+}
+
+.fi-ta-table > tbody > tr.fi-selected > td:not(.fi-ta-selection-cell) {
+    background: color-mix(in srgb, var(--comelo-color-postit) 40%, transparent);
+}
+
+.fi-ta-table > tbody > tr.fi-selected > td:first-child {
+    box-shadow: none;
+}
+
+.fi-ta-table a:hover .fi-ta-text-item {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.fi-ta-cell-barcode .fi-ta-text-item {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+
+.fi-ta-cell-name .fi-ta-text-item {
+    font-weight: 600;
+}
+
+.fi-ta-cell-fetched-at,
+.fi-ta-cell-created-at,
+.fi-ta-cell-quantity {
+    color: var(--comelo-color-ink-muted);
+}
+
+.fi-ta-cell .fi-ta-actions {
+    justify-content: flex-end;
+}
+
+.fi-ta-cell:has(.fi-ta-actions) {
+    padding-block: 0 !important;
+    vertical-align: middle !important;
+}
+
+/* Tiny inline buttons on a pad line: the raised card, scaled down to fit the rule. */
+.fi-ta-cell .fi-ta-actions .fi-link {
+    min-height: 1.5rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--comelo-color-sheet-button-border);
+    border-radius: var(--comelo-radius-button);
+    background: linear-gradient(var(--comelo-color-sheet-button-top), var(--comelo-color-sheet-button-bottom));
+    box-shadow:
+        inset 0 1px 0 var(--comelo-color-pad-button-highlight),
+        0 1px 2px var(--comelo-color-package-gloss);
+    color: var(--comelo-color-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.fi-ta-cell .fi-ta-actions .fi-link .fi-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: currentColor;
+}
+
+.fi-ta-cell .fi-ta-actions .fi-link.fi-color-danger {
+    border-color: var(--comelo-color-urgent);
+    color: var(--comelo-color-ink);
+}
+
+.fi-ta-cell .fi-ta-actions .fi-icon-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+/* Yes/no marks: ink for yes, muted for no. */
+.fi-ta-icon .fi-icon.fi-color-success {
+    color: var(--comelo-color-ink);
+}
+
+.fi-ta-icon .fi-icon.fi-color-danger {
+    color: var(--comelo-color-ink-muted);
+}
+
+/* Marks of a cached product, shown only when set, as small stamped labels. Only "OFF changed"
+   is in an urgent colour; "ratified" is frost-blue ink; "corrected" is ink. */
+.fi-ta-cell-corrected .fi-color-danger,
+.fi-ta-cell-off-changed .fi-color-danger,
+.fi-ta-cell-ratified .fi-color-danger {
+    visibility: hidden;
+}
+
+.fi-ta-cell-corrected .fi-ta-icon,
+.fi-ta-cell-off-changed .fi-ta-icon,
+.fi-ta-cell-ratified .fi-ta-icon {
+    justify-content: center;
+}
+
+.fi-ta-cell-corrected .fi-icon.fi-color-success,
+.fi-ta-cell-off-changed .fi-icon.fi-color-success,
+.fi-ta-cell-ratified .fi-icon.fi-color-success {
+    box-sizing: content-box;
+    width: 0.9375rem;
+    height: 0.9375rem;
+    padding: 0.0625rem 0.25rem;
+    border: 1px solid var(--comelo-color-label-border);
+    border-radius: var(--comelo-radius-label);
+    background: var(--comelo-color-label);
+    box-shadow: 0 1px 1px var(--comelo-color-package-gloss);
+    color: var(--comelo-color-ink);
+}
+
+.fi-ta-cell-off-changed .fi-icon.fi-color-success {
+    border-color: var(--comelo-color-urgent);
+    color: var(--comelo-color-urgent);
+}
+
+.fi-ta-cell-ratified .fi-icon.fi-color-success {
+    border-color: var(--comelo-color-frost-ink);
+    color: var(--comelo-color-frost-ink);
+}
+
+/* Badges: small stamped labels on paper. */
+.fi-badge {
+    border-radius: var(--comelo-radius-label);
+    background: var(--comelo-color-label);
+    box-shadow: 0 1px 1px var(--comelo-color-package-gloss);
+    color: var(--comelo-color-ink);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    --tw-ring-color: var(--comelo-color-label-border);
+}
+
+.fi-badge.fi-color-success {
+    --tw-ring-color: var(--comelo-color-frost-ink);
+    color: var(--comelo-color-frost-ink);
+}
+
+.fi-badge.fi-color-danger {
+    --tw-ring-color: var(--comelo-color-urgent);
+    color: var(--comelo-color-urgent);
+}
+
+.fi-badge .fi-icon {
+    color: currentColor;
+}
+
+/* Pagination, on the sheet below the pad. */
+.fi-pagination {
+    padding: 0.25rem 0 0 3rem;
+    border: 0;
+    color: var(--comelo-color-ink-muted);
+    font-size: 0.8125rem;
+}
+
+.fi-pagination-overview {
+    color: var(--comelo-color-ink-muted);
+}
+
+.fi-pagination-item-btn {
+    color: var(--comelo-color-ink);
+}
+
+.fi-pagination-item.fi-active .fi-pagination-item-btn {
+    color: var(--comelo-color-ink);
+    font-weight: 700;
+}
+
+.fi-pagination-items {
+    border-radius: var(--comelo-radius-button);
+    background: linear-gradient(var(--comelo-color-sheet-button-top), var(--comelo-color-sheet-button-bottom));
+    box-shadow: var(--comelo-shadow-raised);
+}
+
+.fi-ta-empty-state {
+    background: transparent;
+}
+
+.fi-ta-empty-state-heading {
+    color: var(--comelo-color-ink);
+    font-family: var(--comelo-font-hand), 'Comic Sans MS', cursive;
+    font-size: 1.25rem;
+}
+
+.fi-ta-empty-state-icon-bg {
+    background: var(--comelo-color-label);
+}
+
+.fi-ta-empty-state-icon-bg .fi-icon {
+    color: var(--comelo-color-ink-muted);
+}
+
+.fi-ta-selection-indicator {
+    border-radius: calc(var(--comelo-radius-label) + 1px);
+    background: color-mix(in srgb, var(--comelo-color-postit) 65%, var(--comelo-color-label));
+    box-shadow: var(--comelo-shadow-raised);
+    color: var(--comelo-color-ink);
+}
+
+/* The cached products: below about 1366 px each product takes two ruled lines --------------- */
+
+/* The marks' headings are short stamps: they may break over two lines of the strip. */
+.fi-resource-off-products .fi-ta-table > thead > tr > th:is(
+        .fi-ta-header-cell-corrected,
+        .fi-ta-header-cell-off-changed,
+        .fi-ta-header-cell-ratified
+    ) {
+    max-width: 5.5rem;
+    font-size: 0.75rem;
+    line-height: 1.05;
+    text-align: center;
+    white-space: normal;
+}
+
+.fi-resource-off-products .fi-ta-table td.fi-ta-cell-name {
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fi-resource-off-products .fi-ta-table td.fi-ta-cell-name .fi-ta-text-item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@container (max-width: 61rem) {
+    .fi-resource-off-products .fi-ta-table,
+    .fi-resource-off-products .fi-ta-table > thead,
+    .fi-resource-off-products .fi-ta-table > tbody {
+        display: block;
+    }
+
+    .fi-resource-off-products .fi-ta-table > thead > tr {
+        display: flex;
+    }
+
+    .fi-resource-off-products .fi-ta-table > thead > tr > th {
+        display: none;
+    }
+
+    .fi-resource-off-products .fi-ta-table > thead > tr > th.fi-ta-selection-cell {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-top-right-radius: 0;
+    }
+
+    /* Without column headings the red strip stays as the binding of the pad. */
+    .fi-resource-off-products .fi-ta-table > thead > tr::after {
+        content: '';
+        flex: 1;
+        height: 2.5rem;
+        border-top: 1px solid var(--comelo-color-pad-header-highlight);
+        border-bottom: 1px solid var(--comelo-color-pad-header-edge);
+        border-top-right-radius: var(--comelo-radius-sheet);
+        background: linear-gradient(var(--comelo-color-pad-header-top), var(--comelo-color-pad-header-bottom));
+    }
+
+    .fi-resource-off-products .fi-ta-table > tbody > tr {
+        display: grid;
+        grid-template-columns:
+            var(--comelo-pad-margin) minmax(0, max-content) minmax(0, max-content) minmax(0, max-content)
+            minmax(0, 1fr) auto auto auto auto;
+        grid-template-rows: var(--comelo-size-pad-line) var(--comelo-size-pad-line);
+        grid-template-areas:
+            'select name name name name corrected changed ratified actions'
+            'select code brand quantity checked checked checked checked actions';
+        border-bottom: 1px solid var(--comelo-color-paper-line);
+        background: linear-gradient(
+            to bottom,
+            transparent calc(var(--comelo-size-pad-line) - 1px),
+            var(--comelo-color-paper-line) calc(var(--comelo-size-pad-line) - 1px) var(--comelo-size-pad-line),
+            transparent var(--comelo-size-pad-line)
+        );
+    }
+
+    .fi-resource-off-products .fi-ta-table > tbody > tr > td {
+        display: flex;
+        align-items: flex-end;
+        height: auto;
+        min-width: 0;
+        max-width: none;
+        overflow: hidden;
+        border-bottom: 0;
+    }
+
+    .fi-resource-off-products .fi-ta-table > tbody > tr > td.fi-ta-selection-cell {
+        grid-area: select;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-name {
+        grid-area: name;
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-barcode {
+        grid-area: code;
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-brand {
+        grid-area: brand;
+        color: var(--comelo-color-ink-muted);
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-quantity {
+        grid-area: quantity;
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-fetched-at {
+        grid-area: checked;
+        justify-content: flex-end;
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-corrected {
+        grid-area: corrected;
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-off-changed {
+        grid-area: changed;
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-ratified {
+        grid-area: ratified;
+    }
+
+    .fi-resource-off-products .fi-ta-table > tbody > tr > td:has(.fi-ta-actions) {
+        grid-area: actions;
+        align-items: center;
+    }
+
+    .fi-resource-off-products .fi-ta-table > tbody > tr > td.fi-ta-cell-found {
+        display: none;
+    }
+
+    .fi-resource-off-products .fi-ta-table > tbody > tr > td > .fi-ta-col {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+/* On a phone the second line keeps the code; brand and quantity are on the product's page. */
+@container (max-width: 30rem) {
+    .fi-resource-off-products .fi-ta-table > tbody > tr > td:is(
+            .fi-ta-cell-fetched-at,
+            .fi-ta-cell-brand,
+            .fi-ta-cell-quantity
+        ) {
+        display: none;
+    }
+
+    .fi-resource-off-products .fi-ta-table > tbody > tr {
+        grid-template-columns: var(--comelo-pad-margin) minmax(0, 1fr) auto auto auto auto;
+        grid-template-areas:
+            'select name corrected changed ratified actions'
+            'select code code code code actions';
+    }
+
+    .fi-resource-off-products .fi-ta-table > tbody > tr > td:is(
+            .fi-ta-cell-corrected,
+            .fi-ta-cell-off-changed,
+            .fi-ta-cell-ratified
+        ) {
+        padding-inline: 0.125rem;
+    }
+}
+
+/* A product's page: the Open Food Facts value and the correction on ruled lines --------------- */
+
+.comelo-compare-line > .fi-section {
+    position: relative;
+    border-bottom: 1px solid var(--comelo-color-paper-line);
+    border-radius: 0;
+    background-color: color-mix(in srgb, var(--comelo-color-paper) 85%, transparent);
+    background-image: linear-gradient(
+        to right,
+        transparent 2.375rem,
+        var(--comelo-color-paper-margin) 2.375rem calc(2.375rem + 1px),
+        transparent calc(2.375rem + 1px) calc(2.375rem + 3px),
+        var(--comelo-color-paper-margin) calc(2.375rem + 3px) calc(2.375rem + 4px),
+        transparent calc(2.375rem + 4px)
+    );
+    box-shadow: none;
+}
+
+.comelo-compare-line > .fi-section .fi-section-header {
+    padding: 0.375rem 0.75rem 0 3.125rem;
+}
+
+.comelo-compare-line > .fi-section .fi-section-content-ctn {
+    border: 0;
+}
+
+.comelo-compare-line > .fi-section .fi-section-content {
+    padding: 0.125rem 0.75rem 0.5rem 3.125rem;
+}
+
+.comelo-compare-line > .fi-section .fi-in-entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem;
+}
+
+.comelo-compare-line > .fi-section .fi-in-entry-label {
+    color: var(--comelo-color-ink-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* A correction is handwritten; the Open Food Facts value it replaces is struck through in red. */
+.comelo-compare-line[data-corrected='true'] > .fi-section::before {
+    content: '✎';
+    position: absolute;
+    top: 0.5rem;
+    left: 0;
+    width: 2.375rem;
+    text-align: center;
+}
+
+.comelo-compare-line[data-corrected='true'] > .fi-section .fi-grid-col:first-child:not(:last-child) .fi-in-text-item {
+    color: var(--comelo-color-ink-muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--comelo-color-urgent);
+    text-decoration-thickness: 2px;
+}
+
+.comelo-compare-line[data-corrected='true'] > .fi-section .fi-grid-col:last-child:not(:first-child) .fi-in-text-item,
+.comelo-compare-line[data-corrected='true'] > .fi-section .fi-grid-col:last-child:not(:first-child) .fi-in-placeholder {
+    color: var(--comelo-color-ink);
+    font-family: var(--comelo-font-hand), 'Comic Sans MS', cursive;
+    font-size: 1.125rem;
+    line-height: 1;
+}
+
+.comelo-compare-line[data-off-changed='true'] > .fi-section {
+    background-color: color-mix(in srgb, var(--comelo-color-urgent) 8%, var(--comelo-color-paper));
+}
+
+.comelo-compare-line[data-off-changed='true'] > .fi-section::before {
+    content: '!';
+    color: var(--comelo-color-urgent);
+    font-weight: 700;
+}
+
+/* The compare lines sit close together, like one pad. */
+.fi-grid:has(> .fi-grid-col > .fi-sc-component > .comelo-compare-line) {
+    row-gap: 0;
+}
+
+.fi-grid:has(> .fi-grid-col > .fi-sc-component > .comelo-compare-line) > :first-child {
+    margin-bottom: 1.5rem;
+}
+
+/* The red binding strip at the top of the pad. */
+.fi-grid:has(> .fi-grid-col > .fi-sc-component > .comelo-compare-line) > :nth-child(2) .fi-section {
+    border-top: 0.75rem solid var(--comelo-color-pad-header-bottom);
+    border-radius: var(--comelo-radius-sheet) var(--comelo-radius-sheet) 0 0;
+}
+
+.fi-grid:has(> .fi-grid-col > .fi-sc-component > .comelo-compare-line) > :last-child .fi-section {
+    box-shadow: 0 2px 6px var(--comelo-color-shelf-edge-dark);
+}
+
+/* On a wide sheet the field's name, its Open Food Facts value and the correction share one line. */
+@media (min-width: 64rem) {
+    .comelo-compare-line > .fi-section {
+        display: grid;
+        grid-template-columns: 14rem minmax(0, 1fr);
+        align-items: end;
+    }
+
+    .comelo-compare-line > .fi-section .fi-section-header {
+        padding-bottom: 0.5rem;
+    }
+}
+
+/* Modals: a sheet of paper brought to the front ------------------------------------------------ */
+
+.fi-modal-close-overlay {
+    background: var(--comelo-color-sheet-barrier);
+}
+
+.fi-modal-window {
+    border-radius: var(--comelo-radius-sheet);
+    background-color: var(--comelo-color-paper);
+    background-image:
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-paper) 75%, transparent),
+            color-mix(in srgb, var(--comelo-color-paper) 75%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/paper.webp');
+    background-size: auto, 256px auto;
+    box-shadow: 0 6px 18px var(--comelo-color-sheet-handle);
+    color: var(--comelo-color-ink);
+}
+
+.fi-modal-heading {
+    color: var(--comelo-color-ink);
+    font-family: var(--comelo-font-title), Georgia, serif;
+    font-size: 1.3125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-shadow: var(--comelo-shadow-engrave-on-light);
+}
+
+.fi-modal-description {
+    color: var(--comelo-color-ink);
+}
+
+.fi-modal-icon-bg {
+    background: var(--comelo-color-label);
+}
+
+.fi-modal-icon-bg .fi-icon {
+    color: var(--comelo-color-urgent);
+}
+
+.fi-modal-close-btn {
+    border: 1px solid var(--comelo-color-sheet-button-border);
+    border-radius: 50%;
+    background: linear-gradient(var(--comelo-color-sheet-button-top), var(--comelo-color-sheet-button-bottom));
+    box-shadow:
+        inset 0 1px 0 var(--comelo-color-pad-button-highlight),
+        var(--comelo-shadow-raised);
+}
+
+/* Menus: a label-paper card ---------------------------------------------------------------------- */
+
+.fi-dropdown-panel {
+    border-radius: calc(var(--comelo-radius-label) + 2px);
+    background: var(--comelo-color-label);
+    box-shadow: var(--comelo-shadow-shelf);
+    color: var(--comelo-color-ink);
+    --tw-ring-color: var(--comelo-color-label-border);
+}
+
+.fi-dropdown-list-item {
+    color: var(--comelo-color-ink);
+    font-size: 0.875rem;
+}
+
+.fi-dropdown-list-item .fi-icon {
+    color: currentColor;
+}
+
+.fi-dropdown-list-item:hover,
+.fi-dropdown-list-item:focus-visible {
+    background: color-mix(in srgb, var(--comelo-color-postit) 65%, transparent);
+}
+
+/* Notifications: paper slips with a coloured band, like the notices ---------------------------- */
+
+.fi-no-notification {
+    border-left: 0.375rem solid var(--comelo-color-frost-ink);
+    border-radius: calc(var(--comelo-radius-label) + 1px);
+    background: var(--comelo-color-label);
+    box-shadow: var(--comelo-shadow-raised);
+    color: var(--comelo-color-ink);
+    font-family: var(--comelo-font-body), ui-sans-serif, system-ui, sans-serif;
+    --tw-ring-color: var(--comelo-color-label-border);
+}
+
+.fi-no-notification.fi-status-warning {
+    border-left-color: var(--comelo-color-soon);
+}
+
+.fi-no-notification.fi-status-danger {
+    border-left-color: var(--comelo-color-urgent);
+}
+
+.fi-no-notification-title,
+.fi-no-notification-body {
+    color: var(--comelo-color-ink);
+}
+
+.fi-no-notification .fi-icon.fi-color-warning {
+    color: var(--comelo-color-soon);
+}
+
+.fi-no-notification .fi-icon.fi-color-danger {
+    color: var(--comelo-color-urgent);
+}
+
+.fi-no-notification .fi-icon.fi-color-success,
+.fi-no-notification .fi-icon.fi-color-info {
+    color: var(--comelo-color-frost-ink);
+}
