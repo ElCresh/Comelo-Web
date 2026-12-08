@@ -19,7 +19,7 @@ class Product extends Model
 
     protected $fillable = [
         'id', 'household_id', 'barcode', 'name', 'brand', 'package_description', 'shape', 'off_shape',
-        'typical_shelf_life_days', 'opened_shelf_life_days', 'off_completed_at', 'seq',
+        'typical_shelf_life_days', 'opened_shelf_life_days', 'units_per_package', 'off_completed_at', 'seq',
     ];
 
     protected function casts(): array
@@ -27,6 +27,7 @@ class Product extends Model
         return [
             'typical_shelf_life_days' => 'integer',
             'opened_shelf_life_days' => 'integer',
+            'units_per_package' => 'integer',
             'off_completed_at' => 'datetime',
             'seq' => 'integer',
         ];

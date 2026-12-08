@@ -21,7 +21,7 @@ class Item extends Model
 
     protected $fillable = [
         'id', 'household_id', 'product_id', 'place_id', 'count', 'expiry_date', 'expiry_month_only',
-        'opened_on', 'opened_shelf_life_days', 'closed_at', 'created_at', 'updated_at', 'seq',
+        'opened_on', 'opened_shelf_life_days', 'counts_pieces', 'closed_at', 'created_at', 'updated_at', 'seq',
     ];
 
     protected function casts(): array
@@ -32,6 +32,7 @@ class Item extends Model
             'expiry_month_only' => 'boolean',
             'opened_on' => DateString::class,
             'opened_shelf_life_days' => 'integer',
+            'counts_pieces' => 'boolean',
             'closed_at' => 'datetime',
             'seq' => 'integer',
         ];

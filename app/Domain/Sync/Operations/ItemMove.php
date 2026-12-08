@@ -16,8 +16,8 @@ use Carbon\CarbonImmutable;
  * order: item_closed (no identical item left), place_deleted, unknown_place, same_place,
  * target_mismatch, id_conflict.
  *
- * An existing target must be identical to the item in the destination (same product and
- * expiry, both not opened); it is incremented and reopened if closed. Otherwise the target is
+ * An existing target must be identical to the item in the destination (same product,
+ * expiry and counts_pieces, both not opened); it is incremented and reopened if closed. Otherwise the target is
  * created with the fields of the item, opening included.
  */
 class ItemMove implements OperationHandler
@@ -85,6 +85,7 @@ class ItemMove implements OperationHandler
                 'expiry_month_only' => $item->expiry_month_only,
                 'opened_on' => $item->opened_on,
                 'opened_shelf_life_days' => $item->opened_shelf_life_days,
+                'counts_pieces' => $item->counts_pieces,
                 'closed_at' => null,
                 'created_at' => $now,
                 'seq' => $this->sequence->next($household),
@@ -102,6 +103,7 @@ class ItemMove implements OperationHandler
         return $target->product_id === $item->product_id
             && $target->expiry_date === $item->expiry_date
             && $target->expiry_month_only === $item->expiry_month_only
+            && $target->counts_pieces === $item->counts_pieces
             && $target->place_id === $place->getKey()
             && $target->opened_on === null
             && $item->opened_on === null;

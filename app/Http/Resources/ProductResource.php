@@ -29,6 +29,7 @@ class ProductResource extends JsonResource
             'resolved_shape' => PackagingShape::resolve($this->shape, $this->off_shape),
             'typical_shelf_life_days' => $this->typical_shelf_life_days,
             'opened_shelf_life_days' => $this->opened_shelf_life_days,
+            'units_per_package' => $this->units_per_package,
         ];
     }
 }

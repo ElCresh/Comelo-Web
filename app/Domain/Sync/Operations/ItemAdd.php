@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 /**
  * item.add: adds to an existing item (item_opened if it is opened), reopening it if it was
  * closed; otherwise creates it, in the check order id_conflict, unknown_product,
- * unknown_place. A deleted place of the item is restored (applied place_restored). Additions
+ * unknown_place; counts_pieces is only read on creation (false when absent). A deleted place of the item is restored (applied place_restored). Additions
  * are never lost.
  */
 class ItemAdd implements OperationHandler
@@ -73,6 +73,7 @@ class ItemAdd implements OperationHandler
             'expiry_month_only' => $monthOnly,
             'opened_on' => null,
             'opened_shelf_life_days' => null,
+            'counts_pieces' => $data['counts_pieces'] ?? false,
             'closed_at' => null,
             'created_at' => $now,
             'seq' => $this->sequence->next($household),

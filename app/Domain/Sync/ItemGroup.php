@@ -12,8 +12,8 @@ use Illuminate\Support\Collection;
  * movement finds its item closed or short, the rest comes from the other items of the row, so
  * that the operations of two devices on the same row are never lost.
  *
- * Two items are identical when they have the same product, place and expiry, and neither is
- * opened nor closed. Opened items are never grouped.
+ * Two items are identical when they have the same product, place, expiry and counts_pieces, and
+ * neither is opened nor closed. Opened items are never grouped.
  */
 class ItemGroup
 {
@@ -36,6 +36,7 @@ class ItemGroup
             ->where('product_id', $item->product_id)
             ->where('place_id', $item->place_id)
             ->where('expiry_month_only', $item->expiry_month_only)
+            ->where('counts_pieces', $item->counts_pieces)
             ->whereNull('opened_on')
             ->whereNull('closed_at');
 

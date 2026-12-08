@@ -25,6 +25,7 @@ class ItemFactory extends Factory
             'count' => 1,
             'expiry_date' => null,
             'expiry_month_only' => false,
+            'counts_pieces' => false,
             'created_at' => now(),
             'seq' => 1,
         ];

@@ -51,6 +51,18 @@ class ItemGroupTest extends TestCase
         ], $ids);
     }
 
+    public function test_items_with_a_different_counts_pieces_are_not_members(): void
+    {
+        $packages = $this->item('30000000-0000-4000-8000-000000000001', '2026-12-01 10:00:00');
+        $pieces = $this->item('30000000-0000-4000-8000-000000000002', '2026-12-01 10:00:00', ['counts_pieces' => true]);
+        $morePieces = $this->item('30000000-0000-4000-8000-000000000003', '2026-12-02 10:00:00', ['counts_pieces' => true]);
+
+        $group = app(ItemGroup::class);
+
+        $this->assertSame([$packages->id], $group->members($this->household, $packages)->pluck('id')->all());
+        $this->assertSame([$pieces->id, $morePieces->id], $group->members($this->household, $pieces)->pluck('id')->all());
+    }
+
     public function test_opened_items_are_never_grouped(): void
     {
         $opened = $this->item('30000000-0000-4000-8000-000000000001', '2026-12-01 10:00:00', ['opened_on' => '2026-12-05']);

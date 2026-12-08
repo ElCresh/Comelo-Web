@@ -340,6 +340,58 @@ class OperationRulesTest extends TestCase
         $this->assertSame(1, Operation::findOrFail($this->lastOperationId())->applied_count);
     }
 
+    public function test_item_split_checks_the_item_constraint_for_opened_items(): void
+    {
+        $opened = Item::factory()->create([
+            'household_id' => $this->household->id, 'count' => 1, 'opened_on' => '2026-12-05', 'opened_shelf_life_days' => 3,
+        ]);
+        $newId = '30000000-0000-4000-8000-0000000000aa';
+
+        $this->apply('item.split', ['item_id' => $opened->id, 'units_per_package' => 4, 'new_item_id' => $newId])
+            ->assertJsonPath('results.0.status', 'applied');
+
+        // An opened item is still one piece; the other pieces are a new unopened item.
+        $opened->refresh();
+        $this->assertSame([1, true], [$opened->count, $opened->counts_pieces]);
+        $this->assertNotNull($opened->opened_on);
+
+        $rest = Item::findOrFail($newId);
+        $this->assertSame([3, true, null], [$rest->count, $rest->counts_pieces, $rest->opened_on]);
+        $this->assertSame(
+            [$opened->product_id, $opened->place_id],
+            [$rest->product_id, $rest->place_id],
+        );
+        $this->assertSame(4, Operation::findOrFail($this->lastOperationId())->applied_count);
+
+        // The constraint holds for every item: opened implies a count of 1.
+        $this->assertSame(0, Item::whereNotNull('opened_on')->where('count', '!=', 1)->count());
+    }
+
+    public function test_item_split_of_an_unopened_item_multiplies_the_count(): void
+    {
+        $item = Item::factory()->create(['household_id' => $this->household->id, 'count' => 3]);
+
+        $this->apply('item.split', ['item_id' => $item->id, 'units_per_package' => 4, 'new_item_id' => '30000000-0000-4000-8000-0000000000ab'])
+            ->assertJsonPath('results.0.status', 'applied');
+
+        $item->refresh();
+        $this->assertSame([12, true], [$item->count, $item->counts_pieces]);
+        $this->assertSame(12, Operation::findOrFail($this->lastOperationId())->applied_count);
+        $this->assertSame(0, Item::whereKey('30000000-0000-4000-8000-0000000000ab')->count());
+    }
+
+    public function test_product_units_per_package_is_kept_when_an_update_does_not_send_it(): void
+    {
+        $product = Product::factory()->create(['household_id' => $this->household->id, 'units_per_package' => 6]);
+
+        $this->apply('product.update', ['product_id' => $product->id, 'brand' => 'Acme'])->assertJsonPath('results.0.status', 'applied');
+        $this->assertSame(6, $product->refresh()->units_per_package);
+
+        $this->assertReason('invalid_data', $this->apply('product.update', ['product_id' => $product->id, 'units_per_package' => 100]));
+        $this->assertReason('invalid_data', $this->apply('product.update', ['product_id' => $product->id, 'units_per_package' => 0]));
+        $this->assertSame(6, $product->refresh()->units_per_package);
+    }
+
     public function test_item_update_rejections_apply_no_field(): void
     {
         $product = Product::factory()->for($this->household)->create();

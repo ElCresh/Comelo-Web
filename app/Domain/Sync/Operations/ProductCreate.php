@@ -20,7 +20,7 @@ class ProductCreate implements OperationHandler
 {
     public const FIELDS = [
         'barcode', 'name', 'brand', 'package_description', 'shape',
-        'typical_shelf_life_days', 'opened_shelf_life_days',
+        'typical_shelf_life_days', 'opened_shelf_life_days', 'units_per_package',
     ];
 
     public function __construct(

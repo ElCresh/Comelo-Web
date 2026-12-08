@@ -26,6 +26,7 @@ class ItemResource extends JsonResource
             'opened_on' => $this->opened_on,
             'opened_shelf_life_days' => $this->opened_shelf_life_days,
             'closed' => $this->closed_at !== null,
+            'counts_pieces' => $this->counts_pieces,
             'created_at' => $this->created_at->utc()->format('Y-m-d\TH:i:s\Z'),
         ];
     }

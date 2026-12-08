@@ -62,6 +62,7 @@ class SnapshotTest extends TestCase
                 'opened_on' => null,
                 'opened_shelf_life_days' => null,
                 'closed' => false,
+                'counts_pieces' => false,
                 'created_at' => '2026-12-01T17:20:00Z',
             ]])
             ->assertJsonPath('product_aliases', [[

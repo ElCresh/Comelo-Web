@@ -38,7 +38,7 @@ class SyncFixturesTest extends TestCase
 
     public function test_every_shared_fixture_is_present(): void
     {
-        $this->assertCount(22, self::fixtures());
+        $this->assertCount(31, self::fixtures());
     }
 
     public function test_every_operation_type_of_the_contract_has_a_rule(): void
@@ -50,7 +50,7 @@ class SyncFixturesTest extends TestCase
         $handled = OperationApplier::types();
         sort($handled);
 
-        $this->assertCount(12, $types);
+        $this->assertCount(13, $types);
         $this->assertSame($types, $handled);
     }
 

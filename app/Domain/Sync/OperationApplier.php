@@ -9,6 +9,7 @@ use App\Domain\Sync\Operations\ItemDiscard;
 use App\Domain\Sync\Operations\ItemMove;
 use App\Domain\Sync\Operations\ItemOpen;
 use App\Domain\Sync\Operations\ItemRemove;
+use App\Domain\Sync\Operations\ItemSplit;
 use App\Domain\Sync\Operations\ItemUpdate;
 use App\Domain\Sync\Operations\OperationHandler;
 use App\Domain\Sync\Operations\PlaceCreate;
@@ -54,13 +55,14 @@ class OperationApplier
         'item.remove' => ItemRemove::class,
         'item.open' => ItemOpen::class,
         'item.move' => ItemMove::class,
+        'item.split' => ItemSplit::class,
         'item.update' => ItemUpdate::class,
     ];
 
     /**
      * Types that move packages: when rejected, they affected 0 packages (null for the others).
      */
-    private const MOVEMENTS = ['item.add', 'item.consume', 'item.discard', 'item.remove', 'item.open', 'item.move'];
+    private const MOVEMENTS = ['item.add', 'item.consume', 'item.discard', 'item.remove', 'item.open', 'item.move', 'item.split'];
 
     public function __construct(
         private readonly ContractValidator $validator,

@@ -62,6 +62,7 @@ final class FixtureState
                 'off_shape' => self::offShape($product),
                 'typical_shelf_life_days' => $product['typical_shelf_life_days'],
                 'opened_shelf_life_days' => $product['opened_shelf_life_days'],
+                'units_per_package' => $product['units_per_package'],
                 'seq' => $sequence->next($household),
                 'created_at' => self::BEFORE,
                 'updated_at' => self::BEFORE,
@@ -91,6 +92,7 @@ final class FixtureState
                 'expiry_month_only' => $item['expiry_month_only'],
                 'opened_on' => $item['opened_on'],
                 'opened_shelf_life_days' => $item['opened_shelf_life_days'],
+                'counts_pieces' => $item['counts_pieces'],
                 'closed_at' => $item['closed'] ? $createdAt : null,
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
@@ -138,6 +140,7 @@ final class FixtureState
                 'resolved_shape' => PackagingShape::resolve($row->shape, $row->off_shape),
                 'typical_shelf_life_days' => self::intOrNull($row->typical_shelf_life_days),
                 'opened_shelf_life_days' => self::intOrNull($row->opened_shelf_life_days),
+                'units_per_package' => self::intOrNull($row->units_per_package),
             ];
 
             if (in_array($row->id, $offShapeProductIds, true)) {
@@ -157,6 +160,7 @@ final class FixtureState
             'opened_on' => $row->opened_on === null ? null : substr($row->opened_on, 0, 10),
             'opened_shelf_life_days' => self::intOrNull($row->opened_shelf_life_days),
             'closed' => $row->closed_at !== null,
+            'counts_pieces' => (bool) $row->counts_pieces,
             'created_at' => Carbon::parse($row->created_at)->utc()->format('Y-m-d\TH:i:s\Z'),
         ]);
 

@@ -71,6 +71,7 @@ class ItemOpen implements OperationHandler
             'expiry_month_only' => $origin->expiry_month_only,
             'opened_on' => $data['opened_on'],
             'opened_shelf_life_days' => $shelfLife ?? $product?->opened_shelf_life_days,
+            'counts_pieces' => $origin->counts_pieces,
             'closed_at' => null,
             'created_at' => $now,
             'seq' => $this->sequence->next($household),
