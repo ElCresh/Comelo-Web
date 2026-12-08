@@ -83,8 +83,8 @@ class ChangesFromOff extends Page implements HasTable
                     ->url(fn (OffProductChange $record): string => OffProductResource::getUrl('view', ['record' => $record->barcode])),
                 TextColumn::make('field')->label(__('Field'))
                     ->formatStateUsing(fn (string $state): string => OffProductResource::fieldLabels()[$state] ?? $state),
-                TextColumn::make('old_value')->label(__('Before'))->placeholder('— '.__('empty'))->wrap()->limit(80),
-                TextColumn::make('new_value')->label(__('After'))->placeholder('— '.__('empty'))->wrap()->limit(80),
+                TextColumn::make('old_value')->label(__('Before'))->extraCellAttributes(['data-label' => __('Before')])->placeholder('— '.__('empty'))->wrap()->limit(80),
+                TextColumn::make('new_value')->label(__('After'))->extraCellAttributes(['data-label' => __('After')])->placeholder('— '.__('empty'))->wrap()->limit(80),
                 TextColumn::make('source')->label(__('Source'))->badge()->color('gray')
                     ->formatStateUsing(fn (string $state): string => self::sourceLabels()[$state] ?? $state),
             ])

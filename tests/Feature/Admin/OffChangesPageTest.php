@@ -92,7 +92,7 @@ class OffChangesPageTest extends TestCase
             ->assertOk()
             ->assertSee('openfoodfacts_products_1000_2000.json.gz')
             ->assertSee('4,321')
-            ->assertSeeInOrder(['Read', 'Updated', 'Found', 'Households', '4,321', '17', '3', '9']);
+            ->assertSeeInOrder(['Read', 'Updated', 'Found', 'Households queued', '4,321', '17', '3', '9']);
     }
 
     public function test_tab_is_in_the_navigation(): void

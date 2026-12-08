@@ -1122,21 +1122,21 @@ a.fi-breadcrumbs-item-label:hover {
 }
 
 @container (max-width: 69rem) {
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table,
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead,
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table,
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > thead,
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > tbody {
         display: block;
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > thead > tr {
         display: flex;
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr > th {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > thead > tr > th {
         display: none;
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr > th.fi-ta-selection-cell {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > thead > tr > th.fi-ta-selection-cell {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1144,7 +1144,7 @@ a.fi-breadcrumbs-item-label:hover {
     }
 
     /* Without column headings the red strip stays as the binding of the pad. */
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr::after {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > thead > tr::after {
         content: '';
         flex: 1;
         height: 2.5rem;
@@ -1155,11 +1155,11 @@ a.fi-breadcrumbs-item-label:hover {
         background: linear-gradient(var(--comelo-color-pad-header-top), var(--comelo-color-pad-header-bottom));
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr:has(> th.fi-ta-selection-cell)::after {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > thead > tr:has(> th.fi-ta-selection-cell)::after {
         border-top-left-radius: 0;
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > tbody > tr {
         display: grid;
         grid-template-rows: var(--comelo-size-pad-line) var(--comelo-size-pad-line);
         border-bottom: 1px solid var(--comelo-color-paper-line);
@@ -1171,7 +1171,7 @@ a.fi-breadcrumbs-item-label:hover {
         );
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > tbody > tr > td {
         display: flex;
         align-items: flex-end;
         height: auto;
@@ -1182,31 +1182,31 @@ a.fi-breadcrumbs-item-label:hover {
     }
 
     /* The margin is a column of its own: the first cell no longer needs to step over it. */
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td:first-child:not(.fi-ta-selection-cell) {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > tbody > tr > td:first-child:not(.fi-ta-selection-cell) {
         padding-left: 0.5rem;
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td[data-label]::before {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > tbody > tr > td[data-label]::before {
         display: inline;
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td[data-label] {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > tbody > tr > td[data-label] {
         align-items: last baseline;
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td.fi-ta-selection-cell {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > tbody > tr > td.fi-ta-selection-cell {
         grid-area: select;
         align-items: center;
         justify-content: center;
     }
 
     /* The actions cell is the one without a column name, even when no action shows. */
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td.fi-ta-cell:not(.fi-ta-selection-cell, [class*='fi-ta-cell-']) {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > tbody > tr > td.fi-ta-cell:not(.fi-ta-selection-cell, [class*='fi-ta-cell-']) {
         grid-area: actions;
         align-items: center;
     }
 
-    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td > .fi-ta-col {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions, .admin-off-changes) .fi-ta-table > tbody > tr > td > .fi-ta-col {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1324,6 +1324,40 @@ a.fi-breadcrumbs-item-label:hover {
 
     .admin-off-contributions td.fi-ta-cell-status {
         grid-area: status;
+    }
+
+    /* Changes from Open Food Facts: code, field and date; then before, after and the source. */
+    .admin-off-changes .fi-ta-table > tbody > tr {
+        grid-template-columns: var(--comelo-pad-margin) minmax(0, 1fr) minmax(0, 1fr) auto;
+        grid-template-areas:
+            '. code field date'
+            '. before after source';
+    }
+
+    .admin-off-changes td.fi-ta-cell-barcode {
+        grid-area: code;
+    }
+
+    .admin-off-changes td.fi-ta-cell-field {
+        grid-area: field;
+    }
+
+    .admin-off-changes td.fi-ta-cell-recorded-at {
+        grid-area: date;
+        justify-content: flex-end;
+    }
+
+    .admin-off-changes td.fi-ta-cell-old-value {
+        grid-area: before;
+    }
+
+    .admin-off-changes td.fi-ta-cell-new-value {
+        grid-area: after;
+    }
+
+    .admin-off-changes td.fi-ta-cell-source {
+        grid-area: source;
+        justify-content: flex-end;
     }
 }
 

@@ -9,7 +9,7 @@
                 <th scope="col">{{ __('Read') }}</th>
                 <th scope="col">{{ __('Updated') }}</th>
                 <th scope="col">{{ __('Found') }}</th>
-                <th scope="col">{{ __('Households') }}</th>
+                <th scope="col">{{ __('Households queued') }}</th>
             </tr>
         </thead>
         <tbody>
