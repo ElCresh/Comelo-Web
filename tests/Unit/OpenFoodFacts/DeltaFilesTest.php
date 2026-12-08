@@ -71,6 +71,27 @@ class DeltaFilesTest extends TestCase
         $this->assertSame(['a', 'b'], iterator_to_array(DeltaFiles::lines($this->path), false));
     }
 
+    public function test_reads_every_member_of_a_multi_member_gzip(): void
+    {
+        $second = str_repeat("{\"code\":\"2\"}\n", 20000);
+        file_put_contents($this->path, gzencode("first\nsplit ").gzencode("line\n".$second));
+
+        $lines = iterator_to_array(DeltaFiles::lines($this->path), false);
+
+        $this->assertCount(20002, $lines);
+        $this->assertSame(['first', 'split line', '{"code":"2"}'], array_slice($lines, 0, 3));
+    }
+
+    public function test_a_truncated_second_member_throws(): void
+    {
+        $second = gzencode(str_repeat("{\"code\":\"2\"}\n", 5000));
+        file_put_contents($this->path, gzencode("first\n").substr($second, 0, (int) (strlen($second) / 2)));
+
+        $this->expectException(RuntimeException::class);
+
+        iterator_to_array(DeltaFiles::lines($this->path), false);
+    }
+
     public function test_a_broken_gzip_throws(): void
     {
         $gz = gzencode(str_repeat("{\"code\":\"1\"}\n", 5000));

@@ -35,7 +35,8 @@ class DeltaFiles
     }
 
     /**
-     * The non-empty lines of a gzip file, read in streaming; a line has no length limit.
+     * The non-empty lines of a gzip file, read in streaming, every member of it; a line has no
+     * length limit.
      *
      * @return Generator<int, string>
      *
@@ -56,9 +57,11 @@ class DeltaFiles
             rewind($handle);
 
             $context = inflate_init(ZLIB_ENCODING_GZIP);
+            // Offset in the file where the gzip member being read starts.
+            $member = 0;
             $buffer = '';
 
-            while (! feof($handle) && inflate_get_status($context) !== ZLIB_STREAM_END) {
+            while (true) {
                 $chunk = fread($handle, self::CHUNK);
                 if ($chunk === false || $chunk === '') {
                     break;
@@ -80,6 +83,20 @@ class DeltaFiles
                     }
                 }
                 $buffer = (string) substr($buffer, $start);
+
+                // A gzip file may hold several members one after the other: each is read with
+                // a new context, from the byte after the end of the previous one. Bytes that do
+                // not start a member are ignored, as gzip does with trailing data.
+                if (inflate_get_status($context) === ZLIB_STREAM_END) {
+                    $member += inflate_get_read_len($context);
+                    fseek($handle, $member);
+                    if (fread($handle, 2) !== "\x1f\x8b") {
+                        break;
+                    }
+
+                    fseek($handle, $member);
+                    $context = inflate_init(ZLIB_ENCODING_GZIP);
+                }
             }
 
             if (inflate_get_status($context) !== ZLIB_STREAM_END) {
