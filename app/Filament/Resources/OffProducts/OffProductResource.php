@@ -5,6 +5,7 @@ namespace App\Filament\Resources\OffProducts;
 use App\Domain\OpenFoodFacts\ForgetOffProduct;
 use App\Domain\OpenFoodFacts\Lookup;
 use App\Domain\OpenFoodFacts\OffCorrections;
+use App\Domain\OpenFoodFacts\PropagateOffProducts;
 use App\Domain\OpenFoodFacts\ReloadOffProduct;
 use App\Domain\OpenFoodFacts\ReloadResult;
 use App\Domain\PackagingShape;
@@ -345,6 +346,11 @@ class OffProductResource extends Resource
             ->visible(fn (OffProduct $record): bool => $record->found)
             // A line of the product's page opens the form on its own field.
             ->fillForm(fn (array $arguments): array => ['field' => $arguments['field'] ?? null])
+            ->modalDescription(function (OffProduct $record): ?string {
+                $households = PropagateOffProducts::householdsWith($record->barcode);
+
+                return $households > 0 ? __('This will also reach the :count households that have not changed it.', ['count' => $households]) : null;
+            })
             ->schema([
                 Select::make('field')->label(__('Field'))->options(self::fieldLabels())->required()->live(),
                 TextInput::make('value')->label(__('Correct value'))

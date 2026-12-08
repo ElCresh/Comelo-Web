@@ -6,6 +6,7 @@ use App\Domain\OpenFoodFacts\Client;
 use App\Domain\OpenFoodFacts\CompleteProducts;
 use App\Domain\OpenFoodFacts\ForgetOffProduct;
 use App\Domain\OpenFoodFacts\OffCorrections;
+use App\Domain\OpenFoodFacts\PropagateOffProducts;
 use App\Domain\OpenFoodFacts\ReloadOffProduct;
 use App\Domain\OpenFoodFacts\ReloadResult;
 use App\Models\Household;
@@ -118,5 +119,35 @@ class ReloadOffProductTest extends TestCase
         (new ForgetOffProduct)('5449000000996');
 
         Queue::assertNothingPushed();
+    }
+
+    public function test_reload_queues_it_only_when_data_changed(): void
+    {
+        Queue::fake();
+        $product = $this->cached();
+        $household = Household::factory()->create();
+        Product::factory()->create(['household_id' => $household->id, 'barcode' => self::BARCODE, 'off_completed_at' => now()]);
+
+        Http::fake(['world.openfoodfacts.org/*' => Http::sequence()
+            ->push(['status' => 1, 'product' => ['product_name' => 'Joghurt', 'brands' => 'LIDL']])
+            ->push(['status' => 1, 'product' => ['product_name' => 'Joghurt', 'brands' => 'Milbona']])]);
+        (new ReloadOffProduct(app(Client::class)))($product);
+        Queue::assertNothingPushed();
+
+        (new ReloadOffProduct(app(Client::class)))($product->fresh());
+        Queue::assertPushed(PropagateOffProducts::class, fn (PropagateOffProducts $job): bool => $job->householdId === $household->id);
+    }
+
+    public function test_reload_of_a_row_that_was_not_found_queues_it(): void
+    {
+        Queue::fake();
+        $product = $this->cached(found: false);
+        $household = Household::factory()->create();
+        Product::factory()->create(['household_id' => $household->id, 'barcode' => self::BARCODE, 'off_completed_at' => now()]);
+        Http::fake(['world.openfoodfacts.org/*' => Http::response(['status' => 1, 'product' => ['product_name' => 'Joghurt']])]);
+
+        (new ReloadOffProduct(app(Client::class)))($product);
+
+        Queue::assertPushed(PropagateOffProducts::class, 1);
     }
 }

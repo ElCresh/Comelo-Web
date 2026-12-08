@@ -4,10 +4,14 @@ namespace Tests\Feature\OpenFoodFacts;
 
 use App\Domain\OpenFoodFacts\Lookup;
 use App\Domain\OpenFoodFacts\OffCorrections;
+use App\Domain\OpenFoodFacts\PropagateOffProducts;
+use App\Models\Household;
 use App\Models\OffProduct;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Queue;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -203,5 +207,47 @@ class OffCorrectionsTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         (new OffCorrections)->correct($product, 'brands', 'Milbona', User::factory()->create());
+    }
+
+    private function completedIn(OffProduct $product): Household
+    {
+        $household = Household::factory()->create();
+        Product::factory()->create(['household_id' => $household->id, 'barcode' => $product->barcode, 'off_completed_at' => now()]);
+
+        return $household;
+    }
+
+    public function test_correct_queues_the_propagation(): void
+    {
+        Queue::fake();
+        $product = $this->product();
+        $household = $this->completedIn($product);
+
+        (new OffCorrections)->correct($product, 'brands', 'Milbona', User::factory()->create());
+
+        Queue::assertPushed(PropagateOffProducts::class, fn (PropagateOffProducts $job): bool => $job->householdId === $household->id && $job->barcodes === ['8076809513753']);
+    }
+
+    public function test_realign_queues_the_propagation(): void
+    {
+        $product = $this->product();
+        $household = $this->completedIn($product);
+        (new OffCorrections)->correct($product, 'brands', 'Milbona', User::factory()->create());
+        Queue::fake();
+
+        (new OffCorrections)->realign($product, 'brands');
+
+        Queue::assertPushed(PropagateOffProducts::class, fn (PropagateOffProducts $job): bool => $job->householdId === $household->id);
+    }
+
+    public function test_ratify_queues_nothing(): void
+    {
+        Queue::fake();
+        $product = $this->product();
+        $this->completedIn($product);
+
+        (new OffCorrections)->ratify($product, User::factory()->create());
+
+        Queue::assertNothingPushed();
     }
 }

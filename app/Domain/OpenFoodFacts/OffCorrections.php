@@ -91,6 +91,7 @@ class OffCorrections
 
     /**
      * Sets the effective value of a field; null keeps it empty. Takes away the ratification.
+     * The households whose products still hold the Open Food Facts value receive the new one.
      *
      * @throws InvalidArgumentException for an unknown field, a value too long or a shape that does not exist,
      *                                  or a product Open Food Facts does not know.
@@ -126,10 +127,13 @@ class OffCorrections
             $row->reviewed_at = null;
             $row->reviewed_by = null;
         });
+
+        PropagateOffProducts::dispatchForBarcodes([$product->barcode]);
     }
 
     /**
      * Gives back the value of Open Food Facts: for one field, or for all of them when null.
+     * The households whose products still hold the Open Food Facts value receive it.
      */
     public function realign(OffProduct $product, ?string $field = null): void
     {
@@ -142,6 +146,8 @@ class OffCorrections
 
             $row->overrides = $overrides === [] ? null : $overrides;
         });
+
+        PropagateOffProducts::dispatchForBarcodes([$product->barcode]);
     }
 
     /**

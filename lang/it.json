@@ -352,6 +352,7 @@
     "Keep this field empty": "Lascia questo campo vuoto",
     "That value cannot be used for this field.": "Questo valore non si può usare per questo campo.",
     "Correction saved.": "Correzione salvata.",
+    "This will also reach the :count households that have not changed it.": "Arriverà anche alle :count case che non l'hanno modificato.",
     "Realign to Open Food Facts": "Riallinea a Open Food Facts",
     "All fields": "Tutti i campi",
     "Realigned to Open Food Facts.": "Riallineato a Open Food Facts.",

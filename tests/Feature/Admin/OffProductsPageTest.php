@@ -370,4 +370,21 @@ class OffProductsPageTest extends TestCase
             ->assertNotified(__('Open Food Facts did not answer: nothing changed.'));
         $this->assertTrue($product->fresh()->found);
     }
+
+    public function test_correct_form_shows_how_many_households_have_the_code(): void
+    {
+        $product = $this->off('8076809513753');
+        foreach ([1, 2] as $ignored) {
+            Product::factory()->create(['household_id' => Household::factory()->create()->id, 'barcode' => '8076809513753', 'off_completed_at' => now()]);
+        }
+        Product::factory()->create(['household_id' => Household::factory()->create()->id, 'barcode' => '8076809513753', 'off_completed_at' => null]);
+
+        $test = Livewire::test(ListOffProducts::class)
+            ->mountAction(TestAction::make('correct')->table($product));
+
+        $this->assertSame(
+            __('This will also reach the :count households that have not changed it.', ['count' => 2]),
+            (string) $test->instance()->getMountedAction()->getModalDescription(),
+        );
+    }
 }
