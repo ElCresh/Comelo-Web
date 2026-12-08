@@ -141,21 +141,21 @@ class AddProductTest extends TestCase
         $this->assertSame([], $this->operationTypes());
     }
 
-    private function offProduct(): array
+    private function offProduct(string $quantity = '190 g'): array
     {
         return [
             self::SEARCH => Http::response(['hits' => [[
                 'code' => '8076809513753',
                 'product_name' => 'Pesto alla genovese',
                 'brands' => ['xx:barilla'],
-                'quantity' => '190 g',
+                'quantity' => $quantity,
                 'packagings' => [['shape' => 'en:jar']],
             ]]]),
             self::PRODUCT => Http::response(['status' => 1, 'product' => [
                 'code' => '8076809513753',
                 'product_name' => 'Pesto alla genovese',
                 'brands' => 'Barilla',
-                'quantity' => '190 g',
+                'quantity' => $quantity,
                 'packagings' => [['shape' => 'en:jar']],
             ]]),
         ];
@@ -395,5 +395,145 @@ class AddProductTest extends TestCase
             ->call('add');
 
         $this->assertSame([], $this->operationTypes());
+    }
+
+    public function test_adding_2_packages_of_a_4_piece_product_adds_8_pieces(): void
+    {
+        $jam = Product::factory()->create([
+            'household_id' => $this->household->id, 'name' => 'Yogurt', 'barcode' => null, 'shape' => 'jar',
+            'package_description' => '4 x 125 g', 'units_per_package' => 4,
+        ]);
+        Http::fake();
+
+        $this->form()
+            ->set('query', 'Yogurt')
+            ->call('choose', 'catalog', 0)
+            ->assertSet('step', 'details')
+            ->assertDontSee('Pieces per package')
+            ->set('count', 2)
+            ->assertSee('= 8 jars of 125 g')
+            ->call('add')
+            ->assertHasNoErrors()
+            ->assertSet('open', false);
+
+        $this->assertSame(['item.add'], $this->operationTypes());
+        $operation = Operation::where('household_id', $this->household->id)->sole();
+        $this->assertSame(8, $operation->data->count);
+        $this->assertTrue($operation->data->counts_pieces);
+        $item = Item::where('product_id', $jam->id)->sole();
+        $this->assertSame(8, $item->count);
+        $this->assertTrue($item->counts_pieces);
+    }
+
+    public function test_the_line_of_pieces_leaves_out_an_unknown_quantity(): void
+    {
+        Product::factory()->create([
+            'household_id' => $this->household->id, 'name' => 'Beer', 'barcode' => null, 'shape' => 'bottle',
+            'package_description' => null, 'units_per_package' => 6,
+        ]);
+
+        $this->form()->set('query', 'Beer')->call('choose', 'catalog', 0)->set('count', 1)
+            ->assertSee('= 6 bottles')
+            ->assertDontSee('of ');
+    }
+
+    public function test_a_new_product_from_open_food_facts_proposes_the_pieces_per_package(): void
+    {
+        Queue::fake();
+        Http::fake($this->offProduct('4 x 125 g'));
+
+        $this->form()
+            ->set('query', 'pesto')
+            ->call('searchExternal')
+            ->call('choose', 'off', 0)
+            ->assertSet('unitsPerPackage', 4)
+            ->assertSee('Pieces per package')
+            ->set('shape', 'jar')
+            ->set('count', 2)
+            ->assertSee('= 8 jars of 125 g')
+            ->set('unitsPerPackage', 1)
+            ->assertDontSee('= 2')
+            ->call('add')
+            ->assertHasNoErrors()
+            ->assertSet('open', false);
+
+        $create = Operation::where('household_id', $this->household->id)->where('type', 'product.create')->sole();
+        $this->assertSame(1, $create->data->units_per_package);
+        $add = Operation::where('household_id', $this->household->id)->where('type', 'item.add')->sole();
+        $this->assertSame(2, $add->data->count);
+        $item = Item::where('household_id', $this->household->id)->where('product_id', $create->data->product_id)->sole();
+        $this->assertSame(2, $item->count);
+        $this->assertFalse($item->counts_pieces);
+        $this->assertSame(1, Product::find($create->data->product_id)->units_per_package);
+    }
+
+    public function test_a_corrected_number_of_pieces_is_sent_and_multiplies_the_count(): void
+    {
+        Queue::fake();
+        Http::fake($this->offProduct('4 x 125 g'));
+
+        $this->form()
+            ->set('query', 'pesto')
+            ->call('searchExternal')
+            ->call('choose', 'off', 0)
+            ->set('unitsPerPackage', 6)
+            ->set('count', 2)
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $product = Product::where('household_id', $this->household->id)->where('barcode', '8076809513753')->sole();
+        $this->assertSame(6, $product->units_per_package);
+        $item = Item::where('product_id', $product->id)->sole();
+        $this->assertSame(12, $item->count);
+        $this->assertTrue($item->counts_pieces);
+    }
+
+    public function test_pieces_per_package_out_of_range_is_a_field_error(): void
+    {
+        Queue::fake();
+        Http::fake($this->offProduct('4 x 125 g'));
+
+        $this->form()
+            ->set('query', 'pesto')
+            ->call('searchExternal')
+            ->call('choose', 'off', 0)
+            ->set('unitsPerPackage', 100)
+            ->call('add')
+            ->assertHasErrors('unitsPerPackage')
+            ->assertSet('open', true);
+
+        $this->assertSame([], $this->operationTypes());
+    }
+
+    public function test_a_product_with_null_or_1_pieces_adds_packages_as_before(): void
+    {
+        Http::fake($this->offProduct('190 g'));
+
+        // Catalogue product without a decision (null) and one with an explicit 1.
+        $this->form()->set('query', 'mi')->call('choose', 'catalog', 0)->set('count', 3)
+            ->assertDontSee('Pieces per package')
+            ->assertDontSee('= 3')
+            ->call('add')->assertHasNoErrors();
+
+        $one = Product::factory()->create([
+            'household_id' => $this->household->id, 'name' => 'Rice', 'barcode' => null, 'shape' => 'bag', 'units_per_package' => 1,
+        ]);
+        $this->form()->set('query', 'Rice')->call('choose', 'catalog', 0)->set('count', 2)->call('add')->assertHasNoErrors();
+
+        // A new product from Open Food Facts whose quantity has no "N x Q": no field, nothing sent.
+        $this->form()->set('query', 'pesto')->call('searchExternal')->call('choose', 'off', 0)
+            ->assertSet('unitsPerPackage', null)
+            ->assertDontSee('Pieces per package')
+            ->call('add')->assertHasNoErrors();
+
+        $milk = Item::where('product_id', $this->milk->id)->sole();
+        $this->assertSame(3, $milk->count);
+        $this->assertFalse($milk->counts_pieces);
+        $rice = Item::where('product_id', $one->id)->sole();
+        $this->assertSame(2, $rice->count);
+        $this->assertFalse($rice->counts_pieces);
+        $create = Operation::where('household_id', $this->household->id)->where('type', 'product.create')->sole();
+        $this->assertObjectNotHasProperty('units_per_package', $create->data);
+        $this->assertNull(Product::find($create->data->product_id)->units_per_package);
     }
 }

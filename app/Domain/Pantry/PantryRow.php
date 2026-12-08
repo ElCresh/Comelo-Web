@@ -9,7 +9,8 @@ use Normalizer;
 
 /**
  * One line of the pantry: identical items shown together with the sum of their packages, or a
- * single opened item. Actions on the line take from the oldest item first.
+ * single opened item. A line counts packages or counts pieces (counts_pieces), never both.
+ * Actions on the line take from the oldest item first.
  */
 final readonly class PantryRow
 {
@@ -26,6 +27,7 @@ final readonly class PantryRow
         public string $name,
         public string $shape,
         public int $count,
+        public bool $countsPieces,
         public ?string $quantity,
         public ?string $expiryDate,
         public bool $monthOnly,

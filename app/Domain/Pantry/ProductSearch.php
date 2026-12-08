@@ -113,7 +113,7 @@ class ProductSearch
      * Products of the household whose name or brand contains the text (or with the typed
      * barcode), each with the place of its most recent package, else the first place.
      *
-     * @return list<array{product_id: string, name: string, brand: ?string, quantity: ?string, shape: string, barcode: ?string, place_id: ?string}>
+     * @return list<array{product_id: string, name: string, brand: ?string, quantity: ?string, shape: string, units_per_package: ?int, barcode: ?string, place_id: ?string}>
      */
     private function catalog(Household $household, string $text, ?string $barcode): array
     {
@@ -158,6 +158,7 @@ class ProductSearch
             'brand' => $product->brand,
             'quantity' => $product->package_description,
             'shape' => PackagingShape::resolve($product->shape, $product->off_shape),
+            'units_per_package' => $product->units_per_package,
             'barcode' => $product->barcode,
             'place_id' => $latestPlaces[$product->getKey()] ?? $firstPlace,
         ])->all();

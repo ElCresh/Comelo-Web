@@ -471,4 +471,191 @@ class ItemSheetTest extends TestCase
             ->assertSet('open', false)
             ->assertDontSee('Milk');
     }
+
+    private function multipack(array $product = []): Product
+    {
+        return Product::factory()->create($product + [
+            'household_id' => $this->household->id, 'name' => 'Yogurt', 'barcode' => null, 'shape' => 'jar',
+            'package_description' => '4 x 125 g', 'units_per_package' => 4,
+        ]);
+    }
+
+    public function test_split_is_offered_only_for_a_multipack_product_and_a_packages_item(): void
+    {
+        $yogurt = $this->multipack();
+        $packages = $this->item(['product_id' => $yogurt->id, 'count' => 2]);
+        $pieces = $this->item(['product_id' => $yogurt->id, 'count' => 8, 'counts_pieces' => true, 'expiry_date' => '2026-12-20']);
+        $milk = $this->item(['count' => 2, 'expiry_date' => '2026-12-21']);
+        $single = $this->item(['product_id' => $this->multipack(['name' => 'Rice', 'units_per_package' => 1])->id]);
+        $undecided = $this->item(['product_id' => $this->multipack(['name' => 'Oats', 'units_per_package' => null])->id]);
+
+        $this->sheet($packages->id)->assertSee('Split into jars');
+        $this->sheet($pieces->id)->assertDontSee('Split into');
+        $this->sheet($milk->id)->assertDontSee('Split into');
+        $this->sheet($single->id)->assertDontSee('Split into');
+        $this->sheet($undecided->id)->assertDontSee('Split into');
+
+        // Italian: the piece name follows the shape.
+        app()->setLocale('it');
+        $this->sheet($packages->id)->assertSee('Dividi in vasetti');
+    }
+
+    public function test_split_asks_first_and_changes_nothing(): void
+    {
+        $item = $this->item(['product_id' => $this->multipack()->id, 'count' => 2]);
+
+        $this->sheet($item->id)->call('askSplit')
+            ->assertSet('confirmSplit', true)
+            ->assertSee('Split into jars?')
+            ->assertSee('Each package of Yogurt becomes 4 jars.');
+
+        $this->assertSame(0, Operation::count());
+        $this->assertSame(2, $item->fresh()->count);
+    }
+
+    public function test_split_sends_one_item_split_per_item_of_the_row_with_the_products_n(): void
+    {
+        $yogurt = $this->multipack();
+        $older = $this->item(['product_id' => $yogurt->id, 'count' => 2, 'created_at' => now()->subDays(3)]);
+        $newer = $this->item(['product_id' => $yogurt->id, 'count' => 1, 'created_at' => now()->subDay()]);
+
+        $this->sheet($older->id)->call('askSplit')->call('split')
+            ->assertHasNoErrors()
+            ->assertSet('confirmSplit', false)
+            ->assertSet('open', false)
+            ->assertDispatched('pantry-changed');
+
+        $operations = Operation::orderBy('received_at')->orderBy('id')->get();
+        $this->assertSame(['item.split', 'item.split'], $operations->pluck('type')->all());
+        $this->assertSame([$older->id, $newer->id], $operations->map(fn ($operation) => $operation->data->item_id)->all());
+        $this->assertSame([4, 4], $operations->map(fn ($operation) => $operation->data->units_per_package)->all());
+        $newIds = $operations->map(fn ($operation) => $operation->data->new_item_id)->all();
+        $this->assertCount(2, array_unique($newIds));
+
+        $this->assertSame(8, $older->fresh()->count);
+        $this->assertTrue($older->fresh()->counts_pieces);
+        $this->assertSame(4, $newer->fresh()->count);
+        $this->assertTrue($newer->fresh()->counts_pieces);
+
+        // Now the line counts pieces, and the action is gone.
+        $this->sheet($older->id)->assertDontSee('Split into');
+    }
+
+    public function test_splitting_an_opened_item_leaves_an_opened_piece_and_the_rest_closed(): void
+    {
+        $item = $this->item(['product_id' => $this->multipack()->id, 'count' => 1, 'opened_on' => '2026-12-05', 'opened_shelf_life_days' => 4]);
+
+        $this->sheet($item->id)->call('askSplit')->assertSee('opened and used separately')->call('split')->assertHasNoErrors();
+
+        $this->assertSame(1, $item->fresh()->count);
+        $this->assertTrue($item->fresh()->counts_pieces);
+        $rest = Item::where('product_id', $item->product_id)->where('id', '!=', $item->id)->sole();
+        $this->assertSame(3, $rest->count);
+        $this->assertNull($rest->opened_on);
+    }
+
+    public function test_split_uses_the_n_the_person_saw(): void
+    {
+        $yogurt = $this->multipack();
+        $item = $this->item(['product_id' => $yogurt->id, 'count' => 2]);
+
+        $sheet = $this->sheet($item->id)->call('askSplit');
+        $yogurt->forceFill(['units_per_package' => 6])->save();
+        $sheet->call('split');
+
+        $this->assertSame(8, $item->fresh()->count);
+    }
+
+    public function test_split_is_refused_when_the_product_is_not_a_multipack(): void
+    {
+        $item = $this->item(['count' => 2]);
+
+        $this->sheet($item->id)->call('askSplit')->assertSet('confirmSplit', false)->call('split');
+
+        $this->assertSame(0, Operation::count());
+    }
+
+    public function test_an_item_that_counts_pieces_says_jars_not_packages(): void
+    {
+        $item = $this->item(['product_id' => $this->multipack()->id, 'count' => 5, 'counts_pieces' => true]);
+
+        $this->sheet($item->id)
+            ->assertSee('5 jars of 125 g')
+            ->assertSee('Jars')
+            ->assertDontSee('packages')
+            ->set('count', 7)
+            ->call('consume')
+            ->assertHasErrors('count');
+
+        $this->assertSame(
+            'There are only 5 jars.',
+            $this->sheet($item->id)->set('count', 7)->call('consume')->errors()->first('count'),
+        );
+        $this->assertSame('There is only 1 jar.', $this->sheet($this->item(['product_id' => $this->multipack()->id, 'count' => 1, 'counts_pieces' => true, 'expiry_date' => '2026-12-30'])->id)
+            ->set('count', 3)->call('consume')->errors()->first('count'));
+
+        $this->sheet($item->id)->set('count', 2)->call('askDiscard')
+            ->assertSee('Throw away 2 jars of Yogurt.')
+            ->assertDontSee('packages');
+
+        // Packages stay as they are.
+        $milk = $this->item(['count' => 4, 'expiry_date' => '2026-12-22']);
+        $this->sheet($milk->id)->set('count', 3)->call('askDiscard')->assertSee('Mark 3 packages of Milk as thrown away.');
+    }
+
+    public function test_the_insufficient_count_notice_names_the_pieces(): void
+    {
+        $item = $this->item(['product_id' => $this->multipack(['shape' => 'bottle'])->id, 'count' => 3, 'counts_pieces' => true]);
+        $sheet = $this->sheet($item->id)->set('count', 3);
+        $item->forceFill(['count' => 1])->save();
+
+        $sheet->call('consume')->assertSee('Fewer bottles were left than that');
+        $this->assertSame('reduced', Operation::sole()->status);
+    }
+
+    public function test_the_product_form_edits_the_pieces_per_package_from_1_to_99(): void
+    {
+        Queue::fake();
+        $yogurt = $this->multipack();
+        $item = $this->item(['product_id' => $yogurt->id, 'count' => 2]);
+
+        $this->sheet($item->id, 'edit')
+            ->assertSet('productUnitsPerPackage', 4)
+            ->assertSee('Pieces per package')
+            ->set('productUnitsPerPackage', 6)
+            ->call('saveProduct')
+            ->assertHasNoErrors()
+            ->assertSet('open', false);
+
+        $operation = Operation::sole();
+        $this->assertSame('product.update', $operation->type);
+        $this->assertEqualsCanonicalizing(['product_id', 'units_per_package'], array_keys((array) $operation->data));
+        $this->assertSame(6, $yogurt->fresh()->units_per_package);
+        // Changing it never touches the items.
+        $this->assertSame(2, $item->fresh()->count);
+        $this->assertFalse($item->fresh()->counts_pieces);
+
+        $this->sheet($item->id, 'edit')->set('productUnitsPerPackage', 1)->call('saveProduct')->assertHasNoErrors();
+        $this->assertSame(1, $yogurt->fresh()->units_per_package);
+
+        foreach ([0, 100] as $value) {
+            $this->sheet($item->id, 'edit')->set('productUnitsPerPackage', $value)->call('saveProduct')
+                ->assertHasErrors('productUnitsPerPackage')->assertSet('open', true);
+        }
+        $this->assertSame(1, $yogurt->fresh()->units_per_package);
+    }
+
+    public function test_a_product_without_a_decision_can_be_given_pieces_per_package(): void
+    {
+        $item = $this->item(['count' => 1]);
+
+        $this->sheet($item->id, 'edit')
+            ->assertSet('productUnitsPerPackage', null)
+            ->call('saveProduct')
+            ->assertSet('open', false);
+        $this->assertSame(0, Operation::count());
+
+        $this->sheet($item->id, 'edit')->set('productUnitsPerPackage', 3)->call('saveProduct')->assertHasNoErrors();
+        $this->assertSame(3, $this->milk->fresh()->units_per_package);
+    }
 }

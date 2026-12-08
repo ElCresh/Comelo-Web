@@ -239,4 +239,33 @@ class PantryViewTest extends TestCase
 
         $this->assertSame('caffe creme brulee', $this->pantryAt()->places[0]['rows'][0]->searchName);
     }
+
+    public function test_items_that_differ_only_in_counts_pieces_are_two_rows(): void
+    {
+        $pesto = $this->product('Pesto', ['shape' => 'jar', 'package_description' => '2 x 190 g', 'units_per_package' => 2]);
+        $packages = $this->item($pesto, ['count' => 1, 'expiry_date' => '2026-12-10', 'counts_pieces' => false]);
+        $pieces = $this->item($pesto, ['count' => 4, 'expiry_date' => '2026-12-10', 'counts_pieces' => true]);
+        $this->item($pesto, ['count' => 2, 'expiry_date' => '2026-12-10', 'counts_pieces' => true]);
+
+        $rows = collect($this->pantryAt()->places[0]['rows']);
+
+        $this->assertCount(2, $rows);
+        $this->assertFalse($rows->firstWhere('key', $packages->id)->countsPieces);
+        $pieceRow = $rows->first(fn (PantryRow $row): bool => $row->countsPieces);
+        $this->assertSame(6, $pieceRow->count);
+        $this->assertContains($pieces->id, $pieceRow->itemIds);
+        $this->assertCount(2, $pieceRow->itemIds);
+        $this->assertSame('6 jars of 190 g', $pieceRow->quantity);
+    }
+
+    public function test_a_pieces_row_names_the_piece_by_shape_and_omits_an_unknown_quantity(): void
+    {
+        $this->item($this->product('Water', ['shape' => 'bottle', 'package_description' => '6 x 1.5 l']), ['count' => 1, 'counts_pieces' => true, 'expiry_date' => '2026-12-10']);
+        $this->item($this->product('Eggs', ['shape' => 'egg-carton', 'package_description' => null]), ['count' => 3, 'counts_pieces' => true, 'expiry_date' => '2026-12-11']);
+
+        $rows = collect($this->pantryAt()->places[0]['rows'])->keyBy('name');
+
+        $this->assertSame('1 bottle of 1.5 l', $rows['Water']->quantity);
+        $this->assertSame('3 pieces', $rows['Eggs']->quantity);
+    }
 }

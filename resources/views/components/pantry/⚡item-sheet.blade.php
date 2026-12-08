@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Households\HouseholdFor;
+use App\Domain\PieceName;
 use App\Domain\Pantry\ContractErrorMap;
 use App\Domain\Pantry\OperationNotice;
 use App\Domain\Pantry\PantryData;
@@ -11,6 +12,7 @@ use App\Models\Household;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -36,6 +38,19 @@ new class extends Component {
     public int $rowCount = 0;
 
     /**
+     * Shape of the product when the line counts pieces (it names them), null when it counts packages.
+     */
+    #[Locked]
+    public ?string $rowShape = null;
+
+    /**
+     * The pieces per package the person saw when asked to confirm the split: the split uses this
+     * number, whatever the product says by then.
+     */
+    #[Locked]
+    public int $splitUnits = 0;
+
+    /**
      * Values of the forms when the sheet was opened: only the fields changed are sent.
      */
     #[Locked]
@@ -57,6 +72,8 @@ new class extends Component {
     public bool $confirmDiscard = false;
 
     public bool $confirmRemove = false;
+
+    public bool $confirmSplit = false;
 
     /**
      * Panel of the sheet: actions, move or edit. Switched in the browser.
@@ -85,6 +102,8 @@ new class extends Component {
 
     public $productTypicalShelfLifeDays = null;
 
+    public $productUnitsPerPackage = null;
+
     public function mount(string $householdId): void
     {
         $this->householdId = $householdId;
@@ -97,6 +116,8 @@ new class extends Component {
         $this->notice = null;
         $this->confirmDiscard = false;
         $this->confirmRemove = false;
+        $this->confirmSplit = false;
+        $this->splitUnits = 0;
         $this->rowKey = $key;
         $this->itemIds = [$key];
 
@@ -114,6 +135,7 @@ new class extends Component {
 
         $this->itemIds = $row->itemIds;
         $this->rowCount = $row->count;
+        $this->rowShape = $row->countsPieces ? $row->shape : null;
         $this->mode = in_array($mode, ['actions', 'move', 'edit'], true) ? $mode : 'actions';
         $this->count = 1;
         $this->openedShelfLifeDays = $product->opened_shelf_life_days;
@@ -128,6 +150,7 @@ new class extends Component {
         $this->productShape = $product->shape;
         $this->productBarcode = $product->barcode;
         $this->productTypicalShelfLifeDays = $product->typical_shelf_life_days;
+        $this->productUnitsPerPackage = $product->units_per_package;
 
         $this->original = [
             'item' => [
@@ -142,6 +165,7 @@ new class extends Component {
                 'shape' => $product->shape,
                 'barcode' => $product->barcode,
                 'typical_shelf_life_days' => $product->typical_shelf_life_days,
+                'units_per_package' => $product->units_per_package,
             ],
         ];
 
@@ -179,6 +203,52 @@ new class extends Component {
     {
         $this->confirmRemove = false;
         $this->take('item.remove');
+    }
+
+    /**
+     * Asks to confirm splitting the packages of the line into pieces; nothing is changed yet.
+     */
+    public function askSplit(): void
+    {
+        [, $row] = $this->current();
+
+        $units = $row?->product->units_per_package;
+
+        if ($row === null || $row->countsPieces || ! is_int($units) || $units < 2) {
+            $this->confirmSplit = false;
+
+            return;
+        }
+
+        $this->splitUnits = $units;
+        $this->confirmSplit = true;
+    }
+
+    /**
+     * Splits every item of the line into pieces, with the pieces per package that were confirmed.
+     */
+    public function split(): void
+    {
+        $this->confirmSplit = false;
+        $units = $this->splitUnits;
+        $this->splitUnits = 0;
+
+        [$household, $row] = $this->current();
+
+        if ($row === null || $row->countsPieces || $units < 2) {
+            return;
+        }
+
+        $operations = array_map(
+            fn (string $itemId): array => ['type' => 'item.split', 'data' => [
+                'item_id' => $itemId,
+                'units_per_package' => $units,
+                'new_item_id' => WebOperations::newId(),
+            ]],
+            $row->itemIds,
+        );
+
+        $this->apply($household, $operations, []);
     }
 
     /**
@@ -298,7 +368,13 @@ new class extends Component {
             'shape' => self::text($this->productShape),
             'barcode' => self::text($this->productBarcode),
             'typical_shelf_life_days' => self::number($this->productTypicalShelfLifeDays),
+            'units_per_package' => self::number($this->productUnitsPerPackage),
         ];
+
+        // The pieces per package can be changed but not emptied: an empty field changes nothing.
+        if ($values['units_per_package'] === null) {
+            unset($values['units_per_package']);
+        }
 
         $data = array_filter(
             $values,
@@ -318,6 +394,7 @@ new class extends Component {
             'data.shape' => 'productShape',
             'data.barcode' => 'productBarcode',
             'data.typical_shelf_life_days' => 'productTypicalShelfLifeDays',
+            'data.units_per_package' => 'productUnitsPerPackage',
         ], keepOpenWhenRejected: true, reasonFields: [
             'invalid_barcode' => 'productBarcode',
             'barcode_in_use' => 'productBarcode',
@@ -351,7 +428,12 @@ new class extends Component {
         $count = self::number($this->count);
 
         if (is_int($count) && $count > $this->rowCount) {
-            $this->addError('count', trans_choice('There is only :count package.|There are only :count packages.', $this->rowCount, ['count' => $this->rowCount]));
+            $this->addError('count', $this->rowShape === null
+                ? trans_choice('There is only :count package.|There are only :count packages.', $this->rowCount, ['count' => $this->rowCount])
+                : trans_choice('There is only :count :piece.|There are only :count :piece.', $this->rowCount, [
+                    'count' => $this->rowCount,
+                    'piece' => PieceName::noun($this->rowShape, $this->rowCount),
+                ]));
 
             return false;
         }
@@ -387,7 +469,7 @@ new class extends Component {
         }
 
         $problem = $result->firstProblem();
-        $notice = OperationNotice::from($problem);
+        $notice = OperationNotice::from($problem, $this->rowShape === null ? null : PieceName::plural($this->rowShape));
 
         if ($notice !== null && $notice->type === 'error' && $keepOpenWhenRejected) {
             $field = $reasonFields[$problem['reason'] ?? ''] ?? null;
@@ -566,7 +648,12 @@ new class extends Component {
         $placeName = $row === null ? null : collect($pantry->places)
             ->first(fn (array $group): bool => $group['place']->getKey() === $row->placeId)['place']->name ?? null;
 
+        $units = $row === null ? 0 : (int) $row->product->units_per_package;
+
         return $this->view([
+            'canSplit' => $row !== null && ! $row->countsPieces && $units >= 2,
+            'splitUnitsShown' => $this->confirmSplit && $this->splitUnits >= 2 ? $this->splitUnits : $units,
+            'pieces' => $row === null ? null : PieceName::plural($row->shape),
             'row' => $row,
             'places' => $places,
             'shapes' => self::shapes(),
@@ -619,7 +706,7 @@ new class extends Component {
                         x-on:click="$wire.count = Math.max(1, (parseInt($wire.count) || 1) - 1)"
                     >−</x-comelo.button>
                     <x-comelo.field
-                        :label="__('How many')"
+                        :label="$row->countsPieces ? Str::ucfirst($pieces) : __('How many')"
                         name="count"
                         id="item-sheet-count"
                         type="number"
@@ -649,6 +736,9 @@ new class extends Component {
                     <x-comelo.button wire:click="askDiscard">{{ __('Thrown away') }}</x-comelo.button>
                     <x-comelo.button x-on:click="$wire.mode = 'move'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=move]')).first())">{{ __('Move') }}</x-comelo.button>
                     <x-comelo.button x-on:click="$wire.mode = 'edit'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=edit]')).first())">{{ __('Edit') }}</x-comelo.button>
+                    @if ($canSplit)
+                        <x-comelo.button wire:click="askSplit" data-test="split">{{ __('Split into :pieces', ['pieces' => $pieces]) }}</x-comelo.button>
+                    @endif
                     <x-comelo.button wire:click="askRemove" @class(['is-wide' => ! $row->opened])>{{ __('Delete (added by mistake)') }}</x-comelo.button>
                 </div>
 
@@ -683,7 +773,7 @@ new class extends Component {
 
             <div class="comelo-item-sheet__panel" data-panel="edit" x-show="$wire.mode === 'edit'" x-cloak>
                 <form class="comelo-item-sheet__form" wire:submit="saveItem">
-                    <h3 class="comelo-item-sheet__heading">{{ __('This package') }}</h3>
+                    <h3 class="comelo-item-sheet__heading">{{ $row->countsPieces ? __('Dates') : __('This package') }}</h3>
                     <x-comelo.field
                         :label="__('Expiry date')"
                         name="expiryDate"
@@ -720,7 +810,7 @@ new class extends Component {
                             wire:model="itemOpenedShelfLifeDays"
                         />
                     @endif
-                    <x-comelo.button type="submit" variant="primary">{{ __('Save the package') }}</x-comelo.button>
+                    <x-comelo.button type="submit" variant="primary">{{ $row->countsPieces ? __('Save the dates') : __('Save the package') }}</x-comelo.button>
                 </form>
 
                 <form class="comelo-item-sheet__form" wire:submit="saveProduct">
@@ -758,6 +848,18 @@ new class extends Component {
                         :error="$errors->first('productTypicalShelfLifeDays')"
                         wire:model="productTypicalShelfLifeDays"
                     />
+                    <x-comelo.field
+                        :label="__('Pieces per package')"
+                        name="productUnitsPerPackage"
+                        id="item-sheet-units"
+                        type="number"
+                        min="1"
+                        max="99"
+                        inputmode="numeric"
+                        :hint="__('Applies to what you add or split from now on; what is already in the pantry stays as it is.')"
+                        :error="$errors->first('productUnitsPerPackage')"
+                        wire:model="productUnitsPerPackage"
+                    />
                     <x-comelo.button type="submit" variant="primary">{{ __('Save the product') }}</x-comelo.button>
                 </form>
 
@@ -768,7 +870,9 @@ new class extends Component {
                 id="item-sheet-confirm-discard"
                 show="$wire.confirmDiscard"
                 :title="__('Throw this product away?')"
-                :message="trans_choice('Mark :count package of :name as thrown away.|Mark :count packages of :name as thrown away.', is_numeric($count) ? max(1, (int) $count) : 1, ['name' => $row->name])"
+                :message="$row->countsPieces
+                    ? __('Throw away :amount of :name.', ['amount' => PieceName::amount($row->shape, is_numeric($count) ? max(1, (int) $count) : 1), 'name' => $row->name])
+                    : trans_choice('Mark :count package of :name as thrown away.|Mark :count packages of :name as thrown away.', is_numeric($count) ? max(1, (int) $count) : 1, ['name' => $row->name])"
                 :confirm-label="__('Throw away')"
                 danger
                 wire:click="discard"
@@ -785,6 +889,20 @@ new class extends Component {
                 wire:click="remove"
                 data-test="confirm-remove"
             />
+
+            @if ($canSplit)
+                <x-comelo.confirm-sheet
+                    id="item-sheet-confirm-split"
+                    show="$wire.confirmSplit"
+                    :title="__('Split into :pieces?', ['pieces' => $pieces])"
+                    :message="$row->opened
+                        ? __('The open package of :name is split into :count :pieces, which are opened and used separately. This cannot be undone.', ['name' => $row->name, 'count' => $splitUnitsShown, 'pieces' => $pieces])
+                        : __('Each package of :name becomes :count :pieces. This cannot be undone.', ['name' => $row->name, 'count' => $splitUnitsShown, 'pieces' => $pieces])"
+                    :confirm-label="__('Split')"
+                    wire:click="split"
+                    data-test="confirm-split"
+                />
+            @endif
         </x-comelo.sheet>
     @endif
 </div>

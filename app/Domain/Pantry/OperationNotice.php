@@ -15,8 +15,9 @@ final readonly class OperationNotice
 
     /**
      * @param  array{status: string, reason?: string}|null  $problem  WebResult::firstProblem()
+     * @param  string|null  $pieces  Plural name of the pieces ("jars") when the items count pieces.
      */
-    public static function from(?array $problem): ?self
+    public static function from(?array $problem, ?string $pieces = null): ?self
     {
         if ($problem === null || $problem['status'] === 'applied' || $problem['status'] === 'duplicate') {
             return null;
@@ -24,14 +25,16 @@ final readonly class OperationNotice
 
         return new self(
             $problem['status'] === 'reduced' ? 'warning' : 'error',
-            self::message($problem['reason'] ?? null),
+            self::message($problem['reason'] ?? null, $pieces),
         );
     }
 
-    public static function message(?string $reason): string
+    public static function message(?string $reason, ?string $pieces = null): string
     {
         return match ($reason) {
-            'insufficient_count' => __('Fewer packages were left than that: the others had already been taken.'),
+            'insufficient_count' => $pieces === null
+                ? __('Fewer packages were left than that: the others had already been taken.')
+                : __('Fewer :pieces were left than that: the rest had already been taken.', ['pieces' => $pieces]),
             'unknown_item', 'item_closed' => __('This product is no longer in the pantry.'),
             'unknown_product' => __('This product no longer exists.'),
             'unknown_place' => __('That place no longer exists.'),
@@ -40,8 +43,9 @@ final readonly class OperationNotice
             'id_conflict' => __('That place already exists.'),
             'same_place' => __('It is already in that place.'),
             'target_mismatch' => __('That place changed in the meantime. Try again.'),
-            'already_opened' => __('This package is already open.'),
-            'not_opened' => __('This package is not open.'),
+            'already_opened' => $pieces === null ? __('This package is already open.') : __('This is already open.'),
+            'not_opened' => $pieces === null ? __('This package is not open.') : __('This is not open.'),
+            'already_split' => __('This was already split.'),
             'opened_on_required' => __('The opening date is needed.'),
             'invalid_barcode' => __('This barcode is not valid.'),
             'barcode_in_use' => __('Another product already has this barcode.'),

@@ -3,7 +3,9 @@
 namespace App\Domain\Pantry;
 
 use App\Domain\EffectiveExpiry;
+use App\Domain\PackageQuantity;
 use App\Domain\PackagingShape;
+use App\Domain\PieceName;
 use App\Models\Household;
 use App\Models\Item;
 use App\Models\User;
@@ -77,7 +79,8 @@ class PantryView
     }
 
     /**
-     * Identical items share a key; an opened item is a line of its own.
+     * Identical items share a key; an opened item is a line of its own. Items that count
+     * packages and items that count pieces are never identical.
      */
     private static function groupKey(Item $item): string
     {
@@ -91,6 +94,7 @@ class PantryView
             $item->place_id,
             $item->expiry_date ?? '',
             $item->expiry_month_only ? '1' : '0',
+            $item->counts_pieces ? 'pieces' : 'packages',
         ]);
     }
 
@@ -126,7 +130,9 @@ class PantryView
         };
 
         $description = $product->package_description;
+        $shape = PackagingShape::resolve($product->shape, $product->off_shape);
         $quantity = match (true) {
+            $first->counts_pieces => PieceName::amountOf($shape, $count, PackageQuantity::unitQuantity($description)),
             $count > 1 && filled($description) => $count.' × '.$description,
             $count > 1 => '× '.$count,
             default => $description,
@@ -139,8 +145,9 @@ class PantryView
             product: $product,
             placeId: $first->place_id,
             name: $name,
-            shape: PackagingShape::resolve($product->shape, $product->off_shape),
+            shape: $shape,
             count: $count,
+            countsPieces: (bool) $first->counts_pieces,
             quantity: $quantity,
             expiryDate: $first->expiry_date,
             monthOnly: $first->expiry_month_only,

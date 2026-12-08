@@ -16,7 +16,7 @@ namespace App\Domain\Pantry;
 final readonly class ProductSearchResult
 {
     /**
-     * @param  list<array{product_id: string, name: string, brand: ?string, quantity: ?string, shape: string, barcode: ?string, place_id: ?string}>  $catalog
+     * @param  list<array{product_id: string, name: string, brand: ?string, quantity: ?string, shape: string, units_per_package: ?int, barcode: ?string, place_id: ?string}>  $catalog
      * @param  array{barcode: string, name: ?string, brand: ?string, quantity: ?string, shape: ?string}|null  $barcode
      * @param  list<array{barcode: string, name: string, brand: ?string, quantity: ?string, shape: ?string}>  $off
      */

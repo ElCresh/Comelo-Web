@@ -1,6 +1,9 @@
 <?php
 
 use App\Domain\Households\HouseholdFor;
+use App\Domain\PackageQuantity;
+use App\Domain\PackagingShape;
+use App\Domain\PieceName;
 use App\Domain\Pantry\ContractErrorMap;
 use App\Domain\Pantry\OperationNotice;
 use App\Domain\Pantry\ProductSearch;
@@ -56,6 +59,18 @@ new class extends Component {
 
     public $count = 1;
 
+    /**
+     * Pieces per package of a new product, proposed from the quantity of Open Food Facts; shown
+     * (and sent with the product) only when there is a proposal.
+     */
+    public $unitsPerPackage = null;
+
+    /**
+     * Whether the pieces per package are asked: a new product with a proposal.
+     */
+    #[Locked]
+    public bool $showUnits = false;
+
     public $expiryDate = null;
 
     public $expiryMonthOnly = false;
@@ -71,7 +86,7 @@ new class extends Component {
     public function openForm(): void
     {
         $this->resetErrorBag();
-        $this->reset('step', 'found', 'choice', 'notice', 'query', 'name', 'brand', 'shape', 'count', 'expiryDate', 'expiryMonthOnly', 'placeId');
+        $this->reset('step', 'found', 'choice', 'notice', 'query', 'name', 'brand', 'shape', 'count', 'unitsPerPackage', 'showUnits', 'expiryDate', 'expiryMonthOnly', 'placeId');
         $this->open = true;
     }
 
@@ -169,14 +184,25 @@ new class extends Component {
             $operations[] = ['type' => 'product.create', 'data' => ['product_id' => $productId] + $this->newProduct()];
         }
 
-        $operations[] = ['type' => 'item.add', 'data' => [
+        // A multipack is added as pieces: the packages of the counter times the pieces of each.
+        $units = $this->units();
+        $multipack = is_int($units) && $units >= 2;
+        $count = self::number($this->count);
+
+        $data = [
             'item_id' => WebOperations::newId(),
             'product_id' => $productId,
             'place_id' => self::text($this->placeId),
-            'count' => self::number($this->count),
+            'count' => $multipack && is_int($count) ? $count * $units : $count,
             'expiry_date' => self::text($this->expiryDate),
             'expiry_month_only' => self::flag($this->expiryMonthOnly),
-        ]];
+        ];
+
+        if ($multipack) {
+            $data['counts_pieces'] = true;
+        }
+
+        $operations[] = ['type' => 'item.add', 'data' => $data];
 
         $this->apply($household, $operations);
     }
@@ -198,6 +224,7 @@ new class extends Component {
                 'name' => $choice['name'] ?? null,
                 'brand' => $choice['brand'] ?? null,
                 'package_description' => $choice['quantity'] ?? null,
+                'units_per_package' => $this->showUnits ? self::number($this->unitsPerPackage) : null,
                 'shape' => self::text($this->shape),
             ], fn ($value): bool => $value !== null);
         }
@@ -212,6 +239,19 @@ new class extends Component {
             'brand' => self::text($this->brand),
             'shape' => self::text($this->shape),
         ], fn ($value): bool => $value !== null);
+    }
+
+    /**
+     * The pieces per package of the product being added: the catalogue's, or the one in the
+     * form when it was asked; null when not decided.
+     */
+    protected function units(): mixed
+    {
+        if (($this->choice['source'] ?? null) === 'catalog') {
+            return $this->choice['units_per_package'] ?? null;
+        }
+
+        return $this->showUnits ? self::number($this->unitsPerPackage) : null;
     }
 
     /**
@@ -245,6 +285,7 @@ new class extends Component {
                     'data.name' => 'name',
                     'data.brand' => 'brand',
                     'data.shape' => 'shape',
+                    'data.units_per_package' => 'unitsPerPackage',
                 ];
 
                 foreach (ContractErrorMap::toForm($result->errorsOf($index), $fieldMap) as $field => $messages) {
@@ -281,6 +322,12 @@ new class extends Component {
         $this->choice = $choice;
         $this->shape = '';
         $this->count = 1;
+        $proposal = match ($choice['source']) {
+            'barcode', 'off' => PackageQuantity::units($choice['quantity'] ?? null),
+            default => null,
+        };
+        $this->showUnits = $proposal !== null;
+        $this->unitsPerPackage = $proposal;
         $this->expiryDate = null;
         $this->expiryMonthOnly = false;
         $this->placeId = $placeId ?? ($this->places()[0] ?? null)?->getKey();
@@ -392,6 +439,26 @@ new class extends Component {
         return implode(' · ', array_filter([$product['brand'] ?? null, $product['quantity'] ?? null], fn ($part): bool => filled($part)));
     }
 
+    /**
+     * "= 8 jars of 125 g": what the counter adds for a multipack, null for anything else.
+     */
+    protected function piecesLine(): ?string
+    {
+        $units = $this->units();
+        $count = self::number($this->count);
+
+        if ($this->choice === [] || ! is_int($units) || $units < 2 || ! is_int($count) || $count < 1) {
+            return null;
+        }
+
+        $shape = PackagingShape::resolve(
+            is_string($this->shape) && $this->shape !== '' ? $this->shape : null,
+            $this->choice['shape'] ?? null,
+        );
+
+        return '= '.PieceName::amountOf($shape, $count * $units, PackageQuantity::unitQuantity($this->choice['quantity'] ?? null));
+    }
+
     public function render()
     {
         $places = $this->open ? $this->places() : [];
@@ -406,6 +473,7 @@ new class extends Component {
         }
 
         return $this->view([
+            'piecesLine' => $this->piecesLine(),
             'results' => $found,
             'places' => $places,
             'shapes' => self::shapes(),
@@ -560,15 +628,30 @@ new class extends Component {
                         </div>
                     @endif
 
+                    @if ($showUnits)
+                        <x-comelo.field
+                            :label="__('Pieces per package')"
+                            name="unitsPerPackage"
+                            id="add-product-units"
+                            type="number"
+                            min="1"
+                            max="99"
+                            inputmode="numeric"
+                            :hint="__('How many pieces one package holds: 1 if it is not a multipack.')"
+                            :error="$errors->first('unitsPerPackage')"
+                            wire:model.live.debounce.400ms="unitsPerPackage"
+                        />
+                    @endif
                     <x-comelo.field
-                        :label="__('How many')"
+                        :label="$piecesLine === null ? __('How many') : __('Packages')"
                         name="count"
                         id="add-product-count"
                         type="number"
                         min="1"
                         inputmode="numeric"
+                        :hint="$piecesLine"
                         :error="$errors->first('count')"
-                        wire:model="count"
+                        wire:model.live.debounce.400ms="count"
                         :autofocus="$choice['source'] !== 'new'"
                         :x-init="$choice['source'] !== 'new' ? '$el.focus()' : null"
                     />
