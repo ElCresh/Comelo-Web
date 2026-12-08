@@ -4,6 +4,7 @@ namespace Tests\Unit\Domain;
 
 use App\Domain\Barcode;
 use App\Domain\EffectiveExpiry;
+use App\Domain\PackageQuantity;
 use App\Domain\PackagingShape;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -39,6 +40,11 @@ class SharedFixturesTest extends TestCase
         return self::cases('packaging-shape-cases.json');
     }
 
+    public static function packageQuantities(): array
+    {
+        return self::cases('package-quantities.json');
+    }
+
     #[DataProvider('barcodes')]
     public function test_barcode_fixture(array $case): void
     {
@@ -66,6 +72,13 @@ class SharedFixturesTest extends TestCase
             $case['shape'],
             PackagingShape::fromOpenFoodFacts($case['packaging_shapes'], $case['categories_tags']),
         ));
+    }
+
+    #[DataProvider('packageQuantities')]
+    public function test_package_quantities_follow_the_shared_cases(array $case): void
+    {
+        $this->assertSame($case['units'], PackageQuantity::units($case['text']));
+        $this->assertSame($case['unit_quantity'], PackageQuantity::unitQuantity($case['text']));
     }
 
     public function test_for_product_drops_invalid_and_restricted(): void
