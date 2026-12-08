@@ -200,4 +200,16 @@ class OffCacheUpdateTest extends TestCase
         $this->assertArrayNotHasKey('last_editor', $data);
         $this->assertArrayNotHasKey('editors_tags', $data);
     }
+
+    public function test_a_row_deleted_meanwhile_is_left_alone(): void
+    {
+        $product = $this->cached();
+        OffProduct::whereKey(self::BARCODE)->delete();
+
+        $result = (new OffCacheUpdate)->apply($product, $this->document(['brands' => 'Milbona']), 'delta');
+
+        $this->assertSame(OffCacheResult::Unchanged, $result);
+        $this->assertNull(OffProduct::find(self::BARCODE));
+        $this->assertSame(0, OffProductChange::count());
+    }
 }

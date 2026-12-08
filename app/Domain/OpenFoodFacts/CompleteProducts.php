@@ -66,6 +66,47 @@ class CompleteProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
     }
 
     /**
+     * Queues the completion, in the language of the owner, for each household that is not
+     * deleted and has products with these codes still to complete.
+     *
+     * @param  list<string>  $barcodes
+     * @return list<string> The households.
+     */
+    public static function dispatchForPending(array $barcodes): array
+    {
+        $households = [];
+        foreach (array_chunk(array_values(array_unique($barcodes)), 500) as $codes) {
+            $ids = Product::whereIn('barcode', $codes)
+                ->whereNull('off_completed_at')
+                ->whereIn('household_id', Household::query()->select('id'))
+                ->distinct()
+                ->pluck('household_id');
+
+            foreach ($ids as $id) {
+                $households[(string) $id] = true;
+            }
+        }
+
+        $households = array_map('strval', array_keys($households));
+        foreach ($households as $householdId) {
+            self::dispatch($householdId, 1, self::ownerLocale($householdId));
+        }
+
+        return $households;
+    }
+
+    private static function ownerLocale(string $householdId): ?string
+    {
+        $locale = DB::table('household_members')
+            ->join('users', 'users.id', '=', 'household_members.user_id')
+            ->where('household_members.household_id', $householdId)
+            ->where('household_members.role', 'owner')
+            ->value('users.locale');
+
+        return is_string($locale) && $locale !== '' ? $locale : null;
+    }
+
+    /**
      * Waits (seconds) before each new round, and before each retry, growing.
      *
      * @return list<int>

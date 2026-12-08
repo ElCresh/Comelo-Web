@@ -17,7 +17,8 @@ class OffCacheUpdate
 {
     /**
      * A document is applied only when newer than the data (by `last_modified_t`); a reload is an
-     * explicit refresh and is always applied. The model is brought up to date.
+     * explicit refresh and is always applied. The model is brought up to date. A row deleted
+     * meanwhile is left deleted (Unchanged).
      *
      * @param  array<string, mixed>  $document  Raw Open Food Facts product.
      * @param  string  $source  `delta` or `reload`; a row that was not found is recorded as `found`.
@@ -27,8 +28,12 @@ class OffCacheUpdate
         $data = Client::project($document);
         $modified = isset($data['last_modified_t']) && is_numeric($data['last_modified_t']) ? (int) $data['last_modified_t'] : null;
 
-        $result = DB::transaction(function () use ($cached, $data, $modified, $source): OffCacheResult {
-            $row = OffProduct::whereKey($cached->getKey())->lockForUpdate()->firstOrFail();
+        $result = DB::transaction(function () use ($cached, $data, $modified, $source): ?OffCacheResult {
+            $row = OffProduct::whereKey($cached->getKey())->lockForUpdate()->first();
+            if ($row === null) {
+                return null;
+            }
+
             $wasFound = (bool) $row->found;
 
             if ($wasFound && $source !== 'reload') {
@@ -87,6 +92,10 @@ class OffCacheUpdate
                 default => OffCacheResult::Unchanged,
             };
         });
+
+        if ($result === null) {
+            return OffCacheResult::Unchanged;
+        }
 
         $cached->refresh();
 

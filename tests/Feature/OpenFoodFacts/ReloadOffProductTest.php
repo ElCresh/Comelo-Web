@@ -166,17 +166,38 @@ class ReloadOffProductTest extends TestCase
         Queue::assertPushed(PropagateOffProducts::class, fn (PropagateOffProducts $job): bool => $job->householdId === $household->id);
     }
 
-    public function test_reload_of_a_row_that_was_not_found_queues_it(): void
+    public function test_reload_of_a_row_that_was_not_found_queues_the_completion(): void
     {
         Queue::fake();
         $product = $this->cached(found: false);
+        $owner = User::factory()->create();
+        $owner->forceFill(['locale' => 'es'])->save();
         $household = Household::factory()->create();
-        Product::factory()->create(['household_id' => $household->id, 'barcode' => self::BARCODE, 'off_completed_at' => now()]);
+        $household->members()->attach($owner->id, ['role' => 'owner', 'joined_at' => now()]);
+        $deleted = Household::factory()->create();
+        Product::factory()->create(['household_id' => $household->id, 'barcode' => self::BARCODE, 'off_completed_at' => null]);
+        Product::factory()->create(['household_id' => $deleted->id, 'barcode' => self::BARCODE, 'off_completed_at' => null]);
+        $deleted->delete();
         Http::fake(['world.openfoodfacts.org/*' => Http::response(['status' => 1, 'product' => ['product_name' => 'Joghurt']])]);
 
         (new ReloadOffProduct(app(Client::class)))($product);
 
-        Queue::assertPushed(PropagateOffProducts::class, 1);
+        Queue::assertPushed(CompleteProducts::class, 1);
+        Queue::assertPushed(CompleteProducts::class, fn (CompleteProducts $job): bool => $job->householdId === $household->id && $job->round === 1 && $job->locale === 'es');
+        Queue::assertNotPushed(PropagateOffProducts::class);
+    }
+
+    public function test_reload_of_an_older_document_is_still_applied(): void
+    {
+        $product = $this->cached();
+        $product->forceFill(['data' => [...$product->data, 'last_modified_t' => 5000]])->save();
+        Http::fake(['world.openfoodfacts.org/*' => Http::response(['status' => 1, 'product' => ['product_name' => 'Joghurt', 'brands' => 'Milbona', 'last_modified_t' => 4000]])]);
+
+        $result = (new ReloadOffProduct(app(Client::class)))($product);
+
+        $this->assertSame(ReloadResult::Updated, $result);
+        $this->assertSame('Milbona', $product->fresh()->data['brands']);
+        $this->assertSame('reload', OffProductChange::sole()->source);
     }
 
     public function test_reload_writes_history_with_source_reload(): void

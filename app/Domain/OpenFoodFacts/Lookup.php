@@ -36,6 +36,13 @@ class Lookup
             return $cached ?? throw $e;
         }
 
+        // A row that was not found becomes found through the cache update, which keeps the history.
+        if ($cached !== null && $product !== null) {
+            (new OffCacheUpdate)->apply($cached, $product, 'reload');
+
+            return $cached;
+        }
+
         return OffProduct::updateOrCreate(['barcode' => $barcode], [
             'found' => $product !== null,
             'data' => $product,

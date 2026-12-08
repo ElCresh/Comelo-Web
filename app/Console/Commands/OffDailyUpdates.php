@@ -15,7 +15,6 @@ use App\Models\Product;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -259,33 +258,8 @@ class OffDailyUpdates extends Command
         }
         PropagateOffProducts::dispatchForBarcodes($updated);
 
-        $pending = collect();
-        foreach (array_chunk($found, 500) as $codes) {
-            $pending = $pending->merge(
-                Product::whereIn('barcode', $codes)
-                    ->whereNull('off_completed_at')
-                    ->whereIn('household_id', Household::query()->select('id'))
-                    ->distinct()
-                    ->pluck('household_id'),
-            );
-        }
+        $pending = CompleteProducts::dispatchForPending($found);
 
-        $pending = $pending->unique()->values();
-        foreach ($pending as $householdId) {
-            CompleteProducts::dispatch((string) $householdId, 1, $this->ownerLocale((string) $householdId));
-        }
-
-        return $propagated->merge($pending)->unique()->count();
-    }
-
-    private function ownerLocale(string $householdId): ?string
-    {
-        $locale = DB::table('household_members')
-            ->join('users', 'users.id', '=', 'household_members.user_id')
-            ->where('household_members.household_id', $householdId)
-            ->where('household_members.role', 'owner')
-            ->value('users.locale');
-
-        return is_string($locale) && $locale !== '' ? $locale : null;
+        return $propagated->map(fn ($id): string => (string) $id)->merge($pending)->unique()->count();
     }
 }
