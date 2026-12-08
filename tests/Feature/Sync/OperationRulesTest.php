@@ -474,7 +474,7 @@ class OperationRulesTest extends TestCase
     {
         $product = Product::factory()->for($this->household)->create([
             'barcode' => '4006381333931', 'name' => 'Milk', 'brand' => 'Dairy', 'shape' => null, 'off_shape' => 'bottle',
-            'off_completed_at' => '2026-12-01 10:00:00', 'seq' => 0,
+            'off_completed_at' => '2026-12-01 10:00:00', 'off_values' => ['locale' => 'it', 'name' => 'Milk'], 'seq' => 0,
         ]);
 
         // The same barcode is not a change and not in use.
@@ -484,6 +484,7 @@ class OperationRulesTest extends TestCase
         $fresh = $product->fresh();
         $this->assertSame([null, 'jar', 'bottle', 'Milk'], [$fresh->brand, $fresh->shape, $fresh->off_shape, $fresh->name]);
         $this->assertNotNull($fresh->off_completed_at);
+        $this->assertSame(['locale' => 'it', 'name' => 'Milk'], $fresh->off_values);
         $this->assertSame(1, $fresh->seq);
 
         $this->apply('product.update', ['product_id' => $product->id, 'barcode' => '96385074', 'typical_shelf_life_days' => 7])
@@ -491,6 +492,7 @@ class OperationRulesTest extends TestCase
         $fresh = $product->fresh();
         $this->assertSame(['0000096385074', 7, 'bottle'], [$fresh->barcode, $fresh->typical_shelf_life_days, $fresh->off_shape]);
         $this->assertNull($fresh->off_completed_at);
+        $this->assertNull($fresh->off_values);
 
         // A barcode can be cleared while the name stays.
         $this->apply('product.update', ['product_id' => $product->id, 'barcode' => null])->assertJsonPath('results.0.status', 'applied');

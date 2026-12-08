@@ -5,11 +5,13 @@ namespace App\Domain\OpenFoodFacts;
 use App\Domain\PackageQuantity;
 use App\Domain\Sync\Sequence;
 use App\Models\Household;
+use App\Models\OffProduct;
 use App\Models\Product;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
@@ -92,17 +94,16 @@ class CompleteProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
             }
 
             if ($found->found) {
-                $this->complete($product->id, $product->barcode, Lookup::fields($found, $this->locale), $sequence);
+                $this->complete($product->id, $product->barcode, $found, $sequence);
             }
         }
     }
 
-    /**
-     * @param  array{name: ?string, brand: ?string, quantity: ?string, shape: ?string, categories: list<string>}  $fields
-     */
-    private function complete(string $productId, string $barcode, array $fields, Sequence $sequence): void
+    private function complete(string $productId, string $barcode, OffProduct $found, Sequence $sequence): void
     {
-        DB::transaction(function () use ($productId, $barcode, $fields, $sequence): void {
+        $fields = Lookup::fields($found, $this->locale);
+
+        DB::transaction(function () use ($productId, $barcode, $found, $fields, $sequence): void {
             $household = Household::whereKey($this->householdId)->lockForUpdate()->first();
             if ($household === null) {
                 return;
@@ -128,6 +129,8 @@ class CompleteProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
                 }
             }
 
+            // After the fill: a field equal to the Open Food Facts value is remembered, written here or not.
+            $product->off_values = OffValues::remember($product, $found, [$this->locale ?? App::getLocale(), 'it', 'en', 'es']);
             $product->off_completed_at = Date::now();
             $product->seq = $sequence->next($household);
             $product->save();

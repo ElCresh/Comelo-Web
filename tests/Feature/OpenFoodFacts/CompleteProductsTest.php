@@ -424,4 +424,47 @@ class CompleteProductsTest extends TestCase
 
         return $this->postJson("/api/v1/households/{$household->id}/sync", ['cursor' => 0, 'operations' => $operations]);
     }
+
+    public function test_completion_remembers_the_values_it_writes_and_the_equal_ones(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 1, 'product' => [
+            'code' => self::BARCODE, 'product_name_it' => 'Spaghetti numero 5', 'brands' => 'Barilla', 'quantity' => '500 g',
+        ]])]);
+        $household = Household::factory()->create();
+        // The name came from the proposal of product.create; the brand is empty; the quantity is the person's.
+        $product = $this->product($household, ['name' => 'Spaghetti numero 5', 'package_description' => '1 kg']);
+
+        (new CompleteProducts($household->id, 1, 'it'))->handle(app(Lookup::class), app(Sequence::class));
+
+        $product->refresh();
+        $this->assertSame('Barilla', $product->brand);
+        $this->assertSame(['locale' => 'it', 'name' => 'Spaghetti numero 5', 'brand' => 'Barilla', 'units_per_package' => null], $product->off_values);
+    }
+
+    public function test_filled_empty_name_uses_the_job_locale(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 1, 'product' => [
+            'code' => self::BARCODE, 'product_name_it' => 'Spaghetti numero 5', 'product_name_en' => 'Spaghetti no. 5',
+        ]])]);
+        $household = Household::factory()->create();
+        $product = $this->product($household);
+
+        (new CompleteProducts($household->id, 1, 'en'))->handle(app(Lookup::class), app(Sequence::class));
+
+        $product->refresh();
+        $this->assertSame('Spaghetti no. 5', $product->name);
+        $this->assertSame('en', $product->off_values['locale']);
+        $this->assertSame('Spaghetti no. 5', $product->off_values['name']);
+    }
+
+    public function test_not_found_leaves_no_remembered_values(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 0])]);
+        $household = Household::factory()->create();
+        $product = $this->product($household);
+
+        $this->complete($household);
+
+        $this->assertNull($product->fresh()->off_values);
+    }
 }

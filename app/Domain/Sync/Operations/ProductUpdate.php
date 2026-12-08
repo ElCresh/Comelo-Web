@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
  * (barcode and name both null); a rejection applies no field.
  *
  * The off shape is written only by the server. A changed barcode can be completed again from
- * Open Food Facts: off_completed_at goes back to null.
+ * Open Food Facts: off_completed_at and off_values go back to null.
  */
 class ProductUpdate implements OperationHandler
 {
@@ -61,6 +61,7 @@ class ProductUpdate implements OperationHandler
 
         if ($barcode !== $product->barcode) {
             $fields['off_completed_at'] = null;
+            $fields['off_values'] = null;
         }
 
         $product->forceFill($fields + ['seq' => $this->sequence->next($household)])->save();

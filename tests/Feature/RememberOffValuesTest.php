@@ -1,0 +1,123 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Household;
+use App\Models\OffProduct;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class RememberOffValuesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const BARCODE = '8076809513753';
+
+    private function off(array $data, string $barcode = self::BARCODE): void
+    {
+        OffProduct::create(['barcode' => $barcode, 'found' => true, 'data' => $data, 'fetched_at' => now()]);
+    }
+
+    private function householdWithOwner(string $locale): Household
+    {
+        $household = Household::factory()->create(['last_seq' => 3]);
+        $household->members()->attach(User::factory()->create(['locale' => $locale])->getKey(), ['role' => 'owner', 'joined_at' => now()]);
+
+        return $household;
+    }
+
+    private function product(Household $household, array $attributes = []): Product
+    {
+        return Product::factory()->create([
+            'household_id' => $household->id, 'barcode' => self::BARCODE, 'name' => 'Spaghetti no. 5', 'brand' => 'Barilla',
+            'package_description' => '500 g', 'off_completed_at' => now(), 'off_values' => null, 'seq' => 3, ...$attributes,
+        ]);
+    }
+
+    public function test_fills_products_completed_before(): void
+    {
+        $this->off(['product_name_it' => 'Spaghetti numero 5', 'product_name_en' => 'Spaghetti no. 5', 'brands' => 'Barilla', 'quantity' => '500 g']);
+        $household = $this->householdWithOwner('en');
+        $completed = $this->product($household);
+        $pending = $this->product($household, ['barcode' => '5449000000996', 'off_completed_at' => null]);
+        $this->off(['product_name_en' => 'Cola'], '5449000000996');
+        $nobarcode = $this->product($household, ['barcode' => null]);
+
+        $this->artisan('comelo:off-remember-values')
+            ->expectsOutput('Remembered Open Food Facts values on 1 product(s).')
+            ->assertSuccessful();
+
+        $this->assertSame(
+            ['locale' => 'en', 'name' => 'Spaghetti no. 5', 'brand' => 'Barilla', 'package_description' => '500 g', 'units_per_package' => null],
+            $completed->fresh()->off_values,
+        );
+        $this->assertNull($pending->fresh()->off_values);
+        $this->assertNull($nobarcode->fresh()->off_values);
+    }
+
+    public function test_the_language_of_the_owner_comes_first(): void
+    {
+        $this->off(['product_name_it' => 'Spaghetti', 'product_name_en' => 'Spaghetti', 'product_name_es' => 'Espaguetis']);
+        $owner = $this->householdWithOwner('es');
+        $other = $this->householdWithOwner('en');
+        $first = $this->product($owner, ['name' => 'Spaghetti']);
+        $second = $this->product($other, ['name' => 'Spaghetti']);
+
+        $this->artisan('comelo:off-remember-values')->assertSuccessful();
+
+        // Both reproduce the name in it and en; the owner's language is tried first only when it matches.
+        $this->assertSame('it', $first->fresh()->off_values['locale']);
+        $this->assertSame('en', $second->fresh()->off_values['locale']);
+    }
+
+    public function test_a_second_run_changes_nothing(): void
+    {
+        $this->off(['product_name_en' => 'Spaghetti no. 5', 'brands' => 'Barilla', 'quantity' => '500 g']);
+        $product = $this->product($this->householdWithOwner('en'));
+
+        $this->artisan('comelo:off-remember-values')->assertSuccessful();
+        $first = $product->fresh()->off_values;
+        $this->artisan('comelo:off-remember-values')
+            ->expectsOutput('Remembered Open Food Facts values on 0 product(s).')
+            ->assertSuccessful();
+
+        $this->assertSame($first, $product->fresh()->off_values);
+    }
+
+    public function test_seq_is_not_changed(): void
+    {
+        $this->off(['product_name_en' => 'Spaghetti no. 5', 'brands' => 'Barilla', 'quantity' => '500 g']);
+        $household = $this->householdWithOwner('en');
+        $product = $this->product($household);
+
+        $this->artisan('comelo:off-remember-values')->assertSuccessful();
+
+        $this->assertSame(3, $product->fresh()->seq);
+        $this->assertSame(3, (int) $household->fresh()->last_seq);
+        $this->assertSame(0, DB::table('operations')->count());
+    }
+
+    public function test_products_of_deleted_households_are_skipped(): void
+    {
+        $this->off(['product_name_en' => 'Spaghetti no. 5']);
+        $household = $this->householdWithOwner('en');
+        $product = $this->product($household);
+        $household->delete();
+
+        $this->artisan('comelo:off-remember-values')->assertSuccessful();
+
+        $this->assertNull($product->fresh()->off_values);
+    }
+
+    public function test_products_missing_from_the_cache_are_skipped(): void
+    {
+        $product = $this->product($this->householdWithOwner('en'));
+
+        $this->artisan('comelo:off-remember-values')->assertSuccessful();
+
+        $this->assertNull($product->fresh()->off_values);
+    }
+}
