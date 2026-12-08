@@ -17,7 +17,13 @@ class Client
 {
     private const URL = 'https://world.openfoodfacts.org/api/v2/product/';
 
-    private const FIELDS = ['code', 'product_name', 'brands', 'quantity', 'packagings', 'packaging_shapes_tags', 'categories_tags'];
+    /**
+     * Languages whose product name is kept for every product, whatever the language of the
+     * person asking: those of the interface, so a household of another language finds its own.
+     */
+    public const NAME_LANGUAGES = ['it', 'en', 'es'];
+
+    private const FIELDS = ['code', 'product_name', 'product_name_it', 'product_name_en', 'product_name_es', 'brands', 'quantity', 'packagings', 'packaging_shapes_tags', 'categories_tags'];
 
     private const TIMEOUT_SECONDS = 5;
 

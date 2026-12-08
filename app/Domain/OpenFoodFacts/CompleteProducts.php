@@ -42,10 +42,13 @@ class CompleteProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /**
      * @param  int  $round  1 for the job queued by a sync, then one more for each round
      *                      queued while Open Food Facts does not answer.
+     * @param  ?string  $locale  Language of the sync that queued the job: the names come in it,
+     *                           else in English (Lookup::fields); null for the one of the queue.
      */
     public function __construct(
         public readonly string $householdId,
         public readonly int $round = 1,
+        public readonly ?string $locale = null,
     ) {}
 
     /**
@@ -88,7 +91,7 @@ class CompleteProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
             }
 
             if ($found->found) {
-                $this->complete($product->id, $product->barcode, Lookup::fields($found), $sequence);
+                $this->complete($product->id, $product->barcode, Lookup::fields($found, $this->locale), $sequence);
             }
         }
     }
@@ -144,7 +147,7 @@ class CompleteProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
         $backoff = $this->backoff();
 
-        self::dispatch($this->householdId, $this->round + 1)
+        self::dispatch($this->householdId, $this->round + 1, $this->locale)
             ->onConnection($this->job->getConnectionName())
             ->onQueue($this->job->getQueue())
             ->delay($backoff[min($this->round, count($backoff)) - 1]);

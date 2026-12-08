@@ -4,6 +4,7 @@ namespace App\Domain\OpenFoodFacts;
 
 use App\Domain\PackagingShape;
 use App\Models\OffProduct;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -45,11 +46,12 @@ class Lookup
 
     /**
      * The proposal for the product fields, with the texts cut to the length of the columns
-     * they fill.
+     * they fill. The name is in [locale] (by default the one of the request), else in English,
+     * else in the main language of the product.
      *
      * @return array{name: ?string, brand: ?string, quantity: ?string, shape: ?string, categories: list<string>}
      */
-    public static function fields(OffProduct $product): array
+    public static function fields(OffProduct $product, ?string $locale = null): array
     {
         $data = $product->found ? ($product->data ?? []) : [];
 
@@ -63,12 +65,27 @@ class Lookup
         $categories = array_values(array_filter($data['categories_tags'] ?? [], is_string(...)));
 
         return [
-            'name' => self::text($data['product_name'] ?? null, 150),
+            'name' => self::name($data, $locale ?? App::getLocale()),
             'brand' => self::text($data['brands'] ?? null, 100),
             'quantity' => self::text($data['quantity'] ?? null, 50),
             'shape' => $product->found ? PackagingShape::fromOpenFoodFacts($shapes, $categories) : null,
             'categories' => $categories,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function name(array $data, string $locale): ?string
+    {
+        foreach (array_unique([$locale, 'en']) as $language) {
+            $name = self::text($data['product_name_'.$language] ?? null, 150);
+            if ($name !== null) {
+                return $name;
+            }
+        }
+
+        return self::text($data['product_name'] ?? null, 150);
     }
 
     private static function text(mixed $value, int $length): ?string

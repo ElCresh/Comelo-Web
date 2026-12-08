@@ -152,6 +152,28 @@ class CompleteProductsTest extends TestCase
         Queue::assertPushed(CompleteProducts::class, 1);
     }
 
+    public function test_the_job_takes_the_language_of_the_sync_and_names_in_it(): void
+    {
+        Queue::fake();
+        config(['queue.default' => 'database']);
+        [$user, $household] = $this->householdWithMember();
+        $user->forceFill(['locale' => 'it'])->save();
+        $this->product($household);
+
+        $this->postSync($user, $household, [])->assertOk();
+
+        Queue::assertPushed(CompleteProducts::class, fn (CompleteProducts $job) => $job->locale === 'it');
+
+        // On the queue the application speaks English: the name still comes in Italian.
+        Http::fake([self::OFF => Http::response(['status' => 1, 'product' => [
+            'code' => self::BARCODE, 'product_name' => 'Spaghetti n.5', 'product_name_it' => 'Spaghetti numero 5', 'product_name_en' => 'Spaghetti no. 5',
+        ]])]);
+        app()->setLocale('en');
+        (new CompleteProducts($household->id, 1, 'it'))->handle(app(Lookup::class), app(Sequence::class));
+
+        $this->assertSame('Spaghetti numero 5', Product::where('household_id', $household->id)->first()->name);
+    }
+
     public function test_barcode_changed_during_the_lookup_is_not_completed_with_the_old_data(): void
     {
         $household = Household::factory()->create(['last_seq' => 1]);
@@ -219,13 +241,14 @@ class CompleteProductsTest extends TestCase
         $household = Household::factory()->create();
         $this->product($household);
 
-        $job = new CompleteProducts($household->id, 2);
+        $job = new CompleteProducts($household->id, 2, 'it');
         $job->setJob($this->queuedJob());
 
         $job->handle(app(Lookup::class), app(Sequence::class));
 
         Queue::assertPushed(CompleteProducts::class, fn (CompleteProducts $next) => $next->householdId === $household->id
             && $next->round === 3
+            && $next->locale === 'it'
             && $next->delay === 300
             && $next->connection === 'database'
             && $next->queue === 'off');

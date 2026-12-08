@@ -71,7 +71,56 @@ class BarcodeTest extends TestCase
 
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/api/v2/product/8076809513753')
-            && str_contains($request->url(), 'fields=code%2Cproduct_name%2Cbrands%2Cquantity%2Cpackagings%2Cpackaging_shapes_tags%2Ccategories_tags'));
+            && str_contains($request->url(), 'fields=code%2Cproduct_name%2Cproduct_name_it%2Cproduct_name_en%2Cproduct_name_es%2Cbrands%2Cquantity%2Cpackagings%2Cpackaging_shapes_tags%2Ccategories_tags'));
+    }
+
+    public function test_the_name_is_in_the_language_of_the_person_then_english_then_the_main_one(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 1, 'product' => [
+            'code' => '4056489000000',
+            'product_name' => 'Joghurt',
+            'product_name_it' => 'Yogurt',
+            'product_name_en' => 'Yoghurt',
+            'product_name_es' => 'Yogur',
+        ]])]);
+
+        Sanctum::actingAs(User::factory()->create(['locale' => 'it']));
+        $this->getJson('/api/v1/barcodes/4056489000000')->assertOk()->assertJsonPath('name', 'Yogurt');
+
+        Sanctum::actingAs(User::factory()->create(['locale' => 'en']));
+        $this->getJson('/api/v1/barcodes/4056489000000')->assertOk()->assertJsonPath('name', 'Yoghurt');
+
+        // All three languages are kept, whatever the language of the person who asked first.
+        $this->assertSame(
+            ['Yogurt', 'Yoghurt', 'Yogur'],
+            [OffProduct::find('4056489000000')->data['product_name_it'], OffProduct::find('4056489000000')->data['product_name_en'], OffProduct::find('4056489000000')->data['product_name_es']],
+        );
+        Http::assertSentCount(1);
+    }
+
+    public function test_without_the_language_of_the_person_the_name_is_english(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 1, 'product' => [
+            'code' => '4056489000000',
+            'product_name' => 'Joghurt',
+            'product_name_it' => '  ',
+            'product_name_en' => 'Yoghurt',
+        ]])]);
+
+        Sanctum::actingAs(User::factory()->create(['locale' => 'it']));
+        $this->getJson('/api/v1/barcodes/4056489000000')->assertOk()->assertJsonPath('name', 'Yoghurt');
+    }
+
+    public function test_without_italian_or_english_the_name_is_the_main_one(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 1, 'product' => [
+            'code' => '4056489000000',
+            'product_name' => 'Joghurt',
+            'product_name_es' => 'Yogur',
+        ]])]);
+
+        Sanctum::actingAs(User::factory()->create(['locale' => 'it']));
+        $this->getJson('/api/v1/barcodes/4056489000000')->assertOk()->assertJsonPath('name', 'Joghurt');
     }
 
     public function test_short_codes_are_normalized_to_13_digits(): void

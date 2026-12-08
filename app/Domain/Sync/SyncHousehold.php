@@ -7,6 +7,7 @@ use App\Exceptions\CodedValidationException;
 use App\Models\Household;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -80,9 +81,9 @@ class SyncHousehold
         }
 
         if (config('queue.default') === 'sync') {
-            CompleteProducts::dispatchAfterResponse($household->getKey());
+            CompleteProducts::dispatchAfterResponse($household->getKey(), 1, App::getLocale());
         } else {
-            CompleteProducts::dispatch($household->getKey())->afterCommit();
+            CompleteProducts::dispatch($household->getKey(), 1, App::getLocale())->afterCommit();
         }
     }
 }
