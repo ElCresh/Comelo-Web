@@ -11,6 +11,7 @@ use App\Domain\OpenFoodFacts\ReloadOffProduct;
 use App\Domain\OpenFoodFacts\ReloadResult;
 use App\Models\Household;
 use App\Models\OffProduct;
+use App\Models\OffProductChange;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -149,5 +150,19 @@ class ReloadOffProductTest extends TestCase
         (new ReloadOffProduct(app(Client::class)))($product);
 
         Queue::assertPushed(PropagateOffProducts::class, 1);
+    }
+
+    public function test_reload_writes_history_with_source_reload(): void
+    {
+        $product = $this->cached();
+        Http::fake(['world.openfoodfacts.org/*' => Http::response(['status' => 1, 'product' => ['product_name' => 'Joghurt', 'brands' => 'Milbona', 'last_modified_t' => 5]])]);
+
+        (new ReloadOffProduct(app(Client::class)))($product);
+
+        $change = OffProductChange::sole();
+        $this->assertSame('brands', $change->field);
+        $this->assertSame('LIDL', $change->old_value);
+        $this->assertSame('Milbona', $change->new_value);
+        $this->assertSame('reload', $change->source);
     }
 }

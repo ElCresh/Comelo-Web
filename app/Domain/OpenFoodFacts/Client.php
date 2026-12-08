@@ -23,7 +23,12 @@ class Client
      */
     public const NAME_LANGUAGES = ['it', 'en', 'es'];
 
-    private const FIELDS = ['code', 'product_name', 'product_name_it', 'product_name_en', 'product_name_es', 'brands', 'quantity', 'packagings', 'packaging_shapes_tags', 'categories_tags'];
+    /**
+     * The fields of a product that are requested and kept; `last_modified_t` tells how recent the data is.
+     *
+     * @var list<string>
+     */
+    public const FIELDS = ['code', 'product_name', 'product_name_it', 'product_name_en', 'product_name_es', 'brands', 'quantity', 'packagings', 'packaging_shapes_tags', 'categories_tags', 'last_modified_t'];
 
     private const TIMEOUT_SECONDS = 5;
 
@@ -106,7 +111,18 @@ class Client
             return null;
         }
 
-        return array_intersect_key($product, array_flip(self::FIELDS));
+        return self::project($product);
+    }
+
+    /**
+     * Only the kept fields of an Open Food Facts product (nothing about its contributors).
+     *
+     * @param  array<string, mixed>  $document
+     * @return array<string, mixed>
+     */
+    public static function project(array $document): array
+    {
+        return array_intersect_key($document, array_flip(self::FIELDS));
     }
 
     /**

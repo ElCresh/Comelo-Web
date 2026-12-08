@@ -3,7 +3,6 @@
 namespace App\Domain\OpenFoodFacts;
 
 use App\Models\OffProduct;
-use Illuminate\Support\Facades\Date;
 
 /**
  * Asks Open Food Facts again for a cached product and replaces only its data and the time of
@@ -28,16 +27,9 @@ class ReloadOffProduct
             return ReloadResult::NotFound;
         }
 
-        // A row that was "not found" has data now; otherwise only a different answer matters.
-        $changed = ! $product->found || $product->data != $data;
+        $result = (new OffCacheUpdate)->apply($product, $data, 'reload');
 
-        $product->data = $data;
-        $product->fetched_at = Date::now();
-        // A row that was "not found" has an answer now.
-        $product->found = true;
-        $product->save();
-
-        if ($changed) {
+        if (in_array($result, [OffCacheResult::Updated, OffCacheResult::Found], true)) {
             PropagateOffProducts::dispatchForBarcodes([$product->barcode]);
         }
 

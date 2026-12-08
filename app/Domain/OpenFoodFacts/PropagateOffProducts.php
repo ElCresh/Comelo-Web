@@ -69,7 +69,7 @@ class PropagateOffProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
         $rows = self::completedProducts($barcodes)->distinct()->get(['household_id', 'barcode']);
 
         foreach ($rows->groupBy('household_id') as $householdId => $group) {
-            self::dispatch((string) $householdId, $group->pluck('barcode')->unique()->values()->all());
+            self::dispatch((string) $householdId, $group->pluck('barcode')->unique()->values()->all())->afterCommit();
         }
 
         return $rows->pluck('household_id')->unique()->count();
