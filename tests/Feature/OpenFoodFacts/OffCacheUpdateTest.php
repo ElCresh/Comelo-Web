@@ -52,8 +52,52 @@ class OffCacheUpdateTest extends TestCase
         $this->assertSame(2000, $fresh->data['last_modified_t']);
         $this->assertTrue($fresh->fetched_at->isToday());
         $this->assertSame('Milbona', $fresh->overrides['brands']['value']);
+    }
+
+    private function ratified(): OffProduct
+    {
+        $product = $this->cached();
+        $admin = User::factory()->create();
+        $product->forceFill(['reviewed_at' => now(), 'reviewed_by' => $admin->id])->save();
+
+        return $product;
+    }
+
+    public function test_ratification_drops_when_a_correctable_field_changes(): void
+    {
+        $product = $this->ratified();
+
+        $result = (new OffCacheUpdate)->apply($product, $this->document(['brands' => 'Milbona']), 'delta');
+
+        $this->assertSame(OffCacheResult::Updated, $result);
+        $fresh = OffProduct::find(self::BARCODE);
+        $this->assertNull($fresh->reviewed_at);
+        $this->assertNull($fresh->reviewed_by);
+    }
+
+    public function test_ratification_stays_when_correctable_fields_do_not_change(): void
+    {
+        $product = $this->ratified();
+        $reviewer = $product->reviewed_by;
+
+        $result = (new OffCacheUpdate)->apply($product, $this->document(['ingredients_text' => 'milk']), 'delta');
+
+        $this->assertSame(OffCacheResult::Unchanged, $result);
+        $fresh = OffProduct::find(self::BARCODE);
         $this->assertNotNull($fresh->reviewed_at);
-        $this->assertSame($admin->id, $fresh->reviewed_by);
+        $this->assertSame($reviewer, $fresh->reviewed_by);
+    }
+
+    public function test_older_document_keeps_the_ratification(): void
+    {
+        $product = $this->ratified();
+
+        $result = (new OffCacheUpdate)->apply($product, $this->document(['brands' => 'Milbona', 'last_modified_t' => 500]), 'delta');
+
+        $this->assertSame(OffCacheResult::Older, $result);
+        $fresh = OffProduct::find(self::BARCODE);
+        $this->assertNotNull($fresh->reviewed_at);
+        $this->assertNotNull($fresh->reviewed_by);
     }
 
     public function test_older_document_is_ignored(): void

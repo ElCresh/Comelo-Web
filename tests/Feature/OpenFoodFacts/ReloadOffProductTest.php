@@ -51,7 +51,34 @@ class ReloadOffProductTest extends TestCase
         $this->assertSame('Lidl Italia', $fresh->data['brands']);
         $this->assertTrue($fresh->fetched_at->isToday());
         $this->assertSame('Milbona', $fresh->overrides['brands']['value']);
+    }
+
+    public function test_reload_drops_the_ratification_when_off_changed(): void
+    {
+        $product = $this->cached();
+        $admin = User::factory()->create();
+        (new OffCorrections)->ratify($product, $admin);
+        Http::fake(['world.openfoodfacts.org/*' => Http::response(['status' => 1, 'product' => ['product_name' => 'Joghurt', 'brands' => 'Lidl Italia']])]);
+
+        (new ReloadOffProduct(app(Client::class)))($product);
+
+        $fresh = $product->fresh();
+        $this->assertNull($fresh->reviewed_at);
+        $this->assertNull($fresh->reviewed_by);
+    }
+
+    public function test_reload_keeps_the_ratification_when_nothing_used_changed(): void
+    {
+        $product = $this->cached();
+        $admin = User::factory()->create();
+        (new OffCorrections)->ratify($product, $admin);
+        Http::fake(['world.openfoodfacts.org/*' => Http::response(['status' => 1, 'product' => ['product_name' => 'Joghurt', 'brands' => 'LIDL', 'ingredients_text' => 'milk']])]);
+
+        (new ReloadOffProduct(app(Client::class)))($product);
+
+        $fresh = $product->fresh();
         $this->assertNotNull($fresh->reviewed_at);
+        $this->assertSame($admin->id, $fresh->reviewed_by);
     }
 
     public function test_reload_not_found_keeps_the_row(): void

@@ -9,8 +9,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The single place where an Open Food Facts document is written to the shared cache. Only the
- * fields of the client are stored (no data about the contributors), the corrections and the
- * ratification stay, and each changed field leaves a row in the history.
+ * fields of the client are stored (no data about the contributors), the corrections
+ * stay, the ratification drops when a correctable field changes, and each changed field leaves a
+ * row in the history.
  */
 class OffCacheUpdate
 {
@@ -45,20 +46,30 @@ class OffCacheUpdate
             $row->data = $data;
             $row->found = true;
             $row->fetched_at = Date::now();
-            $row->save();
 
-            $recordedAt = Date::now();
-            $changes = 0;
+            $diffs = [];
 
             foreach (OffCorrections::FIELDS as $field) {
                 $old = OffCorrections::offValue($before, $field);
                 $new = OffCorrections::offValue($row, $field);
 
-                if ($old === $new) {
-                    continue;
+                if ($old !== $new) {
+                    $diffs[$field] = [$old, $new];
                 }
+            }
 
-                $changes++;
+            // A changed Open Food Facts value invalidates the ratification of the row.
+            if ($diffs !== []) {
+                $row->reviewed_at = null;
+                $row->reviewed_by = null;
+            }
+
+            $row->save();
+
+            $recordedAt = Date::now();
+            $changes = count($diffs);
+
+            foreach ($diffs as $field => [$old, $new]) {
                 OffProductChange::create([
                     'barcode' => $row->barcode,
                     'field' => $field,
