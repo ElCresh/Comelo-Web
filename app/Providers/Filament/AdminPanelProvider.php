@@ -2,9 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\InitialsAvatarProvider;
 use App\Http\Middleware\HideAdminPanel;
 use App\Http\Middleware\SetWebLocale;
-use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -14,8 +14,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -37,8 +35,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             // The theme maps Filament's colours, fonts and surfaces to the Comelo tokens; the fonts ship with it.
             ->viteTheme('resources/css/filament/admin/theme.css')
-            ->font('Inter', provider: LocalFontProvider::class)
-            ->serifFont('Lora', provider: LocalFontProvider::class)
+            // Avatars are drawn on the page: no name goes to an outside service.
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             // Evening follows the person's appearance, like the site: "dark" is printed on <html>,
             // "system" follows the device with the site's script, "light" stays in daylight.
             ->darkMode(fn (): bool => self::appearance() === 'dark', isForced: true)
@@ -54,10 +52,6 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
             ->middleware([
                 DisableBladeIconComponents::class,
                 EncryptCookies::class,
