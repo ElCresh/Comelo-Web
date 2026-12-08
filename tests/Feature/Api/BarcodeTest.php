@@ -84,7 +84,7 @@ class BarcodeTest extends TestCase
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/product/0012345678905'));
     }
 
-    public function test_not_found_is_cached_for_30_days(): void
+    public function test_not_found_is_cached_for_a_day(): void
     {
         Http::fake([self::OFF => Http::response('', 404)]);
         Carbon::setTestNow('2026-12-01 10:00:00');
@@ -101,11 +101,11 @@ class BarcodeTest extends TestCase
         ]);
         $this->assertMatchesContract($response, 'get', '/barcodes/{code}');
 
-        Carbon::setTestNow('2026-12-30 10:00:00');
+        Carbon::setTestNow('2026-12-02 09:00:00');
         $this->getJson('/api/v1/barcodes/0012345678905')->assertOk();
         Http::assertSentCount(1);
 
-        Carbon::setTestNow('2027-01-01 10:00:01');
+        Carbon::setTestNow('2026-12-02 11:00:00');
         $this->getJson('/api/v1/barcodes/0012345678905')->assertOk();
         Http::assertSentCount(2);
 

@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\Date;
 
 /**
  * Product data for a normalized barcode, from the shared off_products cache or, on a miss,
- * from Open Food Facts. "Not found" is cached too and asked again after 30 days.
+ * from Open Food Facts. "Not found" is cached too and asked again after a day.
  */
 class Lookup
 {
-    private const NOT_FOUND_DAYS = 30;
+    private const NOT_FOUND_DAYS = 1;
 
     public function __construct(private readonly Client $client) {}
 
