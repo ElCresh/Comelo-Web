@@ -102,4 +102,17 @@ return [
 
     'off_searches_per_minute' => (int) env('COMELO_OFF_SEARCHES_PER_MINUTE', 8),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Open Food Facts daily updates
+    |--------------------------------------------------------------------------
+    |
+    | Whether the cached products are updated every day from the delta files
+    | of Open Food Facts (about 150 MiB downloaded a day at most). Needs the
+    | scheduler and a queue worker. Turn it off to keep the cache as it is.
+    |
+    */
+
+    'off_daily_updates' => (bool) env('COMELO_OFF_DAILY_UPDATES', true),
+
 ];
