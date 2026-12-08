@@ -1,0 +1,124 @@
+<?php
+
+namespace Tests\Feature\OpenFoodFacts;
+
+use App\Domain\OpenFoodFacts\Client;
+use App\Domain\OpenFoodFacts\CompleteProducts;
+use App\Domain\OpenFoodFacts\ForgetOffProduct;
+use App\Domain\OpenFoodFacts\OffCorrections;
+use App\Domain\OpenFoodFacts\ReloadOffProduct;
+use App\Domain\OpenFoodFacts\ReloadResult;
+use App\Models\Household;
+use App\Models\OffProduct;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
+use Tests\TestCase;
+
+class ReloadOffProductTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const BARCODE = '8076809513753';
+
+    private function cached(bool $found = true): OffProduct
+    {
+        return OffProduct::create([
+            'barcode' => self::BARCODE,
+            'found' => $found,
+            'data' => $found ? ['product_name' => 'Joghurt', 'brands' => 'LIDL'] : null,
+            'fetched_at' => now()->subDays(10),
+        ]);
+    }
+
+    public function test_reload_updates_data_and_keeps_corrections(): void
+    {
+        $product = $this->cached();
+        $admin = User::factory()->create();
+        (new OffCorrections)->correct($product, 'brands', 'Milbona', $admin);
+        (new OffCorrections)->ratify($product, $admin);
+        Http::fake(['world.openfoodfacts.org/*' => Http::response(['status' => 1, 'product' => ['product_name' => 'Joghurt', 'brands' => 'Lidl Italia']])]);
+
+        $result = (new ReloadOffProduct(app(Client::class)))($product);
+
+        $this->assertSame(ReloadResult::Updated, $result);
+        $fresh = $product->fresh();
+        $this->assertSame('Lidl Italia', $fresh->data['brands']);
+        $this->assertTrue($fresh->fetched_at->isToday());
+        $this->assertSame('Milbona', $fresh->overrides['brands']['value']);
+        $this->assertNotNull($fresh->reviewed_at);
+    }
+
+    public function test_reload_not_found_keeps_the_row(): void
+    {
+        $product = $this->cached();
+        Http::fake(['world.openfoodfacts.org/*' => Http::response(['status' => 0], 404)]);
+
+        $result = (new ReloadOffProduct(app(Client::class)))($product);
+
+        $this->assertSame(ReloadResult::NotFound, $result);
+        $fresh = $product->fresh();
+        $this->assertTrue($fresh->found);
+        $this->assertSame('Joghurt', $fresh->data['product_name']);
+        $this->assertTrue($fresh->fetched_at->lt(now()->subDays(9)));
+    }
+
+    public function test_reload_unavailable_keeps_the_row(): void
+    {
+        $product = $this->cached();
+        Http::fake(['world.openfoodfacts.org/*' => Http::response('', 503)]);
+
+        $result = (new ReloadOffProduct(app(Client::class)))($product);
+
+        $this->assertSame(ReloadResult::Unavailable, $result);
+        $fresh = $product->fresh();
+        $this->assertTrue($fresh->found);
+        $this->assertSame('LIDL', $fresh->data['brands']);
+    }
+
+    public function test_reload_respects_the_instance_limit(): void
+    {
+        $product = $this->cached();
+        config(['comelo.off_requests_per_minute' => 1]);
+        RateLimiter::hit('off-product', 60);
+        Http::fake();
+
+        $result = (new ReloadOffProduct(app(Client::class)))($product);
+
+        $this->assertSame(ReloadResult::Unavailable, $result);
+        Http::assertNothingSent();
+    }
+
+    public function test_forget_queues_completion_only_for_products_still_to_complete(): void
+    {
+        config(['queue.default' => 'database']);
+        Queue::fake();
+        $this->cached();
+        $pending = Household::factory()->create();
+        $done = Household::factory()->create();
+        $other = Household::factory()->create();
+        Product::factory()->create(['household_id' => $pending->getKey(), 'barcode' => self::BARCODE, 'off_completed_at' => null]);
+        Product::factory()->create(['household_id' => $done->getKey(), 'barcode' => self::BARCODE, 'off_completed_at' => now()]);
+        Product::factory()->create(['household_id' => $other->getKey(), 'barcode' => '5449000000996', 'off_completed_at' => null]);
+        App::setLocale('it');
+
+        (new ForgetOffProduct)(self::BARCODE);
+
+        $this->assertNull(OffProduct::find(self::BARCODE));
+        Queue::assertPushed(CompleteProducts::class, 1);
+        Queue::assertPushed(fn (CompleteProducts $job): bool => $job->householdId === $pending->getKey() && $job->round === 1 && $job->locale === 'it');
+    }
+
+    public function test_forget_of_an_unknown_code_does_nothing(): void
+    {
+        Queue::fake();
+
+        (new ForgetOffProduct)('5449000000996');
+
+        Queue::assertNothingPushed();
+    }
+}
