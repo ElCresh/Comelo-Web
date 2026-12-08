@@ -51,6 +51,24 @@ class OffContributionsPageTest extends TestCase
         $this->get('/admin/off-contributions')->assertOk()->assertSee('8000000000011');
     }
 
+    public function test_tab_counts_the_codes_waiting_for_a_choice(): void
+    {
+        $this->unknown('8000000000011', 2);
+        $this->unknown('8000000000028');
+        $this->unknown('8000000000035');
+        OffContribution::create(['barcode' => '8000000000035', 'status' => OffContribution::DISCARDED, 'decided_by' => $this->admin->id, 'decided_at' => now()]);
+
+        $this->assertSame('2', OffContributions::getNavigationBadge());
+        $this->get('/admin/off-products')
+            ->assertOk()
+            ->assertSeeInOrder(['To send to OFF', 'admin-tab__count', 'title="Codes waiting for a choice"', '>2<'], false);
+    }
+
+    public function test_tab_has_no_count_when_nothing_waits(): void
+    {
+        $this->assertNull(OffContributions::getNavigationBadge());
+    }
+
     public function test_sorted_by_household_count_descending(): void
     {
         $this->unknown('8000000000011', 1);

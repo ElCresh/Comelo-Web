@@ -179,7 +179,12 @@
     }
 
     .admin-bar .comelo-bar__title {
-        font-size: 1.0625rem;
+        overflow: visible;
+        font-size: 1rem;
+        line-height: 1.15;
+        text-overflow: clip;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 }
 
@@ -470,7 +475,8 @@ a.fi-breadcrumbs-item-label:hover {
 }
 
 /* The confirming button of a modal is the main action: dark wood with cream lettering. */
-.fi-modal-footer-actions .fi-btn.fi-color-primary {
+.fi-modal-footer-actions .fi-btn.fi-color-primary,
+.fi-btn.comelo-action-main {
     border-color: var(--comelo-color-bar-edge-dark);
     background-image:
         linear-gradient(
@@ -487,11 +493,20 @@ a.fi-breadcrumbs-item-label:hover {
     text-shadow: var(--comelo-shadow-engrave-on-dark);
 }
 
-.fi-modal-footer-actions .fi-btn.fi-color-primary:focus-visible {
+.fi-modal-footer-actions .fi-btn.fi-color-primary:focus-visible,
+.fi-btn.comelo-action-main:focus-visible {
     outline-color: var(--comelo-color-ink);
     box-shadow:
         0 0 0 0.125rem var(--comelo-color-cream),
         var(--comelo-shadow-raised);
+}
+
+.fi-btn.comelo-action-main:hover {
+    color: var(--comelo-color-cream);
+}
+
+.fi-btn.comelo-action-main > .fi-icon {
+    color: var(--comelo-color-cream);
 }
 
 /* Destructive: the card with an urgent border; the lettering stays ink for AA on the card. */
@@ -698,6 +713,12 @@ a.fi-breadcrumbs-item-label:hover {
 .fi-ta-filters-above-content-ctn .fi-fo-field-label:has(> .fi-checkbox-input:focus-visible) {
     outline: 0.1875rem solid var(--comelo-color-ink);
     outline-offset: 0.125rem;
+}
+
+.fi-ta-filters-above-content-ctn .admin-count {
+    color: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
 }
 
 /* The pressed pills already show which filters are on. */
@@ -925,42 +946,34 @@ a.fi-breadcrumbs-item-label:hover {
     color: var(--comelo-color-ink-muted);
 }
 
-/* Marks of a cached product, shown only when set, as small stamped labels. Only "OFF changed"
-   is in an urgent colour; "ratified" is frost-blue ink; "corrected" is ink. */
-.fi-ta-cell-corrected .fi-color-danger,
-.fi-ta-cell-off-changed .fi-color-danger,
-.fi-ta-cell-ratified .fi-color-danger {
-    visibility: hidden;
+/* Marks of a cached product: small stamped labels with a sign. Only "OFF changed" is in an
+   urgent colour; "ratified" is frost-blue ink; "corrected" is ink. */
+.fi-ta-cell-marks .fi-ta-text-has-badges {
+    flex-wrap: wrap;
+    gap: 0.1875rem;
+    max-width: 13rem;
 }
 
-.fi-ta-cell-corrected .fi-ta-icon,
-.fi-ta-cell-off-changed .fi-ta-icon,
-.fi-ta-cell-ratified .fi-ta-icon {
-    justify-content: center;
+.fi-ta-cell-marks .fi-badge {
+    gap: 0.1875rem;
+    min-height: 0;
+    padding: 0.0625rem 0.3125rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0;
+    line-height: 1.3;
+    white-space: nowrap;
 }
 
-.fi-ta-cell-corrected .fi-icon.fi-color-success,
-.fi-ta-cell-off-changed .fi-icon.fi-color-success,
-.fi-ta-cell-ratified .fi-icon.fi-color-success {
-    box-sizing: content-box;
-    width: 0.9375rem;
-    height: 0.9375rem;
-    padding: 0.0625rem 0.25rem;
-    border: 1px solid var(--comelo-color-label-border);
-    border-radius: var(--comelo-radius-label);
-    background: var(--comelo-color-label);
-    box-shadow: 0 1px 1px var(--comelo-color-package-gloss);
-    color: var(--comelo-color-ink);
+.fi-ta-cell-marks .fi-badge::before {
+    content: '✎' / '';
 }
 
-.fi-ta-cell-off-changed .fi-icon.fi-color-success {
-    border-color: var(--comelo-color-urgent);
-    color: var(--comelo-color-urgent);
+.fi-ta-cell-marks .fi-badge.fi-color-danger::before {
+    content: '!' / '';
 }
 
-.fi-ta-cell-ratified .fi-icon.fi-color-success {
-    border-color: var(--comelo-color-frost-ink);
-    color: var(--comelo-color-frost-ink);
+.fi-ta-cell-marks .fi-badge.fi-color-info::before {
+    content: '✓' / '';
 }
 
 /* Badges: small stamped labels on paper. */
@@ -975,7 +988,8 @@ a.fi-breadcrumbs-item-label:hover {
     --tw-ring-color: var(--comelo-color-label-border);
 }
 
-.fi-badge.fi-color-success {
+.fi-badge.fi-color-success,
+.fi-badge.fi-color-info {
     --tw-ring-color: var(--comelo-color-frost-ink);
     color: var(--comelo-color-frost-ink);
 }
@@ -1041,25 +1055,51 @@ a.fi-breadcrumbs-item-label:hover {
     color: var(--comelo-color-ink);
 }
 
-/* The cached products: below about 1366 px each product takes two ruled lines --------------- */
+/* Lists: below about 1366 px each row takes two ruled lines --------------------------------- */
+/* The sheet is at most 1168 px wide, so its pad is 69.5rem at most: any narrower pad means a
+   screen narrower than about 1380 px. */
 
-/* The marks' headings are short stamps: they may break over two lines of the strip. */
-.fi-resource-off-products .fi-ta-table > thead > tr > th:is(
-        .fi-ta-header-cell-corrected,
-        .fi-ta-header-cell-off-changed,
-        .fi-ta-header-cell-ratified
-    ) {
-    max-width: 5.5rem;
-    font-size: 0.75rem;
-    line-height: 1.05;
-    text-align: center;
-    white-space: normal;
+/* The cached products have many columns: long names and brands give way first, cells sit a
+   little closer, and the row buttons keep only their icon (the label is the tooltip). */
+.fi-resource-off-products .fi-ta-table > tbody > tr > td:not(.fi-ta-selection-cell, :first-child),
+.fi-resource-off-products .fi-ta-table > thead > tr > th:not(.fi-ta-selection-cell, :first-child) {
+    padding-inline: 0.375rem;
 }
 
 .fi-resource-off-products .fi-ta-table td.fi-ta-cell-name {
-    max-width: 16rem;
+    max-width: 12rem;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.fi-resource-off-products .fi-ta-table td.fi-ta-cell-brand {
+    max-width: 9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fi-resource-off-products .fi-ta-table td.fi-ta-cell-brand .fi-ta-text-item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fi-resource-off-products .fi-ta-cell .fi-ta-actions {
+    gap: 0.25rem;
+}
+
+.fi-resource-off-products .fi-ta-cell .fi-ta-actions .fi-link {
+    min-width: 1.75rem;
+    justify-content: center;
+    padding: 0 0.375rem;
+}
+
+.fi-resource-off-products .fi-ta-cell .fi-ta-actions .fi-link .fi-link-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .fi-resource-off-products .fi-ta-table td.fi-ta-cell-name .fi-ta-text-item {
@@ -1067,22 +1107,43 @@ a.fi-breadcrumbs-item-label:hover {
     text-overflow: ellipsis;
 }
 
-@container (max-width: 61rem) {
-    .fi-resource-off-products .fi-ta-table,
-    .fi-resource-off-products .fi-ta-table > thead,
-    .fi-resource-off-products .fi-ta-table > tbody {
+/* The users' yes/no headings are long: they may break over two lines of the strip. */
+.fi-resource-users .fi-ta-table > thead > tr > th:is(
+        .fi-ta-header-cell-email-verified,
+        .fi-ta-header-cell-two-factor,
+        .fi-ta-header-cell-is-admin
+    ) {
+    max-width: 7.5rem;
+    line-height: 1.05;
+    white-space: normal;
+}
+
+/* A cell's name, shown before its value only when the column headings give way. */
+.fi-ta-table > tbody > tr > td[data-label]::before {
+    display: none;
+    content: attr(data-label);
+    margin-right: 0.375rem;
+    color: var(--comelo-color-ink-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+@container (max-width: 69rem) {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table,
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead,
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody {
         display: block;
     }
 
-    .fi-resource-off-products .fi-ta-table > thead > tr {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr {
         display: flex;
     }
 
-    .fi-resource-off-products .fi-ta-table > thead > tr > th {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr > th {
         display: none;
     }
 
-    .fi-resource-off-products .fi-ta-table > thead > tr > th.fi-ta-selection-cell {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr > th.fi-ta-selection-cell {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1090,25 +1151,24 @@ a.fi-breadcrumbs-item-label:hover {
     }
 
     /* Without column headings the red strip stays as the binding of the pad. */
-    .fi-resource-off-products .fi-ta-table > thead > tr::after {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr::after {
         content: '';
         flex: 1;
         height: 2.5rem;
         border-top: 1px solid var(--comelo-color-pad-header-highlight);
         border-bottom: 1px solid var(--comelo-color-pad-header-edge);
+        border-top-left-radius: var(--comelo-radius-sheet);
         border-top-right-radius: var(--comelo-radius-sheet);
         background: linear-gradient(var(--comelo-color-pad-header-top), var(--comelo-color-pad-header-bottom));
     }
 
-    .fi-resource-off-products .fi-ta-table > tbody > tr {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > thead > tr:has(> th.fi-ta-selection-cell)::after {
+        border-top-left-radius: 0;
+    }
+
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr {
         display: grid;
-        grid-template-columns:
-            var(--comelo-pad-margin) minmax(0, max-content) minmax(0, max-content) minmax(0, max-content)
-            minmax(0, 1fr) auto auto auto auto;
         grid-template-rows: var(--comelo-size-pad-line) var(--comelo-size-pad-line);
-        grid-template-areas:
-            'select name name name name corrected changed ratified actions'
-            'select code brand quantity checked checked checked checked actions';
         border-bottom: 1px solid var(--comelo-color-paper-line);
         background: linear-gradient(
             to bottom,
@@ -1118,7 +1178,7 @@ a.fi-breadcrumbs-item-label:hover {
         );
     }
 
-    .fi-resource-off-products .fi-ta-table > tbody > tr > td {
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td {
         display: flex;
         align-items: flex-end;
         height: auto;
@@ -1128,10 +1188,45 @@ a.fi-breadcrumbs-item-label:hover {
         border-bottom: 0;
     }
 
-    .fi-resource-off-products .fi-ta-table > tbody > tr > td.fi-ta-selection-cell {
+    /* The margin is a column of its own: the first cell no longer needs to step over it. */
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td:first-child:not(.fi-ta-selection-cell) {
+        padding-left: 0.5rem;
+    }
+
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td[data-label]::before {
+        display: inline;
+    }
+
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td[data-label] {
+        align-items: last baseline;
+    }
+
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td.fi-ta-selection-cell {
         grid-area: select;
         align-items: center;
         justify-content: center;
+    }
+
+    /* The actions cell is the one without a column name, even when no action shows. */
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td.fi-ta-cell:not(.fi-ta-selection-cell, [class*='fi-ta-cell-']) {
+        grid-area: actions;
+        align-items: center;
+    }
+
+    :is(.fi-resource-off-products, .fi-resource-users, .admin-off-contributions) .fi-ta-table > tbody > tr > td > .fi-ta-col {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Cached products: name and marks; then code, brand, quantity and the last check. */
+    .fi-resource-off-products .fi-ta-table > tbody > tr {
+        grid-template-columns:
+            var(--comelo-pad-margin) minmax(0, max-content) minmax(0, max-content) minmax(0, max-content)
+            minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            'select name name name name marks actions'
+            'select code brand quantity checked checked actions';
     }
 
     .fi-resource-off-products td.fi-ta-cell-name {
@@ -1156,167 +1251,493 @@ a.fi-breadcrumbs-item-label:hover {
         justify-content: flex-end;
     }
 
-    .fi-resource-off-products td.fi-ta-cell-corrected {
-        grid-area: corrected;
+    .fi-resource-off-products td.fi-ta-cell-marks {
+        grid-area: marks;
+        justify-content: flex-end;
     }
 
-    .fi-resource-off-products td.fi-ta-cell-off-changed {
-        grid-area: changed;
-    }
-
-    .fi-resource-off-products td.fi-ta-cell-ratified {
-        grid-area: ratified;
-    }
-
-    .fi-resource-off-products .fi-ta-table > tbody > tr > td:has(.fi-ta-actions) {
-        grid-area: actions;
-        align-items: center;
+    .fi-resource-off-products td.fi-ta-cell-marks .fi-ta-text-has-badges {
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        max-width: none;
     }
 
     .fi-resource-off-products .fi-ta-table > tbody > tr > td.fi-ta-cell-found {
         display: none;
     }
 
-    .fi-resource-off-products .fi-ta-table > tbody > tr > td > .fi-ta-col {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
+    /* Users: name, households and registration; then email and the three marks. */
+    .fi-resource-users .fi-ta-table > tbody > tr {
+        /* Each row is a grid of its own: fixed widths keep the marks under one another. */
+        grid-template-columns: var(--comelo-pad-margin) minmax(0, 1fr) 6.5rem 6.5rem 7rem 10rem;
+        grid-template-areas:
+            '. name name households created actions'
+            '. email verified twofa admin actions';
+    }
+
+    .fi-resource-users td.fi-ta-cell-name {
+        grid-area: name;
+    }
+
+    .fi-resource-users td.fi-ta-cell-email {
+        grid-area: email;
+    }
+
+    .fi-resource-users td.fi-ta-cell-households-count {
+        grid-area: households;
+    }
+
+    .fi-resource-users td.fi-ta-cell-created-at {
+        grid-area: created;
+        justify-content: flex-end;
+    }
+
+    .fi-resource-users td.fi-ta-cell-email-verified {
+        grid-area: verified;
+    }
+
+    .fi-resource-users td.fi-ta-cell-two-factor {
+        grid-area: twofa;
+    }
+
+    .fi-resource-users td.fi-ta-cell-is-admin {
+        grid-area: admin;
+    }
+
+    .fi-resource-users .fi-ta-table > tbody > tr > td:is(
+            .fi-ta-cell-households-count,
+            .fi-ta-cell-email-verified,
+            .fi-ta-cell-two-factor,
+            .fi-ta-cell-is-admin
+        ) {
+        justify-content: flex-end;
+    }
+
+    /* Codes to send: the code and the decision; then how many households have it. */
+    .admin-off-contributions .fi-ta-table > tbody > tr {
+        grid-template-columns: var(--comelo-pad-margin) minmax(7rem, max-content) minmax(0, 1fr) auto;
+        grid-template-areas:
+            '. code code actions'
+            '. households status actions';
+    }
+
+    .admin-off-contributions td.fi-ta-cell-barcode {
+        grid-area: code;
+    }
+
+    .admin-off-contributions td.fi-ta-cell-household-count {
+        grid-area: households;
+    }
+
+    .admin-off-contributions td.fi-ta-cell-status {
+        grid-area: status;
     }
 }
 
-/* On a phone the second line keeps the code; brand and quantity are on the product's page. */
+/* On a narrow pad the row buttons keep only their icon; the name stays for screen readers. */
+@container (max-width: 44rem) {
+    .fi-ta-cell .fi-ta-actions {
+        gap: 0.125rem;
+    }
+
+    .fi-resource-off-products .fi-ta-cell .fi-ta-actions .fi-link,
+    .fi-ta-cell .fi-ta-actions .fi-link {
+        min-width: 1.5rem;
+        min-height: 1.375rem;
+        justify-content: center;
+        padding: 0 0.25rem;
+    }
+
+    .fi-ta-cell .fi-ta-actions .fi-link .fi-icon {
+        width: 0.8125rem;
+        height: 0.8125rem;
+    }
+
+    .fi-ta-cell .fi-ta-actions .fi-link .fi-link-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* Cached products: name and marks; then code, brand and quantity, with the row buttons. */
+    .fi-resource-off-products .fi-ta-table > tbody > tr {
+        grid-template-columns:
+            var(--comelo-pad-margin) minmax(0, max-content) minmax(0, max-content) minmax(0, 1fr)
+            minmax(0, auto);
+        grid-template-areas:
+            'select name name name marks'
+            'select code brand quantity actions';
+    }
+
+    .fi-resource-off-products .fi-ta-table > tbody > tr > td.fi-ta-cell-fetched-at {
+        display: none;
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-marks {
+        padding-right: 0.25rem;
+    }
+
+    /* "OFF changed" only happens to a corrected product: on a narrow pad it stands for both. */
+    .fi-ta-cell-marks .fi-ta-text-item:has(> .fi-badge:not(.fi-color)):has(~ .fi-ta-text-item > .fi-badge.fi-color-danger) {
+        display: none;
+    }
+
+    /* Users: the registration date waits for a wider screen. */
+    .fi-resource-users .fi-ta-table > tbody > tr {
+        grid-template-columns: var(--comelo-pad-margin) minmax(0, 1fr) 5.25rem 3.75rem 4.75rem 2rem;
+        grid-template-areas:
+            '. name name households households actions'
+            '. email verified twofa admin actions';
+    }
+
+    .fi-resource-users .fi-ta-table > tbody > tr > td.fi-ta-cell-created-at {
+        display: none;
+    }
+}
+
+/* On a phone the second line keeps the code; brand, quantity and the users' details are on
+   wider screens. */
 @container (max-width: 30rem) {
-    .fi-resource-off-products .fi-ta-table > tbody > tr > td:is(
-            .fi-ta-cell-fetched-at,
-            .fi-ta-cell-brand,
-            .fi-ta-cell-quantity
+    .fi-resource-off-products .fi-ta-table > tbody > tr > td:is(.fi-ta-cell-brand, .fi-ta-cell-quantity),
+    .fi-resource-users .fi-ta-table > tbody > tr > td:is(
+            .fi-ta-cell-households-count,
+            .fi-ta-cell-email-verified,
+            .fi-ta-cell-two-factor
         ) {
         display: none;
     }
 
     .fi-resource-off-products .fi-ta-table > tbody > tr {
-        grid-template-columns: var(--comelo-pad-margin) minmax(0, 1fr) auto auto auto auto;
+        grid-template-columns: var(--comelo-pad-margin) minmax(5rem, 1fr) minmax(0, auto);
         grid-template-areas:
-            'select name corrected changed ratified actions'
-            'select code code code code actions';
+            'select name marks'
+            'select code actions';
     }
 
-    .fi-resource-off-products .fi-ta-table > tbody > tr > td:is(
-            .fi-ta-cell-corrected,
-            .fi-ta-cell-off-changed,
-            .fi-ta-cell-ratified
-        ) {
-        padding-inline: 0.125rem;
+    .fi-resource-off-products td.fi-ta-cell-barcode {
+        font-size: 0.8125rem;
+    }
+
+    .fi-resource-off-products td.fi-ta-cell-barcode .fi-ta-text-item {
+        letter-spacing: 0;
+    }
+
+    .fi-resource-users .fi-ta-table > tbody > tr {
+        grid-template-columns: var(--comelo-pad-margin) minmax(0, 1fr) 4.5rem 2rem;
+        grid-template-areas:
+            '. name name actions'
+            '. email admin actions';
     }
 }
 
-/* A product's page: the Open Food Facts value and the correction on ruled lines --------------- */
+/* A product's page: the Open Food Facts value and the correction on a ruled pad ------------- */
 
-.comelo-compare-line > .fi-section {
-    position: relative;
-    border-bottom: 1px solid var(--comelo-color-paper-line);
-    border-radius: 0;
-    background-color: color-mix(in srgb, var(--comelo-color-paper) 85%, transparent);
-    background-image: linear-gradient(
-        to right,
-        transparent 2.375rem,
-        var(--comelo-color-paper-margin) 2.375rem calc(2.375rem + 1px),
-        transparent calc(2.375rem + 1px) calc(2.375rem + 3px),
-        var(--comelo-color-paper-margin) calc(2.375rem + 3px) calc(2.375rem + 4px),
-        transparent calc(2.375rem + 4px)
-    );
-    box-shadow: none;
-}
-
-.comelo-compare-line > .fi-section .fi-section-header {
-    padding: 0.375rem 0.75rem 0 3.125rem;
-}
-
-.comelo-compare-line > .fi-section .fi-section-content-ctn {
-    border: 0;
-}
-
-.comelo-compare-line > .fi-section .fi-section-content {
-    padding: 0.125rem 0.75rem 0.5rem 3.125rem;
-}
-
-.comelo-compare-line > .fi-section .fi-in-entry {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.375rem;
-}
-
-.comelo-compare-line > .fi-section .fi-in-entry-label {
-    color: var(--comelo-color-ink-muted);
-    font-size: 0.75rem;
-    font-weight: 500;
-}
-
-/* A correction is handwritten; the Open Food Facts value it replaces is struck through in red. */
-.comelo-compare-line[data-corrected='true'] > .fi-section::before {
-    content: '✎';
+.admin-sr-only {
     position: absolute;
-    top: 0.5rem;
-    left: 0;
-    width: 2.375rem;
-    text-align: center;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
 }
 
-.comelo-compare-line[data-corrected='true'] > .fi-section .fi-grid-col:first-child:not(:last-child) .fi-in-text-item {
-    color: var(--comelo-color-ink-muted);
-    text-decoration: line-through;
-    text-decoration-color: var(--comelo-color-urgent);
-    text-decoration-thickness: 2px;
-}
+.admin-pad {
+    --comelo-pad-margin: 2.375rem;
 
-.comelo-compare-line[data-corrected='true'] > .fi-section .fi-grid-col:last-child:not(:first-child) .fi-in-text-item,
-.comelo-compare-line[data-corrected='true'] > .fi-section .fi-grid-col:last-child:not(:first-child) .fi-in-placeholder {
+    container-type: inline-size;
+    overflow-x: auto;
+    border-radius: var(--comelo-radius-sheet) var(--comelo-radius-sheet) 0 0;
+    background-color: var(--comelo-color-paper);
+    background-image:
+        linear-gradient(
+            to right,
+            transparent var(--comelo-pad-margin),
+            var(--comelo-color-paper-margin) var(--comelo-pad-margin) calc(var(--comelo-pad-margin) + 1px),
+            transparent calc(var(--comelo-pad-margin) + 1px) calc(var(--comelo-pad-margin) + 3px),
+            var(--comelo-color-paper-margin) calc(var(--comelo-pad-margin) + 3px) calc(var(--comelo-pad-margin) + 4px),
+            transparent calc(var(--comelo-pad-margin) + 4px)
+        ),
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-paper) 72%, transparent),
+            color-mix(in srgb, var(--comelo-color-paper) 72%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/paper.webp');
+    background-size: auto, auto, 256px auto;
+    box-shadow: 0 2px 6px var(--comelo-color-shelf-edge-dark);
     color: var(--comelo-color-ink);
-    font-family: var(--comelo-font-hand), 'Comic Sans MS', cursive;
-    font-size: 1.125rem;
-    line-height: 1;
 }
 
-.comelo-compare-line[data-off-changed='true'] > .fi-section {
-    background-color: color-mix(in srgb, var(--comelo-color-urgent) 8%, var(--comelo-color-paper));
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    line-height: 1.2;
 }
 
-.comelo-compare-line[data-off-changed='true'] > .fi-section::before {
-    content: '!';
-    color: var(--comelo-color-urgent);
+/* The red binding strip carries the column headings, engraved in cream. */
+.admin-table thead th {
+    height: 2.5rem;
+    padding: 0 0.5rem;
+    border-top: 1px solid var(--comelo-color-pad-header-highlight);
+    border-bottom: 1px solid var(--comelo-color-pad-header-edge);
+    background-color: var(--comelo-color-pad-header-bottom);
+    background-image:
+        linear-gradient(
+            color-mix(in srgb, var(--comelo-color-pad-header-top) 90%, transparent),
+            color-mix(in srgb, var(--comelo-color-pad-header-bottom) 90%, transparent)
+        ),
+        url('../../../../node_modules/comelo-shared/assets/textures/paper.webp');
+    background-size: auto, 256px auto;
+    color: var(--comelo-color-cream);
+    font-family: var(--comelo-font-title), Georgia, serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-shadow: var(--comelo-shadow-engrave-on-dark);
+    white-space: nowrap;
+}
+
+.admin-table thead th:first-child {
+    border-top-left-radius: var(--comelo-radius-sheet);
+}
+
+.admin-table thead th:last-child {
+    border-top-right-radius: var(--comelo-radius-sheet);
+}
+
+/* The title cell of the red strip shows only on a narrow pad, where the column headings hide. */
+.admin-table thead th.admin-narrow-title {
+    display: none;
+}
+
+/* Every field is one ruled line; its mark sits in the margin, left of the red double rule. */
+.admin-table tbody td {
+    height: var(--comelo-size-pad-line);
+    padding: 0 0.5rem 0.3125rem;
+    border-bottom: 1px solid var(--comelo-color-paper-line);
+    vertical-align: bottom;
+    white-space: nowrap;
+}
+
+.admin-table .admin-select {
+    width: var(--comelo-pad-margin);
+    min-width: var(--comelo-pad-margin);
+    padding: 0;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.admin-table tbody .admin-select {
+    padding-bottom: 0;
+}
+
+.admin-table tbody tr:hover td:not(.admin-select) {
+    background: linear-gradient(
+        transparent 35%,
+        color-mix(in srgb, var(--comelo-color-postit) 55%, transparent) 35% 85%,
+        transparent 85%
+    );
+}
+
+.admin-muted {
+    color: var(--comelo-color-ink-muted);
+}
+
+.admin-pad__rest {
+    height: calc(var(--comelo-size-pad-line) * 2);
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(var(--comelo-size-pad-line) - 1px),
+        var(--comelo-color-paper-line) calc(var(--comelo-size-pad-line) - 1px) var(--comelo-size-pad-line)
+    );
+}
+
+.admin-mark {
     font-weight: 700;
 }
 
-/* The compare lines sit close together, like one pad. */
-.fi-grid:has(> .fi-grid-col > .fi-sc-component > .comelo-compare-line) {
-    row-gap: 0;
+.admin-mark--changed {
+    display: inline-flex;
+    padding: 0.0625rem 0.375rem;
+    border: 1px solid var(--comelo-color-urgent);
+    border-radius: var(--comelo-radius-label);
+    background: var(--comelo-color-label);
+    box-shadow: 0 1px 1px var(--comelo-color-package-gloss);
+    color: var(--comelo-color-urgent);
+    font-size: 0.6875rem;
+    line-height: 1.3;
 }
 
-.fi-grid:has(> .fi-grid-col > .fi-sc-component > .comelo-compare-line) > :first-child {
-    margin-bottom: 1.5rem;
+.admin-compare tbody td {
+    white-space: normal;
 }
 
-/* The red binding strip at the top of the pad. */
-.fi-grid:has(> .fi-grid-col > .fi-sc-component > .comelo-compare-line) > :nth-child(2) .fi-section {
-    border-top: 0.75rem solid var(--comelo-color-pad-header-bottom);
-    border-radius: var(--comelo-radius-sheet) var(--comelo-radius-sheet) 0 0;
+.admin-compare td[data-col='field'] {
+    font-weight: 600;
+    white-space: nowrap;
 }
 
-.fi-grid:has(> .fi-grid-col > .fi-sc-component > .comelo-compare-line) > :last-child .fi-section {
-    box-shadow: 0 2px 6px var(--comelo-color-shelf-edge-dark);
+/* A correction is handwritten; the Open Food Facts value it replaces is struck through in red. */
+.admin-compare tbody tr.is-corrected td[data-col='correction'] {
+    font-family: var(--comelo-font-hand), 'Comic Sans MS', cursive;
+    font-size: 1.0625rem;
+    line-height: 1;
 }
 
-/* On a wide sheet the field's name, its Open Food Facts value and the correction share one line. */
-@media (min-width: 64rem) {
-    .comelo-compare-line > .fi-section {
-        display: grid;
-        grid-template-columns: 14rem minmax(0, 1fr);
-        align-items: end;
+.admin-compare tbody tr.is-changed td {
+    background: color-mix(in srgb, var(--comelo-color-urgent) 8%, transparent);
+}
+
+.admin-strike {
+    color: var(--comelo-color-ink-muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--comelo-color-urgent);
+}
+
+.admin-was {
+    margin-left: 0.375rem;
+    color: var(--comelo-color-ink-muted);
+    font-size: 0.75rem;
+}
+
+.admin-row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+}
+
+/* Tiny inline buttons on a pad line: the same raised card, scaled down to fit the rule. */
+.admin-mini {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--comelo-color-sheet-button-border);
+    border-radius: var(--comelo-radius-button);
+    background: linear-gradient(var(--comelo-color-sheet-button-top), var(--comelo-color-sheet-button-bottom));
+    box-shadow:
+        inset 0 1px 0 var(--comelo-color-pad-button-highlight),
+        0 1px 2px var(--comelo-color-package-gloss);
+    color: var(--comelo-color-ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.admin-mini:active {
+    box-shadow: var(--comelo-shadow-field);
+    translate: 0 1px;
+}
+
+.admin-mini:focus-visible {
+    outline: 0.1875rem solid var(--comelo-color-ink);
+    outline-offset: 0.125rem;
+}
+
+/* On a narrow pad each field takes two ruled lines; the headings give way to a title strip. */
+@container (max-width: 44rem) {
+    .admin-compare thead tr {
+        display: flex;
     }
 
-    .comelo-compare-line > .fi-section .fi-section-header {
-        padding-bottom: 0.5rem;
+    .admin-compare thead th {
+        display: none;
+        border-radius: var(--comelo-radius-sheet) var(--comelo-radius-sheet) 0 0;
+    }
+
+    .admin-pad .admin-compare thead th.admin-narrow-title {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .admin-compare,
+    .admin-compare thead,
+    .admin-compare tbody {
+        display: block;
+    }
+
+    .admin-compare tbody tr {
+        display: grid;
+        grid-template-columns: var(--comelo-pad-margin) minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: var(--comelo-size-pad-line) var(--comelo-size-pad-line);
+        grid-template-areas:
+            'margin field actions'
+            'margin off correction';
+        border-bottom: 1px solid var(--comelo-color-paper-line);
+        background: linear-gradient(
+            to bottom,
+            transparent calc(var(--comelo-size-pad-line) - 1px),
+            var(--comelo-color-paper-line) calc(var(--comelo-size-pad-line) - 1px) var(--comelo-size-pad-line),
+            transparent var(--comelo-size-pad-line)
+        );
+    }
+
+    .admin-compare tbody td {
+        display: flex;
+        align-items: flex-end;
+        height: auto;
+        min-width: 0;
+        overflow: hidden;
+        border-bottom: 0;
+    }
+
+    .admin-compare tbody td.admin-select {
+        grid-area: margin;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .admin-compare td[data-col='field'] {
+        grid-area: field;
+    }
+
+    .admin-compare td[data-col='off'] {
+        grid-area: off;
+    }
+
+    .admin-compare td[data-col='correction'] {
+        grid-area: correction;
+    }
+
+    .admin-compare td[data-col='actions'] {
+        grid-area: actions;
+        align-items: center;
+        justify-content: flex-end;
+        padding-bottom: 0;
+    }
+
+    .admin-compare td[data-col='off'],
+    .admin-compare td[data-col='correction'] {
+        white-space: nowrap;
+    }
+
+    .admin-compare td[data-col='off'] > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .admin-compare .admin-was {
+        display: none;
+    }
+
+    .admin-compare td[data-col='off']::before {
+        content: 'OFF:';
+        flex: none;
+        margin-right: 0.25rem;
+        color: var(--comelo-color-ink-muted);
+        font-family: var(--comelo-font-body), ui-sans-serif, system-ui, sans-serif;
+        font-size: 0.75rem;
     }
 }
 
@@ -1368,6 +1789,57 @@ a.fi-breadcrumbs-item-label:hover {
     box-shadow:
         inset 0 1px 0 var(--comelo-color-pad-button-highlight),
         var(--comelo-shadow-raised);
+}
+
+/* On a phone a dialog is a sheet that slides up from the bottom edge, with its handle. */
+@media (max-width: 47.99rem) {
+    .fi-modal:not(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn {
+        grid-template-rows: 1fr auto;
+        padding: 0;
+    }
+
+    .fi-modal:not(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+        grid-row: 2;
+        width: 100%;
+        max-width: none;
+        max-height: 92dvh;
+        margin: 0;
+        overflow-y: auto;
+        border-radius: var(--comelo-radius-sheet) var(--comelo-radius-sheet) 0 0;
+        box-shadow: 0 -4px 18px var(--comelo-color-sheet-handle);
+    }
+
+    .fi-modal:not(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window::before {
+        content: '';
+        flex: none;
+        width: 2.5rem;
+        height: 0.3125rem;
+        margin: 0.5rem auto 0;
+        border-radius: 0.25rem;
+        background: var(--comelo-color-sheet-handle);
+    }
+
+    .fi-modal:not(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window:is(
+            .fi-transition-enter-start,
+            .fi-transition-leave-end
+        ) {
+        opacity: 1;
+        scale: 1;
+        translate: 0 100%;
+    }
+
+    .fi-modal:not(.fi-modal-slide-over, .fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window:is(
+            .fi-transition-enter-end,
+            .fi-transition-leave-start
+        ) {
+        translate: 0 0;
+    }
+}
+
+@media (max-width: 47.99rem) and (prefers-reduced-motion: reduce) {
+    .fi-modal > .fi-modal-window-ctn > .fi-modal-window:is(.fi-transition-enter-start, .fi-transition-leave-end) {
+        translate: 0 0;
+    }
 }
 
 /* Menus: a label-paper card ---------------------------------------------------------------------- */

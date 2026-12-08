@@ -1,5 +1,5 @@
 @php
-    use Filament\Pages\Dashboard;
+    use App\Filament\Pages\Dashboard;
 
     $home = Dashboard::getUrl();
     $items = collect(filament()->getNavigation())
@@ -27,7 +27,7 @@
         >
             <span>{{ $item->getLabel() }}</span>
             @if (filled($badge))
-                <span class="admin-tab__count">{{ $badge }}</span>
+                <span class="admin-tab__count" @if (filled($tooltip = $item->getBadgeTooltip())) title="{{ $tooltip }}" @endif>{{ $badge }}</span>
             @endif
         </a>
     @endforeach

@@ -65,7 +65,7 @@ class AdminThemeTest extends TestCase
             ->assertOk()
             ->assertSee('Comelo · Administration')
             ->assertSee('Pantry')
-            ->assertSeeInOrder(['admin-tabs', 'Open Food Facts products', 'To send to Open Food Facts', 'Users'], false)
+            ->assertSeeInOrder(['admin-tabs', 'OFF products', 'To send to OFF', 'Users'], false)
             ->assertSee('aria-current="page"', false)
             ->assertSee('action="'.route('logout').'"', false)
             ->assertSee('Log out');

@@ -4,12 +4,14 @@ namespace Tests\Feature\Admin;
 
 use App\Domain\OpenFoodFacts\CompleteProducts;
 use App\Domain\OpenFoodFacts\OffCorrections;
+use App\Filament\Resources\OffProducts\OffProductResource;
 use App\Filament\Resources\OffProducts\Pages\ListOffProducts;
 use App\Filament\Resources\OffProducts\Pages\ViewOffProduct;
 use App\Models\Household;
 use App\Models\OffProduct;
 use App\Models\Product;
 use App\Models\User;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -70,9 +72,8 @@ class OffProductsPageTest extends TestCase
             ->assertTableColumnStateSet('brand', 'Milbona', $corrected)
             ->assertTableColumnStateSet('name', 'Yoghurt', $plain)
             ->assertTableColumnStateSet('quantity', '500 g', $plain)
-            ->assertTableColumnStateSet('corrected', false, $plain)
-            ->assertTableColumnStateSet('corrected', true, $corrected)
-            ->assertTableColumnStateSet('ratified', false, $corrected);
+            ->assertTableColumnStateSet('marks', null, $plain)
+            ->assertTableColumnStateSet('marks', ['corrected'], $corrected);
     }
 
     public function test_list_signs_off_changed_and_ratified(): void
@@ -85,8 +86,9 @@ class OffProductsPageTest extends TestCase
         $product->save();
 
         Livewire::test(ListOffProducts::class)
-            ->assertTableColumnStateSet('off_changed', true, $product)
-            ->assertTableColumnStateSet('ratified', true, $product);
+            ->assertTableColumnStateSet('marks', ['corrected', 'off_changed', 'ratified'], $product)
+            ->assertSeeHtml('OFF changed')
+            ->assertSeeHtml('Ratified');
     }
 
     public function test_search_by_code_name_and_brand(): void
@@ -132,6 +134,78 @@ class OffProductsPageTest extends TestCase
             ->removeTableFilters()
             ->filterTable('to_ratify')
             ->assertCanSeeTableRecords([$plain, $corrected, $changed])->assertCanNotSeeTableRecords([$ratified, $unknown]);
+    }
+
+    public function test_filter_pills_show_their_counts(): void
+    {
+        $this->off('8076809513753');
+        $this->off('5449000000996');
+        $this->off('4006381333931', found: false);
+        (new OffCorrections)->correct(OffProduct::find('5449000000996'), 'brands', 'Milbona', $this->admin);
+
+        $this->get('/admin/off-products')
+            ->assertOk()
+            ->assertSeeInOrder(['Found', '<small class="admin-count">2</small>'], false)
+            ->assertSeeInOrder(['Not found', '<small class="admin-count">1</small>'], false)
+            ->assertSeeInOrder(['Corrected', '<small class="admin-count">1</small>'], false)
+            ->assertSeeInOrder(['OFF changed', '<small class="admin-count">0</small>'], false)
+            ->assertSeeInOrder(['To ratify', '<small class="admin-count">2</small>'], false);
+    }
+
+    public function test_marks_are_text_badges(): void
+    {
+        $product = $this->off('8076809513753');
+        $corrections = new OffCorrections;
+        $corrections->correct($product, 'brands', 'Milbona', $this->admin);
+        $product->data = [...$product->data, 'brands' => 'Lidl Italia'];
+        $product->save();
+
+        $this->get('/admin/off-products')
+            ->assertOk()
+            ->assertSee('fi-ta-cell-marks', false)
+            ->assertSeeInOrder(['fi-ta-cell-marks', 'fi-badge', 'Corrected', 'fi-badge', 'OFF changed'], false);
+    }
+
+    public function test_row_actions_sit_on_the_row(): void
+    {
+        $this->off('8076809513753');
+
+        $this->get('/admin/off-products')
+            ->assertOk()
+            ->assertSeeInOrder(['fi-ta-actions', 'Reload', 'Correct', 'Clear cache'], false);
+        $this->assertNotContains(
+            ActionGroup::class,
+            array_map(fn (object $action): string => $action::class, OffProductResource::recordActions()),
+        );
+    }
+
+    public function test_product_page_is_titled_with_the_name(): void
+    {
+        $named = $this->off('8076809513753', ['product_name_en' => 'Skyr natural']);
+        $unnamed = $this->off('4006381333931', ['product_name_en' => null]);
+
+        $this->get('/admin/off-products/8076809513753')
+            ->assertOk()
+            ->assertSeeInOrder(['fi-header-heading', 'Skyr natural'], false)
+            ->assertSee('8076809513753');
+        $this->get('/admin/off-products/4006381333931')
+            ->assertOk()
+            ->assertSeeInOrder(['fi-header-heading', '4006381333931'], false);
+
+        $this->assertSame('Skyr natural', Livewire::test(ViewOffProduct::class, ['record' => $named->getRouteKey()])->instance()->getTitle());
+        $this->assertSame('4006381333931', Livewire::test(ViewOffProduct::class, ['record' => $unnamed->getRouteKey()])->instance()->getTitle());
+    }
+
+    public function test_product_page_puts_the_headings_in_the_red_strip_and_the_main_action_in_wood(): void
+    {
+        $product = $this->off('8076809513753');
+        (new OffCorrections)->correct($product, 'brands', 'Milbona', $this->admin);
+
+        $this->get('/admin/off-products/8076809513753')
+            ->assertOk()
+            ->assertSeeInOrder(['admin-compare', '<thead>', 'Field', 'OFF value', 'Correction', '</thead>', 'Brand', 'LIDL', 'Milbona'], false)
+            ->assertSee('admin-strike', false)
+            ->assertSeeInOrder(['comelo-action-main', 'Correct…'], false);
     }
 
     public function test_view_shows_off_value_and_correction_side_by_side_with_the_link(): void

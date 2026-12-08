@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users;
 use App\Domain\Admin\GrantAdmin;
 use App\Domain\Admin\LastAdmin;
 use App\Domain\Admin\RevokeAdmin;
+use App\Filament\CountedLabel;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\User;
 use BackedEnum;
@@ -18,6 +19,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 /**
  * The people with an account, and who administers the instance. It shows only what is needed to
@@ -66,16 +68,22 @@ class UserResource extends Resource
                 TextColumn::make('name')->label(__('Name'))->searchable()->sortable(),
                 TextColumn::make('email')->label(__('Email'))->searchable()->sortable(),
                 IconColumn::make('email_verified')->label(__('Email verified'))->boolean()
+                    ->extraCellAttributes(['data-label' => __('Verified')])
                     ->state(fn (User $record): bool => $record->email_verified_at !== null),
                 IconColumn::make('two_factor')->label(__('Two-factor authentication'))->boolean()
+                    ->extraCellAttributes(['data-label' => __('2FA')])
                     ->state(fn (User $record): bool => $record->two_factor_confirmed_at !== null),
-                IconColumn::make('is_admin')->label(__('Administrator'))->boolean()->sortable(),
-                TextColumn::make('households_count')->label(__('Households'))->sortable(),
-                TextColumn::make('created_at')->label(__('Registered'))->dateTime()->sortable(),
+                IconColumn::make('is_admin')->label(__('Administrator'))->boolean()->sortable()
+                    ->extraCellAttributes(['data-label' => __('Admin')]),
+                TextColumn::make('households_count')->label(__('Households'))->sortable()
+                    ->extraCellAttributes(['data-label' => __('Households')]),
+                TextColumn::make('created_at')->label(__('Registered'))->date('j M Y')->dateTimeTooltip()->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
-                Filter::make('administrators')->label(__('Administrators'))
+                Filter::make('administrators')
+                    ->label(fn (): HtmlString => CountedLabel::make(__('Administrators'), once(fn (): int => User::query()->where('is_admin', true)->count())))
+                    ->indicator(__('Administrators'))
                     ->query(fn (Builder $query): Builder => $query->where('is_admin', true)),
             ])
             ->filtersLayout(FiltersLayout::AboveContent)

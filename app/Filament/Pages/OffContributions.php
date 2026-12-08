@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Domain\Admin\UnknownBarcodes;
+use App\Filament\CountedLabel;
 use App\Models\OffContribution;
 use App\Models\OffProduct;
 use App\Models\User;
@@ -20,6 +21,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The barcodes that households have and Open Food Facts does not know, with the administrators'
@@ -37,12 +39,35 @@ class OffContributions extends Page implements HasTable
 
     public static function getNavigationLabel(): string
     {
-        return __('To send to Open Food Facts');
+        return __('To send to OFF');
+    }
+
+    /**
+     * The codes still waiting for a choice, counted with one query.
+     */
+    public static function getNavigationBadge(): ?string
+    {
+        $pending = once(fn (): int => DB::query()->fromSub(UnknownBarcodes::query(UnknownBarcodes::PENDING), 'pending')->count());
+
+        return $pending > 0 ? CountedLabel::number($pending) : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return __('Codes waiting for a choice');
     }
 
     public function getTitle(): string
     {
         return __('To send to Open Food Facts');
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return ['admin-off-contributions'];
     }
 
     public function content(Schema $schema): Schema
@@ -57,7 +82,7 @@ class OffContributions extends Page implements HasTable
             ->columns([
                 TextColumn::make('barcode')->label(__('Code'))->searchable(query: fn (Builder $query, string $search): Builder => $query->where('off_products.barcode', 'like', "%{$search}%"))
                     ->copyable(),
-                TextColumn::make('household_count')->label(__('Households'))->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('household_count', $direction)),
+                TextColumn::make('household_count')->label(__('Households'))->extraCellAttributes(['data-label' => __('Households')])->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('household_count', $direction)),
                 TextColumn::make('status')->label(__('Decision'))->badge()
                     ->state(fn (OffProduct $record): string => $record->status ?? UnknownBarcodes::PENDING)
                     ->formatStateUsing(fn (string $state): string => self::statusLabels()[$state] ?? $state),

@@ -87,6 +87,16 @@ class UsersPageTest extends TestCase
             ->assertCanNotSeeTableRecords([$other]);
     }
 
+    public function test_administrators_pill_shows_the_count(): void
+    {
+        User::factory()->count(2)->create(['is_admin' => true]);
+        User::factory()->create();
+
+        $this->get('/admin/users')
+            ->assertOk()
+            ->assertSeeInOrder(['Administrators', '<small class="admin-count">3</small>'], false);
+    }
+
     public function test_make_admin(): void
     {
         $other = User::factory()->create();

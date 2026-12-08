@@ -8,13 +8,13 @@ use App\Domain\OpenFoodFacts\OffCorrections;
 use App\Domain\OpenFoodFacts\ReloadOffProduct;
 use App\Domain\OpenFoodFacts\ReloadResult;
 use App\Domain\PackagingShape;
+use App\Filament\CountedLabel;
 use App\Filament\Resources\OffProducts\Pages\ListOffProducts;
 use App\Filament\Resources\OffProducts\Pages\ViewOffProduct;
 use App\Models\OffProduct;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Forms\Components\Select;
@@ -23,9 +23,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -35,6 +35,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
 /**
@@ -62,6 +63,11 @@ class OffProductResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('Open Food Facts products');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('OFF products');
     }
 
     public static function canCreate(): bool
@@ -101,37 +107,34 @@ class OffProductResource extends Resource
                 TextColumn::make('quantity')->label(__('Quantity'))
                     ->state(fn (OffProduct $record): ?string => Lookup::fields($record)['quantity']),
                 IconColumn::make('found')->label(__('Found'))->boolean()->sortable(),
-                TextColumn::make('fetched_at')->label(__('Last checked'))->dateTime()->sortable(),
-                IconColumn::make('corrected')->label(__('Corrected'))->boolean()
-                    ->state(fn (OffProduct $record): bool => ($record->overrides ?? []) !== []),
-                IconColumn::make('off_changed')->label(__('Open Food Facts changed'))->boolean()
-                    ->state(fn (OffProduct $record): bool => $corrections->offChangedFields($record) !== []),
-                IconColumn::make('ratified')->label(__('Ratified'))->boolean()
-                    ->state(fn (OffProduct $record): bool => $record->reviewed_at !== null),
+                TextColumn::make('fetched_at')->label(__('Last checked'))->dateTime('j M, H:i')->dateTimeTooltip()->sortable(),
+                // Stamped labels: only "OFF changed" is in an urgent colour.
+                TextColumn::make('marks')->label(__('Marks'))->badge()
+                    ->state(fn (OffProduct $record): array => self::marks($record, $corrections))
+                    ->formatStateUsing(fn (string $state): string => self::markLabels()[$state] ?? $state)
+                    ->color(fn (string $state): string => match ($state) {
+                        'off_changed' => 'danger',
+                        'ratified' => 'info',
+                        default => 'gray',
+                    }),
             ])
             ->defaultSort('fetched_at', 'desc')
             ->filters([
-                Filter::make('found')->label(__('Found'))
-                    ->query(fn (Builder $query): Builder => $query->where('found', true)),
-                Filter::make('not_found')->label(__('Not found'))
-                    ->query(fn (Builder $query): Builder => $query->where('found', false)),
-                Filter::make('corrected')->label(__('Corrected'))
-                    ->query(fn (Builder $query): Builder => $query->whereNotNull('overrides')),
-                Filter::make('off_changed')->label(__('Open Food Facts changed'))
-                    ->query(function (Builder $query) use ($corrections): Builder {
-                        $codes = OffProduct::whereNotNull('overrides')->get()
-                            ->filter(fn (OffProduct $product): bool => $corrections->offChangedFields($product) !== [])
-                            ->modelKeys();
-
-                        return $query->whereIn('barcode', $codes);
-                    }),
-                Filter::make('to_ratify')->label(__('To ratify'))
-                    ->query(fn (Builder $query): Builder => $query->where('found', true)->whereNull('reviewed_at')),
+                Filter::make('found')->label(fn (): HtmlString => self::pill(__('Found'), 'found'))->indicator(__('Found'))
+                    ->query(fn (Builder $query): Builder => self::filterQuery($query, 'found')),
+                Filter::make('not_found')->label(fn (): HtmlString => self::pill(__('Not found'), 'not_found'))->indicator(__('Not found'))
+                    ->query(fn (Builder $query): Builder => self::filterQuery($query, 'not_found')),
+                Filter::make('corrected')->label(fn (): HtmlString => self::pill(__('Corrected'), 'corrected'))->indicator(__('Corrected'))
+                    ->query(fn (Builder $query): Builder => self::filterQuery($query, 'corrected')),
+                Filter::make('off_changed')->label(fn (): HtmlString => self::pill(__('OFF changed'), 'off_changed'))->indicator(__('OFF changed'))
+                    ->query(fn (Builder $query): Builder => self::filterQuery($query, 'off_changed')),
+                Filter::make('to_ratify')->label(fn (): HtmlString => self::pill(__('To ratify'), 'to_ratify'))->indicator(__('To ratify'))
+                    ->query(fn (Builder $query): Builder => self::filterQuery($query, 'to_ratify')),
             ])
-            // Filters are pill buttons above the pad; a product's actions fold into one menu per row.
+            // Filters are pill buttons above the pad, each with its count.
             ->filtersLayout(FiltersLayout::AboveContent)
             ->deferFilters(false)
-            ->recordActions([ActionGroup::make(self::recordActions())])
+            ->recordActions(self::recordActions())
             ->toolbarActions([
                 BulkActionGroup::make([self::forgetManyAction()]),
             ]);
@@ -139,28 +142,6 @@ class OffProductResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        $corrections = new OffCorrections;
-        $sections = [];
-
-        foreach (self::fieldLabels() as $field => $label) {
-            $sections[] = Section::make($label)->schema([
-                Grid::make(2)->schema([
-                    TextEntry::make("off.{$field}")->label(__('Open Food Facts'))
-                        ->state(fn (OffProduct $record): ?string => $corrections->offValue($record, $field))
-                        ->placeholder('—'),
-                    TextEntry::make("correction.{$field}")->label(__('Correction'))
-                        ->state(fn (OffProduct $record): ?string => $record->overrides[$field]['value'] ?? null)
-                        ->placeholder(fn (OffProduct $record): string => array_key_exists($field, $record->overrides ?? []) ? __('Kept empty') : '—'),
-                ]),
-            ])->visible(fn (OffProduct $record): bool => $record->found)->compact()
-                // Marks the line for the theme: the Open Food Facts value is struck through when corrected.
-                ->extraAttributes(fn (OffProduct $record): array => [
-                    'class' => 'comelo-compare-line',
-                    'data-corrected' => array_key_exists($field, $record->overrides ?? []) ? 'true' : 'false',
-                    'data-off-changed' => in_array($field, $corrections->offChangedFields($record), true) ? 'true' : 'false',
-                ]);
-        }
-
         return $schema->columns(1)->components([
             Section::make(__('Product'))->schema([
                 TextEntry::make('barcode')->label(__('Code'))->copyable(),
@@ -171,8 +152,105 @@ class OffProductResource extends Resource
                     ->state(fn (OffProduct $record): string => self::offUrl($record))
                     ->url(fn (OffProduct $record): string => self::offUrl($record), shouldOpenInNewTab: true),
             ])->columns(2),
-            ...$sections,
+            // The correctable fields on a ruled pad: the Open Food Facts value and the correction.
+            View::make('filament.admin.off-compare')
+                ->viewData(fn (OffProduct $record): array => ['lines' => self::compareLines($record)])
+                ->visible(fn (OffProduct $record): bool => $record->found),
         ]);
+    }
+
+    /**
+     * One line per correctable field, for the product's page.
+     *
+     * @return list<array{field: string, label: string, off: ?string, corrected: bool, correction: ?string, changed: bool, offWhenCorrected: ?string}>
+     */
+    public static function compareLines(OffProduct $record): array
+    {
+        $corrections = new OffCorrections;
+        $changed = $corrections->offChangedFields($record);
+        $lines = [];
+
+        foreach (self::fieldLabels() as $field => $label) {
+            $override = $record->overrides[$field] ?? null;
+            $lines[] = [
+                'field' => $field,
+                'label' => $label,
+                'off' => $corrections->offValue($record, $field),
+                'corrected' => is_array($override),
+                'correction' => $override['value'] ?? null,
+                'changed' => in_array($field, $changed, true),
+                'offWhenCorrected' => $override['off_value'] ?? null,
+            ];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function markLabels(): array
+    {
+        return [
+            'corrected' => __('Corrected'),
+            'off_changed' => __('OFF changed'),
+            'ratified' => __('Ratified'),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function marks(OffProduct $record, OffCorrections $corrections): array
+    {
+        return array_keys(array_filter([
+            'corrected' => ($record->overrides ?? []) !== [],
+            'off_changed' => $corrections->offChangedFields($record) !== [],
+            'ratified' => $record->reviewed_at !== null,
+        ]));
+    }
+
+    /**
+     * Limits the query to one of the filters of the list.
+     */
+    public static function filterQuery(Builder $query, string $filter): Builder
+    {
+        return match ($filter) {
+            'found' => $query->where('found', true),
+            'not_found' => $query->where('found', false),
+            'corrected' => $query->whereNotNull('overrides'),
+            'off_changed' => $query->whereIn('barcode', self::offChangedCodes()),
+            'to_ratify' => $query->where('found', true)->whereNull('reviewed_at'),
+        };
+    }
+
+    /**
+     * The number of cached products in a filter: one query per filter and request.
+     */
+    public static function filterCount(string $filter): int
+    {
+        return once(fn (): int => self::filterQuery(OffProduct::query(), $filter)->count());
+    }
+
+    /**
+     * The codes whose Open Food Facts value changed after a correction, read once per request.
+     *
+     * @return list<string>
+     */
+    private static function offChangedCodes(): array
+    {
+        return once(function (): array {
+            $corrections = new OffCorrections;
+
+            return OffProduct::whereNotNull('overrides')->get()
+                ->filter(fn (OffProduct $product): bool => $corrections->offChangedFields($product) !== [])
+                ->modelKeys();
+        });
+    }
+
+    private static function pill(string $label, string $filter): HtmlString
+    {
+        return CountedLabel::make($label, self::filterCount($filter));
     }
 
     public static function getPages(): array
@@ -209,18 +287,38 @@ class OffProductResource extends Resource
     }
 
     /**
-     * The actions of a product, in the list and on its page.
+     * The actions of a product in a row of the list, with short labels. The row shows them as
+     * small icon buttons, so the label is also the tooltip.
      *
      * @return list<Action>
      */
-    public static function recordActions(bool $redirectAfterForget = false): array
+    public static function recordActions(): array
+    {
+        return array_map(
+            fn (Action $action): Action => $action->tooltip(fn (Action $action): string => $action->getLabel()),
+            [
+                self::reloadAction()->label(__('Reload')),
+                self::correctAction(),
+                self::realignAction()->label(__('Realign')),
+                self::ratifyAction(),
+                self::forgetAction(redirect: false)->label(__('Clear cache')),
+            ],
+        );
+    }
+
+    /**
+     * The actions on a product's page, the correction first, as on the approved mockup.
+     *
+     * @return list<Action>
+     */
+    public static function pageActions(): array
     {
         return [
-            self::reloadAction(),
-            self::correctAction(),
-            self::realignAction(),
+            self::correctAction()->label(__('Correct…'))->extraAttributes(['class' => 'comelo-action-main']),
             self::ratifyAction(),
-            self::forgetAction($redirectAfterForget),
+            self::realignAction(),
+            self::reloadAction(),
+            self::forgetAction(redirect: true),
         ];
     }
 
@@ -245,6 +343,8 @@ class OffProductResource extends Resource
             ->label(__('Correct'))
             ->icon(Heroicon::OutlinedPencilSquare)
             ->visible(fn (OffProduct $record): bool => $record->found)
+            // A line of the product's page opens the form on its own field.
+            ->fillForm(fn (array $arguments): array => ['field' => $arguments['field'] ?? null])
             ->schema([
                 Select::make('field')->label(__('Field'))->options(self::fieldLabels())->required()->live(),
                 TextInput::make('value')->label(__('Correct value'))
@@ -279,6 +379,7 @@ class OffProductResource extends Resource
             ->label(__('Realign to Open Food Facts'))
             ->icon(Heroicon::OutlinedArrowUturnLeft)
             ->visible(fn (OffProduct $record): bool => ($record->overrides ?? []) !== [])
+            ->fillForm(fn (array $arguments): array => ['field' => $arguments['field'] ?? null])
             ->schema([
                 Select::make('field')->label(__('Field'))
                     ->options(fn (OffProduct $record): array => array_intersect_key(self::fieldLabels(), $record->overrides ?? []))
