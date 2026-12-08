@@ -176,6 +176,14 @@ new class extends Component {
             return;
         }
 
+        // A proposal that was asked for must be confirmed: an empty field is not "not decided".
+        if ($this->showUnits && self::number($this->unitsPerPackage) === null) {
+            $this->resetErrorBag();
+            $this->addError('unitsPerPackage', __('Enter 1 if it is not a multipack.'));
+
+            return;
+        }
+
         $operations = [];
         $productId = $this->choice['product_id'] ?? null;
 

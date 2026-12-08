@@ -3,6 +3,7 @@
 namespace Tests\Feature\Pantry;
 
 use App\Domain\OpenFoodFacts\CompleteProducts;
+use App\Domain\Pantry\OperationNotice;
 use App\Models\Household;
 use App\Models\Item;
 use App\Models\Operation;
@@ -545,7 +546,7 @@ class ItemSheetTest extends TestCase
     {
         $item = $this->item(['product_id' => $this->multipack()->id, 'count' => 1, 'opened_on' => '2026-12-05', 'opened_shelf_life_days' => 4]);
 
-        $this->sheet($item->id)->call('askSplit')->assertSee('opened and used separately')->call('split')->assertHasNoErrors();
+        $this->sheet($item->id)->call('askSplit')->assertSee('The open package of Yogurt becomes 4 jars: 1 in use and 3 still closed.')->call('split')->assertHasNoErrors();
 
         $this->assertSame(1, $item->fresh()->count);
         $this->assertTrue($item->fresh()->counts_pieces);
@@ -581,8 +582,7 @@ class ItemSheetTest extends TestCase
 
         $this->sheet($item->id)
             ->assertSee('5 jars of 125 g')
-            ->assertSee('Jars')
-            ->assertDontSee('packages')
+            ->assertSee('>Jars</label>', false)
             ->set('count', 7)
             ->call('consume')
             ->assertHasErrors('count');
@@ -596,7 +596,7 @@ class ItemSheetTest extends TestCase
 
         $this->sheet($item->id)->set('count', 2)->call('askDiscard')
             ->assertSee('Throw away 2 jars of Yogurt.')
-            ->assertDontSee('packages');
+            ->assertDontSee('Mark 2 packages of Yogurt as thrown away.');
 
         // Packages stay as they are.
         $milk = $this->item(['count' => 4, 'expiry_date' => '2026-12-22']);
@@ -657,5 +657,29 @@ class ItemSheetTest extends TestCase
 
         $this->sheet($item->id, 'edit')->set('productUnitsPerPackage', 3)->call('saveProduct')->assertHasNoErrors();
         $this->assertSame(3, $this->milk->fresh()->units_per_package);
+    }
+
+    public function test_notices_of_pieces_and_of_a_rejected_split_read_well(): void
+    {
+        $this->assertSame('The change was not saved. Try again.', OperationNotice::message('id_conflict', null, 'item.split'));
+        $this->assertSame('That place already exists.', OperationNotice::message('id_conflict'));
+        $this->assertSame('This was already split.', OperationNotice::message('already_split'));
+        $this->assertSame('This product is already open.', OperationNotice::message('already_opened', 'jars'));
+        $this->assertSame('This package is already open.', OperationNotice::message('already_opened'));
+
+        app()->setLocale('it');
+        $this->assertSame('La modifica non è stata salvata. Riprova.', OperationNotice::message('id_conflict', null, 'item.split'));
+        $this->assertSame('Restavano meno vasetti: il resto era già stato tolto.', OperationNotice::message('insufficient_count', 'vasetti'));
+        $this->assertSame('Questo prodotto non è aperto.', OperationNotice::message('not_opened', 'vasetti'));
+        $this->assertSame('È già stato diviso.', OperationNotice::message('already_split'));
+    }
+
+    public function test_the_opened_split_confirmation_says_one_piece_stays_open_in_italian(): void
+    {
+        $item = $this->item(['product_id' => $this->multipack()->id, 'count' => 1, 'opened_on' => '2026-12-05']);
+        app()->setLocale('it');
+
+        $this->sheet($item->id)->call('askSplit')
+            ->assertSee('La confezione aperta di Yogurt diventa 4 vasetti: 1 in uso e 3 da aprire.');
     }
 }

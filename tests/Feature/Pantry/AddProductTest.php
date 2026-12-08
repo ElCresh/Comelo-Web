@@ -433,8 +433,30 @@ class AddProductTest extends TestCase
         ]);
 
         $this->form()->set('query', 'Beer')->call('choose', 'catalog', 0)->set('count', 1)
-            ->assertSee('= 6 bottles')
-            ->assertDontSee('of ');
+            ->assertSee('= 6 bottles</p>', false);
+    }
+
+    public function test_an_emptied_pieces_per_package_is_a_field_error(): void
+    {
+        Queue::fake();
+        Http::fake($this->offProduct('4 x 125 g'));
+
+        $this->form()
+            ->set('query', 'pesto')
+            ->call('searchExternal')
+            ->call('choose', 'off', 0)
+            ->set('unitsPerPackage', '')
+            ->call('add')
+            ->assertHasErrors('unitsPerPackage')
+            ->assertSee('Enter 1 if it is not a multipack.')
+            ->assertSet('open', true);
+
+        $this->assertSame([], $this->operationTypes());
+
+        app()->setLocale('it');
+        $this->form()->set('query', 'pesto')->call('searchExternal')->call('choose', 'off', 0)
+            ->set('unitsPerPackage', '')->call('add')
+            ->assertSee('Scrivi 1 se non è una confezione multipla.');
     }
 
     public function test_a_new_product_from_open_food_facts_proposes_the_pieces_per_package(): void

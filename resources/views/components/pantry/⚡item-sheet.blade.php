@@ -469,7 +469,7 @@ new class extends Component {
         }
 
         $problem = $result->firstProblem();
-        $notice = OperationNotice::from($problem, $this->rowShape === null ? null : PieceName::plural($this->rowShape));
+        $notice = OperationNotice::from($problem, $this->rowShape === null ? null : PieceName::plural($this->rowShape), $operations[0]['type'] ?? null);
 
         if ($notice !== null && $notice->type === 'error' && $keepOpenWhenRejected) {
             $field = $reasonFields[$problem['reason'] ?? ''] ?? null;
@@ -896,7 +896,7 @@ new class extends Component {
                     show="$wire.confirmSplit"
                     :title="__('Split into :pieces?', ['pieces' => $pieces])"
                     :message="$row->opened
-                        ? __('The open package of :name is split into :count :pieces, which are opened and used separately. This cannot be undone.', ['name' => $row->name, 'count' => $splitUnitsShown, 'pieces' => $pieces])
+                        ? __('The open package of :name becomes :count :pieces: 1 in use and :rest still closed.', ['name' => $row->name, 'count' => $splitUnitsShown, 'rest' => max(0, $splitUnitsShown - 1), 'pieces' => $pieces])
                         : __('Each package of :name becomes :count :pieces. This cannot be undone.', ['name' => $row->name, 'count' => $splitUnitsShown, 'pieces' => $pieces])"
                     :confirm-label="__('Split')"
                     wire:click="split"
