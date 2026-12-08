@@ -32,8 +32,8 @@ class OffDailyUpdates extends Command
 
     /**
      * Imports the delta files not read yet, oldest first. A file is recorded only after it was
-     * read completely, and the updates of the households are queued after that; a file that
-     * fails is left for the next attempt and stops the run, so no file is skipped.
+     * read completely and the updates of the households were queued; a file that fails is left
+     * for the next attempt and stops the run, so no file is skipped.
      */
     public function handle(OffCacheUpdate $update): int
     {
@@ -93,8 +93,9 @@ class OffDailyUpdates extends Command
     }
 
     /**
-     * The files of the index not imported yet, oldest first. On the first run only those that
-     * end after the oldest data of the cache.
+     * The files of the index not imported yet, oldest first, and only those that end after a
+     * cutoff applied on every run: on the first run the oldest fetched_at of the cache, later
+     * the start of the oldest file imported.
      *
      * @return list<array{name: string, starts_at: CarbonImmutable, ends_at: CarbonImmutable}>
      */
@@ -139,7 +140,8 @@ class OffDailyUpdates extends Command
 
         try {
             $response = Http::withUserAgent((string) config('comelo.off_user_agent'))
-                ->timeout(600)
+                ->connectTimeout(30)
+                ->timeout((int) config('comelo.off_delta_timeout'))
                 ->sink($path)
                 ->get(self::BASE_URL.$name);
 
@@ -147,10 +149,14 @@ class OffDailyUpdates extends Command
                 throw new RuntimeException('The download answered '.$response->status().'.');
             }
 
-            [$read, $updated, $found] = $this->readFile($path, $update);
+            [$read, $updated, $found, $current] = $this->readFile($path, $update);
         } finally {
             File::delete($path);
         }
+
+        // Queued before the file is recorded: if queueing fails the file is read again on the
+        // next run, and the codes the cache already holds at this version are queued then.
+        $queued = $this->queueHouseholds([...$updated, ...$current], [...$found, ...$current]);
 
         OffDeltaImport::create([
             'file' => $name,
@@ -160,17 +166,17 @@ class OffDailyUpdates extends Command
             'products_read' => $read,
             'products_updated' => count($updated),
             'products_found' => count($found),
-            'households_queued' => 0,
+            'households_queued' => $queued,
         ]);
-
-        $queued = $this->queueHouseholds($updated, $found);
-        OffDeltaImport::whereKey($name)->update(['households_queued' => $queued]);
 
         $this->info("{$name}: read {$read}, updated ".count($updated).', found '.count($found).", households queued {$queued}.");
     }
 
     /**
-     * @return array{int, list<string>, list<string>} Lines read, codes updated, codes found.
+     * Lines read, codes updated, codes found, and codes whose cache already holds the version
+     * of the document read.
+     *
+     * @return array{int, list<string>, list<string>, list<string>}
      */
     private function readFile(string $path, OffCacheUpdate $update): array
     {
@@ -179,6 +185,7 @@ class OffDailyUpdates extends Command
         $read = 0;
         $updated = [];
         $found = [];
+        $current = [];
 
         foreach (DeltaFiles::lines($path) as $line) {
             $read++;
@@ -206,11 +213,26 @@ class OffDailyUpdates extends Command
             match ($update->apply($row, $document, 'delta')) {
                 OffCacheResult::Updated => $updated[$barcode] = true,
                 OffCacheResult::Found => $found[$barcode] = true,
+                // The same version was already written, by an attempt whose queueing failed perhaps.
+                OffCacheResult::Older => $this->sameVersion($row, $document) ? $current[$barcode] = true : null,
                 default => null,
             };
         }
 
-        return [$read, array_map('strval', array_keys($updated)), array_map('strval', array_keys($found))];
+        $codes = fn (array $set): array => array_map('strval', array_keys($set));
+
+        return [$read, $codes($updated), $codes($found), $codes(array_diff_key($current, $updated, $found))];
+    }
+
+    /**
+     * @param  array<string, mixed>  $document
+     */
+    private function sameVersion(OffProduct $row, array $document): bool
+    {
+        $cached = $row->data['last_modified_t'] ?? null;
+        $read = $document['last_modified_t'] ?? null;
+
+        return is_numeric($cached) && is_numeric($read) && (int) $cached === (int) $read;
     }
 
     /**
@@ -222,11 +244,19 @@ class OffDailyUpdates extends Command
      */
     private function queueHouseholds(array $updated, array $found): int
     {
-        $propagated = $updated === [] ? collect() : Product::whereIn('barcode', $updated)
-            ->whereNotNull('off_completed_at')
-            ->whereIn('household_id', Household::query()->select('id'))
-            ->distinct()
-            ->pluck('household_id');
+        $updated = array_values(array_unique($updated));
+        $found = array_values(array_unique($found));
+
+        $propagated = collect();
+        foreach (array_chunk($updated, 500) as $codes) {
+            $propagated = $propagated->merge(
+                Product::whereIn('barcode', $codes)
+                    ->whereNotNull('off_completed_at')
+                    ->whereIn('household_id', Household::query()->select('id'))
+                    ->distinct()
+                    ->pluck('household_id'),
+            );
+        }
         PropagateOffProducts::dispatchForBarcodes($updated);
 
         $pending = collect();

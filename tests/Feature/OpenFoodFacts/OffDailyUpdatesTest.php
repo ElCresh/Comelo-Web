@@ -460,6 +460,120 @@ class OffDailyUpdatesTest extends TestCase
         Log::shouldNotHaveReceived('warning');
     }
 
+    private function breakTheQueue(): void
+    {
+        config([
+            'queue.connections.broken' => ['driver' => 'missing-driver'],
+            'queue.default' => 'broken',
+        ]);
+    }
+
+    public function test_a_file_whose_households_cannot_be_queued_is_not_recorded(): void
+    {
+        $this->cache();
+        $this->household('it', self::BARCODE, true);
+        $name = $this->dayFile();
+        $this->index([$name]);
+        $this->file($name, [$this->doc(self::BARCODE)]);
+        $this->breakTheQueue();
+        Log::spy();
+
+        $this->runCommand(1);
+
+        $this->assertSame(0, OffDeltaImport::count());
+        Log::shouldHaveReceived('error')->withArgs(fn ($message) => str_contains($message, $name))->once();
+    }
+
+    public function test_a_retry_after_a_queueing_failure_queues_the_households_again(): void
+    {
+        $this->cache();
+        $this->cache('1111111111111', found: false);
+        // Not in the file: it keeps the cutoff of the first run where it was.
+        $this->cache('3333333333333');
+        [$household] = $this->household('it', self::BARCODE, true);
+        [$pending] = $this->household('en', '1111111111111', false);
+        $name = $this->dayFile();
+        $this->index([$name]);
+        $this->file($name, [$this->doc(self::BARCODE), $this->doc('1111111111111')]);
+        $this->breakTheQueue();
+
+        $this->runCommand(1);
+        $this->assertSame('Yogurt greco', OffProduct::find(self::BARCODE)->data['product_name_it']);
+        $this->assertTrue(OffProduct::find('1111111111111')->found);
+
+        Queue::fake();
+        // A new fake: the body of the first answer was read already.
+        Http::swap(new Factory);
+        $this->index([$name]);
+        $this->file($name, [$this->doc(self::BARCODE), $this->doc('1111111111111')]);
+        $this->runCommand();
+
+        $import = OffDeltaImport::sole();
+        $this->assertSame(0, $import->products_updated);
+        $this->assertSame(2, $import->households_queued);
+        Queue::assertPushed(PropagateOffProducts::class, fn ($job) => $job->householdId === $household->id && $job->barcodes === [self::BARCODE]);
+        Queue::assertPushed(CompleteProducts::class, fn ($job) => $job->householdId === $pending->id);
+    }
+
+    public function test_an_older_document_is_not_queued_again(): void
+    {
+        Queue::fake();
+        $this->cache(data: ['last_modified_t' => 3000]);
+        $this->household('it', self::BARCODE, true);
+        $name = $this->dayFile();
+        $this->index([$name]);
+        $this->file($name, [$this->doc(self::BARCODE)]);
+
+        $this->runCommand();
+
+        $this->assertSame(0, OffDeltaImport::sole()->households_queued);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_many_updated_codes_are_queued_in_chunks(): void
+    {
+        Queue::fake();
+        $household = Household::factory()->create();
+        $docs = [];
+        foreach (range(1, 600) as $i) {
+            $code = str_pad((string) $i, 13, '0', STR_PAD_LEFT);
+            $this->cache($code);
+            $docs[] = $this->doc($code);
+        }
+        Product::factory()->create(['household_id' => $household->id, 'barcode' => '0000000000001', 'off_completed_at' => now()]);
+        Product::factory()->create(['household_id' => $household->id, 'barcode' => '0000000000600', 'off_completed_at' => now()]);
+        $name = $this->dayFile();
+        $this->index([$name]);
+        $this->file($name, $docs);
+
+        $this->runCommand();
+
+        $this->assertSame(600, OffDeltaImport::sole()->products_updated);
+        $this->assertSame(1, OffDeltaImport::sole()->households_queued);
+        Queue::assertPushed(PropagateOffProducts::class, 1);
+        Queue::assertPushed(PropagateOffProducts::class, fn ($job) => $job->householdId === $household->id
+            && collect($job->barcodes)->sort()->values()->all() === ['0000000000001', '0000000000600']);
+    }
+
+    public function test_the_download_has_a_connect_timeout_and_the_configured_total_timeout(): void
+    {
+        config(['comelo.off_delta_timeout' => 1234]);
+        $this->cache();
+        $name = $this->dayFile();
+        $this->index([$name]);
+        $options = [];
+        Http::fake([self::BASE.$name => function ($request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response(gzencode(json_encode($this->doc(self::BARCODE))."\n"));
+        }]);
+
+        $this->runCommand();
+
+        $this->assertSame(1234, $options['timeout']);
+        $this->assertSame(30, $options['connect_timeout']);
+    }
+
     /**
      * The scheduled event as built at the given time: the time window is read when the schedule is defined.
      */
@@ -481,6 +595,7 @@ class OffDailyUpdatesTest extends TestCase
         $this->assertSame('0 * * * *', $event->expression);
         $this->assertSame(0, Date::now($event->timezone)->utcOffset());
         $this->assertTrue($event->withoutOverlapping);
+        $this->assertSame(180, $event->expiresAt);
         $this->assertTrue($event->onOneServer);
 
         foreach (['2026-12-08 07:00:00' => false, '2026-12-08 08:00:00' => true, '2026-12-08 10:00:00' => true, '2026-12-08 12:00:00' => true, '2026-12-08 13:00:00' => false] as $time => $runs) {

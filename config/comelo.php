@@ -110,9 +110,12 @@ return [
     | Whether the cached products are updated every day from the delta files
     | of Open Food Facts (about 150 MiB downloaded a day at most). Needs the
     | scheduler and a queue worker. Turn it off to keep the cache as it is.
+    | The timeout is the longest a download of one file may take, in seconds.
     |
     */
 
     'off_daily_updates' => (bool) env('COMELO_OFF_DAILY_UPDATES', true),
+
+    'off_delta_timeout' => (int) env('COMELO_OFF_DELTA_TIMEOUT', 3600),
 
 ];

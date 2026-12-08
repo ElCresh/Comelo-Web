@@ -66,7 +66,11 @@ class PropagateOffProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
             return 0;
         }
 
-        $rows = self::completedProducts($barcodes)->distinct()->get(['household_id', 'barcode']);
+        // In chunks: a long list of codes would exceed the parameters a query may have.
+        $rows = collect();
+        foreach (array_chunk(array_values(array_unique($barcodes)), 500) as $codes) {
+            $rows = $rows->concat(self::completedProducts($codes)->distinct()->get(['household_id', 'barcode']));
+        }
 
         foreach ($rows->groupBy('household_id') as $householdId => $group) {
             self::dispatch((string) $householdId, $group->pluck('barcode')->unique()->values()->all())->afterCommit();
