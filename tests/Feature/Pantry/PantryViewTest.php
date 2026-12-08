@@ -240,6 +240,19 @@ class PantryViewTest extends TestCase
         $this->assertSame('caffe creme brulee', $this->pantryAt()->places[0]['rows'][0]->searchName);
     }
 
+    public function test_rows_carry_the_brand_and_search_it(): void
+    {
+        $this->item($this->product('Arrosto di suino', ['brand' => 'Lidl']));
+        $this->item($this->product('Pane', ['brand' => '']));
+
+        $rows = collect($this->pantryAt()->places[0]['rows'])->keyBy('name');
+
+        $this->assertSame('Lidl', $rows['Arrosto di suino']->brand);
+        $this->assertSame('arrosto di suino lidl', $rows['Arrosto di suino']->searchName);
+        $this->assertNull($rows['Pane']->brand);
+        $this->assertSame('pane', $rows['Pane']->searchName);
+    }
+
     public function test_items_that_differ_only_in_counts_pieces_are_two_rows(): void
     {
         $pesto = $this->product('Pesto', ['shape' => 'jar', 'package_description' => '2 x 190 g', 'units_per_package' => 2]);

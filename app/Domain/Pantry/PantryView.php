@@ -145,6 +145,7 @@ class PantryView
             product: $product,
             placeId: $first->place_id,
             name: $name,
+            brand: filled($product->brand) ? $product->brand : null,
             shape: $shape,
             count: $count,
             countsPieces: (bool) $first->counts_pieces,
@@ -156,7 +157,8 @@ class PantryView
             expiry: $expiry,
             urgency: $urgency,
             expiryLabel: $label,
-            searchName: PantryRow::searchKey($name),
+            // The brand is searched too: "lidl" finds the products of that brand.
+            searchName: PantryRow::searchKey(trim($name.' '.$product->brand)),
         );
     }
 

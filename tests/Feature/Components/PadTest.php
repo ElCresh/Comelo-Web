@@ -21,6 +21,14 @@ class PadTest extends TestCase
         $sheet->assertDontSee('<b>x</b>', false);
     }
 
+    public function test_pad_row_puts_the_brand_inside_the_name_and_escapes_it(): void
+    {
+        $this->blade('<x-comelo.pad-row name="Arrosto" :brand="$brand" urgency="later" />', ['brand' => '<i>Lidl</i>'])
+            ->assertSeeInOrder(['comelo-pad-row__name', 'Arrosto', 'comelo-pad-row__brand', '&lt;i&gt;Lidl&lt;/i&gt;', 'comelo-pad-row__quantity'], false);
+
+        $this->blade('<x-comelo.pad-row name="Pane" urgency="later" />')->assertDontSee('comelo-pad-row__brand', false);
+    }
+
     public function test_place_tab_reflects_place_type(): void
     {
         $freezer = new Place(['id' => 'f1', 'name' => 'Freezer', 'type' => 'freezer']);

@@ -607,6 +607,12 @@ button.comelo-pad-row__main:hover {
     white-space: nowrap;
 }
 
+.comelo-pad-row__brand {
+    margin-left: 0.25rem;
+    color: var(--comelo-color-ink-muted);
+    font-size: 0.8125rem;
+}
+
 .comelo-pad-row__quantity,
 .comelo-pad-row__due {
     flex: none;

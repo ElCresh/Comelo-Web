@@ -263,6 +263,7 @@ new class extends Component {
                                 <x-comelo.pad-row
                                     wire:key="row-{{ $row->key }}"
                                     :name="$row->name"
+                                    :brand="$row->brand"
                                     :quantity="$row->quantity"
                                     :urgency="$row->urgency"
                                     :expiry-label="$row->expiryLabel"

@@ -25,6 +25,7 @@ final readonly class PantryRow
         public Product $product,
         public string $placeId,
         public string $name,
+        public ?string $brand,
         public string $shape,
         public int $count,
         public bool $countsPieces,

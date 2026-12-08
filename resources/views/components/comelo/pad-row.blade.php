@@ -1,5 +1,6 @@
 @props([
     'name',
+    'brand' => null,
     'quantity' => null,
     'expiryLabel' => null,
     'urgency' => null,
@@ -20,7 +21,8 @@
         @if ($href) href="{{ $href }}" @elseif ($action) type="button" wire:click="{{ $action }}" @endif
         class="comelo-pad-row__main {{ $tag !== 'div' ? 'comelo-focus' : '' }}"
     >
-        <span class="comelo-pad-row__name">{{ $name }}</span>
+        {{-- The brand sits inside the name, so a long name cuts the brand first. --}}
+        <span class="comelo-pad-row__name">{{ $name }}@if (filled($brand)) <span class="comelo-pad-row__brand">{{ $brand }}</span>@endif</span>
         <span class="comelo-pad-row__quantity">{{ $quantity }}</span>
         <span class="comelo-pad-row__due">{{ $due }}</span>
     </{{ $tag }}>
