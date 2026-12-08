@@ -85,6 +85,49 @@ class CompleteProductsTest extends TestCase
         Carbon::setTestNow();
     }
 
+    private function multipack(string $quantity): PromiseInterface
+    {
+        return Http::response(['status' => 1, 'product' => [
+            'code' => self::BARCODE,
+            'product_name' => 'Yogurt',
+            'quantity' => $quantity,
+        ]]);
+    }
+
+    public function test_completion_fills_units_per_package_from_the_quantity(): void
+    {
+        Http::fake([self::OFF => $this->multipack('4 x 125 g')]);
+        $household = Household::factory()->create();
+        $product = $this->product($household);
+
+        $this->complete($household);
+
+        $this->assertSame(4, $product->fresh()->units_per_package);
+        $this->assertSame('4 x 125 g', $product->fresh()->package_description);
+    }
+
+    public function test_completion_leaves_an_explicit_1(): void
+    {
+        Http::fake([self::OFF => $this->multipack('4 x 125 g')]);
+        $household = Household::factory()->create();
+        $product = $this->product($household, ['units_per_package' => 1]);
+
+        $this->complete($household);
+
+        $this->assertSame(1, $product->fresh()->units_per_package);
+    }
+
+    public function test_completion_writes_nothing_when_the_quantity_is_not_a_multipack(): void
+    {
+        Http::fake([self::OFF => $this->multipack('500 g')]);
+        $household = Household::factory()->create();
+        $product = $this->product($household);
+
+        $this->complete($household);
+
+        $this->assertNull($product->fresh()->units_per_package);
+    }
+
     public function test_not_found_leaves_product_to_retry(): void
     {
         Http::fake([self::OFF => Http::response('', 404)]);

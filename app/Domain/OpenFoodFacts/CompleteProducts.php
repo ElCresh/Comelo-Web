@@ -2,6 +2,7 @@
 
 namespace App\Domain\OpenFoodFacts;
 
+use App\Domain\PackageQuantity;
 use App\Domain\Sync\Sequence;
 use App\Models\Household;
 use App\Models\Product;
@@ -117,6 +118,8 @@ class CompleteProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
                 'brand' => $fields['brand'],
                 'package_description' => $fields['quantity'],
                 'off_shape' => $fields['shape'],
+                // Only a multipack ever gives a value: a quantity that is not one leaves it null.
+                'units_per_package' => PackageQuantity::units($fields['quantity']),
             ];
 
             foreach ($values as $column => $value) {
