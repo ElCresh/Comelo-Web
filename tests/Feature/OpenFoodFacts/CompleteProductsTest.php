@@ -457,6 +457,22 @@ class CompleteProductsTest extends TestCase
         $this->assertSame('Spaghetti no. 5', $product->off_values['name']);
     }
 
+    public function test_an_english_name_given_as_a_fallback_is_remembered_in_the_language_of_the_sync(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 1, 'product' => [
+            'code' => self::BARCODE, 'product_name_en' => 'Fischstäbchen',
+        ]])]);
+        $household = Household::factory()->create();
+        $household->members()->attach(User::factory()->create(['locale' => 'it'])->getKey(), ['role' => 'owner', 'joined_at' => now()]);
+        $product = $this->product($household);
+
+        (new CompleteProducts($household->id, 1, 'it'))->handle(app(Lookup::class), app(Sequence::class));
+
+        // When OFF adds the Italian name, the next update brings it.
+        $this->assertSame('Fischstäbchen', $product->fresh()->name);
+        $this->assertSame('it', $product->fresh()->off_values['locale']);
+    }
+
     public function test_not_found_leaves_no_remembered_values(): void
     {
         Http::fake([self::OFF => Http::response(['status' => 0])]);

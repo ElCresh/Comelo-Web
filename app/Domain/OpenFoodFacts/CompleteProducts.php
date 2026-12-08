@@ -171,7 +171,7 @@ class CompleteProducts implements ShouldBeUniqueUntilProcessing, ShouldQueue
             }
 
             // After the fill: a field equal to the Open Food Facts value is remembered, written here or not.
-            $product->off_values = OffValues::remember($product, $found, [$this->locale ?? App::getLocale(), 'it', 'en', 'es']);
+            $product->off_values = OffValues::remember($product, $found, array_values(array_unique([$this->locale ?? App::getLocale(), ...OffValues::householdLocales($this->householdId)])));
             $product->off_completed_at = Date::now();
             $product->seq = $sequence->next($household);
             $product->save();

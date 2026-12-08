@@ -5,6 +5,7 @@ namespace App\Domain\OpenFoodFacts;
 use App\Domain\PackageQuantity;
 use App\Models\OffProduct;
 use App\Models\Product;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The values a catalog product received from Open Food Facts, kept in products.off_values:
@@ -87,6 +88,27 @@ final class OffValues
         }
 
         return $values;
+    }
+
+    /**
+     * The languages a name of the household was completed in: those of its members, the owner's
+     * first, then by the time they joined. Other languages are not tried, so an English name
+     * in a household that reads only Italian counts as the fallback of the Italian one.
+     *
+     * @return list<string>
+     */
+    public static function householdLocales(string $householdId): array
+    {
+        return DB::table('household_members')
+            ->join('users', 'users.id', '=', 'household_members.user_id')
+            ->where('household_members.household_id', $householdId)
+            ->orderByRaw("case when household_members.role = 'owner' then 0 else 1 end")
+            ->orderBy('household_members.joined_at')
+            ->pluck('users.locale')
+            ->filter(fn (mixed $locale): bool => is_string($locale) && $locale !== '')
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**

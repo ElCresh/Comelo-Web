@@ -63,18 +63,7 @@ class RememberOffValues extends Command
      */
     private function rememberHousehold(Household $household, array &$corrected): int
     {
-        // The languages of the members, the owner's first: a name was completed in one of them.
-        $locales = DB::table('household_members')
-            ->join('users', 'users.id', '=', 'household_members.user_id')
-            ->where('household_members.household_id', $household->getKey())
-            ->orderByRaw("case when household_members.role = 'owner' then 0 else 1 end")
-            ->orderBy('household_members.joined_at')
-            ->pluck('users.locale')
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-        $locales = $locales === [] ? [config('app.fallback_locale', 'en')] : $locales;
+        $locales = OffValues::householdLocales($household->getKey()) ?: [config('app.fallback_locale', 'en')];
 
         return DB::transaction(function () use ($household, $locales, &$corrected): int {
             // Under the lock, like the completion: a sync that changed a product has finished.
