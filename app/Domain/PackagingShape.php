@@ -11,6 +11,13 @@ use App\Domain\Contract\Contract;
 final class PackagingShape
 {
     /**
+     * Every shape the contract allows.
+     *
+     * @var list<string>
+     */
+    public const SHAPES = ['jar', 'bottle', 'can', 'box', 'carton', 'bag', 'tray', 'egg-carton', 'generic'];
+
+    /**
      * @var array{packaging_shapes: array<string, string>, categories: array<string, string>}|null
      */
     private static ?array $map = null;

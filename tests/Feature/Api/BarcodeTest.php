@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\OpenFoodFacts\OffCorrections;
 use App\Models\OffProduct;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -72,6 +73,30 @@ class BarcodeTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/api/v2/product/8076809513753')
             && str_contains($request->url(), 'fields=code%2Cproduct_name%2Cproduct_name_it%2Cproduct_name_en%2Cproduct_name_es%2Cbrands%2Cquantity%2Cpackagings%2Cpackaging_shapes_tags%2Ccategories_tags'));
+    }
+
+    public function test_barcode_lookup_returns_corrected_values(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 1, 'product' => [
+            'code' => '8076809513753',
+            'product_name' => 'Joghurt',
+            'brands' => 'LIDL',
+            'quantity' => '500 g',
+            'packagings' => [['shape' => 'en:box']],
+        ]])]);
+        $this->getJson('/api/v1/barcodes/8076809513753')->assertOk();
+        $admin = User::factory()->create();
+        $corrections = new OffCorrections;
+        $product = OffProduct::find('8076809513753');
+        $corrections->correct($product, 'brands', 'Milbona', $admin);
+        $corrections->correct($product, 'quantity', null, $admin);
+        $corrections->correct($product, 'shape', 'jar', $admin);
+
+        $response = $this->getJson('/api/v1/barcodes/8076809513753');
+
+        $response->assertOk()->assertJson(['brand' => 'Milbona', 'quantity' => null, 'shape' => 'jar', 'name' => 'Joghurt']);
+        $this->assertMatchesContract($response, 'get', '/barcodes/{code}');
+        Http::assertSentCount(1);
     }
 
     public function test_the_name_is_in_the_language_of_the_person_then_english_then_the_main_one(): void

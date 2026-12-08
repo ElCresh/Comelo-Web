@@ -2,7 +2,6 @@
 
 namespace App\Domain\OpenFoodFacts;
 
-use App\Domain\PackagingShape;
 use App\Models\OffProduct;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Date;
@@ -45,7 +44,8 @@ class Lookup
     }
 
     /**
-     * The proposal for the product fields, with the texts cut to the length of the columns
+     * The proposal for the product fields (Open Food Facts data with the corrections of the
+     * administrators on top), with the texts cut to the length of the columns
      * they fill. The name is in [locale] (by default the one of the request), else in English,
      * else in the main language of the product.
      *
@@ -53,22 +53,17 @@ class Lookup
      */
     public static function fields(OffProduct $product, ?string $locale = null): array
     {
-        $data = $product->found ? ($product->data ?? []) : [];
-
-        $shapes = [];
-        foreach ($data['packagings'] ?? [] as $packaging) {
-            if (is_array($packaging) && is_string($packaging['shape'] ?? null)) {
-                $shapes[] = $packaging['shape'];
-            }
-        }
-
+        $data = OffCorrections::effectiveData($product);
         $categories = array_values(array_filter($data['categories_tags'] ?? [], is_string(...)));
+        $shape = $product->found
+            ? (array_key_exists('shape', $data) ? $data['shape'] : OffCorrections::derivedShape($data))
+            : null;
 
         return [
             'name' => self::name($data, $locale ?? App::getLocale()),
             'brand' => self::text($data['brands'] ?? null, 100),
             'quantity' => self::text($data['quantity'] ?? null, 50),
-            'shape' => $product->found ? PackagingShape::fromOpenFoodFacts($shapes, $categories) : null,
+            'shape' => $shape,
             'categories' => $categories,
         ];
     }

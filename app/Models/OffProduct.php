@@ -21,6 +21,8 @@ class OffProduct extends Model
         return [
             'found' => 'boolean',
             'data' => 'array',
+            'overrides' => 'array',
+            'reviewed_at' => 'datetime',
             'fetched_at' => 'datetime',
         ];
     }

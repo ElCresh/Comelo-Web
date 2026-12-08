@@ -4,8 +4,10 @@ namespace Tests\Feature\OpenFoodFacts;
 
 use App\Domain\OpenFoodFacts\CompleteProducts;
 use App\Domain\OpenFoodFacts\Lookup;
+use App\Domain\OpenFoodFacts\OffCorrections;
 use App\Domain\Sync\Sequence;
 use App\Models\Household;
+use App\Models\OffProduct;
 use App\Models\Product;
 use App\Models\User;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -51,6 +53,26 @@ class CompleteProductsTest extends TestCase
     private function complete(Household $household): void
     {
         (new CompleteProducts($household->id))->handle(app(Lookup::class), app(Sequence::class));
+    }
+
+    public function test_completion_copies_corrected_values(): void
+    {
+        Http::fake([self::OFF => $this->found()]);
+        $household = Household::factory()->create();
+        $product = $this->product($household);
+        app(Lookup::class)->find(self::BARCODE);
+        $admin = User::factory()->create();
+        $corrections = new OffCorrections;
+        $off = OffProduct::find(self::BARCODE);
+        $corrections->correct($off, 'brands', 'Milbona', $admin);
+        $corrections->correct($off, 'quantity', '6 x 125 g', $admin);
+
+        $this->complete($household);
+
+        $product->refresh();
+        $this->assertSame('Milbona', $product->brand);
+        $this->assertSame('6 x 125 g', $product->package_description);
+        $this->assertSame(6, $product->units_per_package);
     }
 
     public function test_completes_only_null_fields_once_with_new_seq(): void
