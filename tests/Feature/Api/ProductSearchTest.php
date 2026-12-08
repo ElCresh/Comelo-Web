@@ -31,7 +31,7 @@ class ProductSearchTest extends TestCase
                 'categories' => ['en:yogurts'],
             ],
             // Restricted-circulation code: never a product barcode.
-            ['code' => '00000024', 'product_name' => 'Yogurt from the counter'],
+            ['code' => '2012345678906', 'product_name' => 'Yogurt from the counter'],
             // No name in any language.
             ['code' => '8076809513753', 'brands' => ['xx:somebody']],
             ['code' => '76808005', 'product_name' => 'Plain yogurt'],

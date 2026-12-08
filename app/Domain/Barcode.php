@@ -3,8 +3,9 @@
 namespace App\Domain;
 
 /**
- * Barcode rules: EAN-8, UPC-A and EAN-13 are normalized to 13 digits; restricted-circulation
- * codes (in-store, variable-weight) are never product barcodes.
+ * Barcode rules: EAN-8, UPC-A and EAN-13 are normalized to 13 digits. EAN-8 codes are never
+ * restricted (store brands use them); 12 and 13 digit restricted-circulation codes (in-store,
+ * variable-weight) are never product barcodes.
  */
 final class Barcode
 {
@@ -19,9 +20,8 @@ final class Barcode
         }
 
         $normalized = str_pad($code, 13, '0', STR_PAD_LEFT);
-        if ($length === 8) {
-            $restricted = $code[0] === '0' || $code[0] === '2';
-        } else {
+        $restricted = false;
+        if ($length !== 8) {
             $prefix = (int) substr($normalized, 0, 2);
             $restricted = $prefix === 2 || $prefix === 4 || ($prefix >= 20 && $prefix <= 29);
         }

@@ -28,7 +28,7 @@ class SearchTest extends TestCase
                 'categories' => ['en:sauces', 'en:pestos'],
             ],
             // Restricted-circulation code: never a product barcode.
-            ['code' => '00000024', 'product_name' => 'Croccante'],
+            ['code' => '2012345678906', 'product_name' => 'Croccante'],
             // No name in any language.
             ['code' => '4006381333931', 'brands' => ['xx:somebody']],
             [

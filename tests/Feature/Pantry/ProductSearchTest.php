@@ -134,7 +134,7 @@ class ProductSearchTest extends TestCase
 
         $this->assertFalse($this->find('pe')->external);
         $this->assertFalse($this->find('12345')->external);
-        $this->assertFalse($this->find('00000024')->external);
+        $this->assertFalse($this->find('2012345678906')->external);
         Http::assertNothingSent();
     }
 
