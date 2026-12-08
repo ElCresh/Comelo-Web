@@ -27,5 +27,8 @@
 
         // While the appearance is 'system', follow the device.
         media.addEventListener('change', apply);
+
+        // wire:navigate copies the attributes of the new <html>, which carries no "dark" class for 'system'.
+        document.addEventListener('livewire:navigated', apply);
     })();
 </script>
