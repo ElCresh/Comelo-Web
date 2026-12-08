@@ -104,6 +104,30 @@ class AccountMailTest extends TestCase
         $this->assertStringNotContainsString('Laravel', $html);
     }
 
+    public function test_verification_mail_reaches_each_user_in_their_language(): void
+    {
+        VerifyEmail::createUrlUsing(fn () => 'https://comeloapp.com/email/verify/1/hash');
+
+        try {
+            User::factory()->make(['id' => 1, 'locale' => 'it'])->notify(new VerifyEmail);
+            $italian = $this->lastEmail();
+
+            User::factory()->make(['id' => 2, 'locale' => 'en'])->notify(new VerifyEmail);
+            $english = $this->lastEmail();
+        } finally {
+            VerifyEmail::createUrlUsing(null);
+        }
+
+        $this->assertSame('Verifica il tuo indirizzo email', $italian->getSubject());
+        $this->assertStringContainsString('Fai clic sul pulsante', $italian->getHtmlBody());
+        $this->assertStringContainsString('Il team di Comelo', $italian->getTextBody());
+
+        $this->assertSame('Verify your email address', $english->getSubject());
+        $this->assertStringContainsString('Please click the button below', $english->getHtmlBody());
+        $this->assertStringContainsString('The Comelo team', $english->getTextBody());
+        $this->assertSame('en', App::getLocale());
+    }
+
     private function lastEmail(): Email
     {
         /** @var SentMessage|null $sent */
