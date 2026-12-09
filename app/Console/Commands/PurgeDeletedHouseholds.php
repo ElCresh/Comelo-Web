@@ -16,15 +16,24 @@ class PurgeDeletedHouseholds extends Command
 
     public const RETENTION_DAYS = 30;
 
-    /** Child tables in deletion order: references go before the rows they point to. */
+    /** Rows deleted per statement, each batch in its own transaction. */
+    public const BATCH_SIZE = 1000;
+
+    public static int $batchSize = self::BATCH_SIZE;
+
+    /**
+     * Child tables in deletion order (references go before the rows they point to), each with the
+     * column that, together with household_id, identifies a row: the primary key, or the other half
+     * of a composite one.
+     */
     private const CHILD_TABLES = [
-        'items',
-        'product_aliases',
-        'products',
-        'places',
-        'operations',
-        'household_invitations',
-        'household_members',
+        'items' => 'id',
+        'product_aliases' => 'old_product_id',
+        'products' => 'id',
+        'places' => 'id',
+        'operations' => 'id',
+        'household_invitations' => 'id',
+        'household_members' => 'user_id',
     ];
 
     public function handle(): int
@@ -38,13 +47,7 @@ class PurgeDeletedHouseholds extends Command
                 foreach ($households as $household) {
                     // One household that cannot be removed must not keep the others forever.
                     try {
-                        DB::transaction(function () use ($household) {
-                            foreach (self::CHILD_TABLES as $table) {
-                                DB::table($table)->where('household_id', $household->id)->delete();
-                            }
-
-                            $household->forceDelete();
-                        });
+                        $this->purge($household);
                         $purged++;
                     } catch (Throwable $e) {
                         $failed++;
@@ -63,5 +66,32 @@ class PurgeDeletedHouseholds extends Command
         $this->info("Purged {$purged} deleted household(s).");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Deletes the household's rows in short transactions, so a large household does not hold locks
+     * for long. The household is already soft-deleted, so the app never sees the partial state, and
+     * a purge cut short is finished by the next run.
+     */
+    private function purge(Household $household): void
+    {
+        foreach (self::CHILD_TABLES as $table => $key) {
+            do {
+                $keys = DB::table($table)
+                    ->where('household_id', $household->id)
+                    ->limit(static::$batchSize)
+                    ->pluck($key)
+                    ->all();
+
+                if ($keys !== []) {
+                    DB::transaction(fn () => DB::table($table)
+                        ->where('household_id', $household->id)
+                        ->whereIn($key, $keys)
+                        ->delete());
+                }
+            } while (count($keys) === static::$batchSize);
+        }
+
+        DB::transaction(fn () => $household->forceDelete());
     }
 }
