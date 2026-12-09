@@ -1553,6 +1553,11 @@ a.fi-breadcrumbs-item-label:hover {
     white-space: nowrap;
 }
 
+/* Without a mark column the margin stays blank: the writing starts right of the red rule. */
+.admin-table > :is(thead, tbody) > tr > :first-child:not(.admin-select) {
+    padding-left: calc(var(--comelo-pad-margin) + 0.625rem);
+}
+
 .admin-table .admin-select {
     width: var(--comelo-pad-margin);
     min-width: var(--comelo-pad-margin);
