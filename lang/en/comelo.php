@@ -160,4 +160,18 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Administration panel
+    |--------------------------------------------------------------------------
+    |
+    | Texts whose English collides with another meaning in the JSON translations.
+    |
+    */
+
+    'admin' => [
+        // The filter choice listing the codes sent to Open Food Facts (plural in Italian).
+        'sent_filter' => 'Sent',
+    ],
+
 ];

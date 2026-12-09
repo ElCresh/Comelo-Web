@@ -128,4 +128,25 @@ class UnknownBarcodesTest extends TestCase
         $this->assertStringNotContainsString($household->id, $json);
         $this->assertStringNotContainsString('Casa Segreta', $json);
     }
+
+    public function test_the_sent_filter_lists_sent_codes_even_when_off_knows_them(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->unknown('8000000000011', found: true);
+        $this->product(Household::factory()->create(), '8000000000011');
+        $this->product(Household::factory()->create(), '8000000000011');
+        OffContribution::create(['barcode' => '8000000000011', 'status' => OffContribution::SENT, 'decided_by' => $admin->id, 'decided_at' => now()]);
+        OffContribution::create(['barcode' => '8000000000028', 'status' => OffContribution::ALREADY_ON_OFF, 'decided_by' => $admin->id, 'decided_at' => now()]);
+        $this->unknown('8000000000035');
+        $this->product(Household::factory()->create(), '8000000000035');
+        OffContribution::create(['barcode' => '8000000000035', 'status' => OffContribution::FAILED, 'decided_by' => $admin->id, 'decided_at' => now()]);
+
+        $rows = UnknownBarcodes::query(UnknownBarcodes::SENT_FILTER)->orderBy('barcode')->get();
+
+        $this->assertSame(['8000000000011', '8000000000028'], $rows->pluck('barcode')->all());
+        $this->assertSame([2, 0], $rows->map(fn ($row): int => (int) $row->household_count)->all());
+        $this->assertSame([OffContribution::SENT, OffContribution::ALREADY_ON_OFF], $rows->pluck('status')->all());
+        $this->assertEqualsCanonicalizing(['barcode', 'household_count', 'status'], array_keys($rows[0]->toArray()));
+        $this->assertSame(['8000000000035'], UnknownBarcodes::query(null)->pluck('barcode')->all());
+    }
 }

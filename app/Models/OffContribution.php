@@ -40,6 +40,26 @@ class OffContribution extends Model
         ];
     }
 
+    /**
+     * Queues the contribution with the reviewed values if it is still in the status $from, in one
+     * conditional update: of two requests for the same code only one succeeds.
+     *
+     * @param  array{name: ?string, lang: string, brand: ?string, quantity: ?string}  $values
+     */
+    public static function claimForSending(string $barcode, string $from, array $values, int $decidedBy): bool
+    {
+        return self::whereKey($barcode)
+            ->where('status', $from)
+            ->update([
+                'status' => self::QUEUED,
+                'sent_values' => json_encode($values),
+                'decided_by' => $decidedBy,
+                'decided_at' => now(),
+                'error' => null,
+                'write_attempted_at' => null,
+            ]) === 1;
+    }
+
     /** Whether an Open Food Facts account is configured to send products. */
     public static function canSend(): bool
     {
