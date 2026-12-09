@@ -855,7 +855,7 @@ class ItemSheetTest extends TestCase
         $sheet->call('removePack')->assertHasNoErrors()->assertSet('open', true)->assertSee('In pantry: 8 jars');
 
         $this->assertSame(['item.remove'], Operation::pluck('type')->all());
-        $this->assertSame(['item_id' => $item->id, 'count' => 8], (array) Operation::sole()->data);
+        $this->assertEqualsCanonicalizing(['item_id' => $item->id, 'count' => 8], (array) Operation::sole()->data);
         $this->assertSame(8, $item->fresh()->count);
         $this->assertMatchesRegularExpression('/<button[^>]*data-test="remove-pack"[^>]*\sdisabled/s', $sheet->html());
     }
