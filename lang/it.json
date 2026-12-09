@@ -454,5 +454,9 @@
     "Last used :time": "Ultimo uso: :time",
     "Disconnect": "Disconnetti",
     "Disconnect this device?": "Disconnettere questo dispositivo?",
-    "Disconnect :name? The phone goes back to the sign-in screen. Changes not synced yet stay on the phone until the next sign-in.": "Disconnettere :name? Il telefono tornerà alla schermata di accesso. Le modifiche non ancora sincronizzate restano sul telefono fino al prossimo accesso."
+    "Disconnect :name? The phone goes back to the sign-in screen. Changes not synced yet stay on the phone until the next sign-in.": "Disconnettere :name? Il telefono tornerà alla schermata di accesso. Le modifiche non ancora sincronizzate restano sul telefono fino al prossimo accesso.",
+    "In pantry: :quantity": "In dispensa: :quantity",
+    ":count pack|:count packs": ":count confezione|:count confezioni",
+    "Add one pack": "Aggiungi una confezione",
+    "Remove one pack": "Togli una confezione"
 }

@@ -796,4 +796,177 @@ class ItemSheetTest extends TestCase
         $this->assertSame($target->id, Operation::sole()->data->target_item_id);
         $this->assertSame(5, $target->fresh()->count);
     }
+
+    /**
+     * A line of jars of a product with $units jars per pack.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function jars(int $count, ?int $units = 8, array $attributes = []): Item
+    {
+        return $this->item($attributes + [
+            'product_id' => $this->multipack(['units_per_package' => $units])->id,
+            'count' => $count,
+            'counts_pieces' => true,
+        ]);
+    }
+
+    public function test_the_correction_line_shows_the_quantity_and_adds_one_pack_of_pieces(): void
+    {
+        $item = $this->jars(8);
+
+        $html = $this->sheet($item->id)
+            ->assertSee('In pantry: 8 jars')
+            ->call('addPack')
+            ->assertHasNoErrors()
+            ->assertSet('open', true)
+            ->assertSee('In pantry: 16 jars')
+            ->assertDispatched('pantry-changed')
+            ->html();
+
+        $operation = Operation::sole();
+        $this->assertSame('item.add', $operation->type);
+        $this->assertSame($item->id, $operation->data->item_id);
+        $this->assertSame($item->product_id, $operation->data->product_id);
+        $this->assertSame($this->fridge->id, $operation->data->place_id);
+        $this->assertSame(8, $operation->data->count);
+        $this->assertSame(16, $item->fresh()->count);
+        $this->assertSame(1, Item::count());
+
+        // The sheet's counter now goes up to the new count.
+        $this->assertStringContainsString('max="16"', $html);
+    }
+
+    public function test_removing_one_pack_is_disabled_at_one_pack_or_less(): void
+    {
+        $item = $this->jars(8);
+
+        $this->assertMatchesRegularExpression('/<button[^>]*data-test="remove-pack"[^>]*\sdisabled/s', $this->sheet($item->id)->html());
+        $this->sheet($item->id)->call('removePack')->assertSet('open', true);
+
+        $this->assertSame(0, Operation::count());
+        $this->assertSame(8, $item->fresh()->count);
+
+        $item->forceFill(['count' => 16])->save();
+
+        $sheet = $this->sheet($item->id);
+        $this->assertDoesNotMatchRegularExpression('/<button[^>]*data-test="remove-pack"[^>]*\sdisabled/s', $sheet->html());
+
+        $sheet->call('removePack')->assertHasNoErrors()->assertSet('open', true)->assertSee('In pantry: 8 jars');
+
+        $this->assertSame(['item.remove'], Operation::pluck('type')->all());
+        $this->assertSame(['item_id' => $item->id, 'count' => 8], (array) Operation::sole()->data);
+        $this->assertSame(8, $item->fresh()->count);
+        $this->assertMatchesRegularExpression('/<button[^>]*data-test="remove-pack"[^>]*\sdisabled/s', $sheet->html());
+    }
+
+    public function test_two_quick_removals_never_take_the_last_pack(): void
+    {
+        $item = $this->jars(16);
+
+        $this->sheet($item->id)->call('removePack')->call('removePack')->assertSet('open', true);
+
+        $this->assertSame(1, Operation::count());
+        $this->assertSame(8, $item->fresh()->count);
+        $this->assertNull($item->fresh()->closed_at);
+    }
+
+    public function test_a_pack_item_steps_by_one(): void
+    {
+        $item = $this->item(['product_id' => $this->multipack()->id, 'count' => 2]);
+
+        $sheet = $this->sheet($item->id)->assertSee('In pantry: 2 packs')
+            ->call('addPack')->assertSee('In pantry: 3 packs');
+        $this->assertSame(3, $item->fresh()->count);
+
+        $sheet->call('removePack')->call('removePack')->assertSee('In pantry: 1 pack');
+        $this->assertSame(1, $item->fresh()->count);
+
+        // One pack is the least: "−" does nothing more.
+        $sheet->call('removePack');
+        $this->assertSame(1, $item->fresh()->count);
+        $this->assertEqualsCanonicalizing(['item.add', 'item.remove', 'item.remove'], Operation::pluck('type')->all());
+        $this->assertSame([1, 1, 1], Operation::all()->map(fn (Operation $operation): int => $operation->data->count)->all());
+    }
+
+    public function test_pieces_without_a_pack_size_step_by_one(): void
+    {
+        $undecided = $this->jars(3, null);
+        $single = $this->jars(3, 1, ['expiry_date' => '2026-12-30']);
+
+        $this->sheet($undecided->id)->call('addPack');
+        $this->assertSame(4, $undecided->fresh()->count);
+        $this->sheet($undecided->id)->call('removePack');
+        $this->assertSame(3, $undecided->fresh()->count);
+
+        $this->sheet($single->id)->call('removePack');
+        $this->assertSame(2, $single->fresh()->count);
+    }
+
+    public function test_pieces_not_a_multiple_of_the_pack(): void
+    {
+        $item = $this->jars(5);
+
+        $sheet = $this->sheet($item->id);
+        $this->assertMatchesRegularExpression('/<button[^>]*data-test="remove-pack"[^>]*\sdisabled/s', $sheet->html());
+
+        $sheet->call('removePack');
+        $this->assertSame(5, $item->fresh()->count);
+
+        $sheet->call('addPack')->assertSee('In pantry: 13 jars');
+        $this->assertSame(13, $item->fresh()->count);
+        $this->assertSame(['item.add'], Operation::pluck('type')->all());
+    }
+
+    public function test_a_row_of_two_identical_items_loses_one_pack_in_total(): void
+    {
+        $older = $this->jars(8, 8, ['created_at' => now()->subDays(2)]);
+        $newer = $this->item(['product_id' => $older->product_id, 'count' => 8, 'counts_pieces' => true, 'created_at' => now()->subDay()]);
+
+        $this->sheet($older->id)->assertSee('In pantry: 16 jars')
+            ->call('removePack')->assertSet('open', true)->assertSee('In pantry: 8 jars');
+
+        $this->assertSame(8, (int) Item::whereNull('closed_at')->sum('count'));
+        $this->assertSame($older->id, Operation::sole()->data->item_id);
+    }
+
+    public function test_an_opened_item_has_no_correction_line(): void
+    {
+        $item = $this->item(['count' => 1, 'opened_on' => '2026-12-05']);
+
+        $this->sheet($item->id)
+            ->assertDontSee('In pantry:')
+            ->assertDontSeeHtml('data-test="add-pack"')
+            ->assertDontSeeHtml('data-test="remove-pack"')
+            ->call('addPack')
+            ->call('removePack');
+
+        $this->assertSame(0, Operation::count());
+        $this->assertSame(1, $item->fresh()->count);
+    }
+
+    public function test_the_correction_buttons_say_what_they_do(): void
+    {
+        $item = $this->jars(16);
+
+        $html = $this->sheet($item->id)->html();
+
+        $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Remove one pack"[^>]*data-test="remove-pack"[^>]*wire:loading.attr="disabled"/s', $html);
+        $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Add one pack"[^>]*data-test="add-pack"[^>]*wire:loading.attr="disabled"/s', $html);
+        $this->assertMatchesRegularExpression('/data-test="correction"[^>]*x-show="\$wire.mode === \'actions\'"/', $html);
+        $this->assertMatchesRegularExpression('/aria-live="polite"[^>]*>In pantry: 16 jars</', $html);
+    }
+
+    public function test_the_correction_line_reads_in_italian(): void
+    {
+        $jars = $this->jars(16);
+        $packs = $this->item(['product_id' => $this->multipack()->id, 'count' => 2, 'expiry_date' => '2026-12-30']);
+        app()->setLocale('it');
+
+        $this->sheet($jars->id)
+            ->assertSee('In dispensa: 16 vasetti')
+            ->assertSeeHtml('aria-label="Aggiungi una confezione"')
+            ->assertSeeHtml('aria-label="Togli una confezione"');
+        $this->sheet($packs->id)->assertSee('In dispensa: 2 confezioni');
+    }
 }

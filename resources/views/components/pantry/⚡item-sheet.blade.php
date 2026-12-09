@@ -219,6 +219,44 @@ new class extends Component {
     }
 
     /**
+     * Adds one whole pack to the oldest item of the line: N pieces for a line of pieces, one
+     * package otherwise. The sheet stays open on the new count.
+     */
+    public function addPack(): void
+    {
+        [$household, $row] = $this->current();
+
+        if ($row === null || $row->opened) {
+            return;
+        }
+
+        $this->apply($household, [['type' => 'item.add', 'data' => [
+            'item_id' => $row->oldest()->getKey(),
+            'product_id' => $row->product->getKey(),
+            'place_id' => $row->placeId,
+            'count' => self::packStep($row),
+        ]]], [], keepOpen: true);
+    }
+
+    /**
+     * Removes one whole pack from the line, oldest item first. Decided on the line as it is
+     * now, so that a second quick tap never takes the last pack. The sheet stays open.
+     */
+    public function removePack(): void
+    {
+        [$household, $row] = $this->current();
+
+        if ($row === null || $row->opened || $row->count <= self::packStep($row)) {
+            return;
+        }
+
+        $this->apply($household, [['type' => 'item.remove', 'data' => [
+            'item_id' => $row->oldest()->getKey(),
+            'count' => self::packStep($row),
+        ]]], [], keepOpen: true);
+    }
+
+    /**
      * Asks to confirm splitting the packages of the line into pieces; nothing is changed yet.
      */
     public function askSplit(): void
@@ -459,8 +497,9 @@ new class extends Component {
      * @param  list<array{type: string, data: array<string, mixed>}>  $operations
      * @param  array<string, string>  $fieldMap  Contract path => form field, for contract errors.
      * @param  array<string, string>  $reasonFields  Rejection reason => form field it is shown on.
+     * @param  bool  $keepOpen  The sheet stays open on the line as it is now, whatever the outcome.
      */
-    protected function apply(Household $household, array $operations, array $fieldMap, bool $keepOpenWhenRejected = false, array $reasonFields = []): void
+    protected function apply(Household $household, array $operations, array $fieldMap, bool $keepOpenWhenRejected = false, array $reasonFields = [], bool $keepOpen = false): void
     {
         $this->resetErrorBag();
 
@@ -498,9 +537,46 @@ new class extends Component {
         }
 
         $this->notice = $notice?->toArray();
+        $this->dispatch('pantry-changed');
+
+        if ($keepOpen) {
+            $this->follow();
+
+            return;
+        }
 
         $this->open = false;
-        $this->dispatch('pantry-changed');
+    }
+
+    /**
+     * After a change that keeps the sheet open: the counter follows the line as it is now.
+     */
+    protected function follow(): void
+    {
+        [, $row] = $this->current();
+
+        if ($row === null) {
+            return;
+        }
+
+        $this->itemIds = $row->itemIds;
+        $this->rowCount = $row->count;
+        $this->rowShape = $row->countsPieces ? $row->shape : null;
+
+        $count = self::number($this->count);
+
+        if (is_int($count) && $count > $row->count) {
+            $this->count = $row->count;
+        }
+    }
+
+    /**
+     * One whole pack of the line: the pieces per package of the product for a line of pieces
+     * (1 when the product does not say), one package otherwise.
+     */
+    protected static function packStep(PantryRow $row): int
+    {
+        return $row->countsPieces ? max(1, (int) ($row->product->units_per_package ?? 1)) : 1;
     }
 
     /**
@@ -674,6 +750,11 @@ new class extends Component {
                 filled($this->productShape) && array_key_exists($this->productShape, self::shapes()) ? $this->productShape : $row->shape
             ),
             'row' => $row,
+            'packStep' => $row === null ? 1 : self::packStep($row),
+            // The count as the pantry list says it: "16 jars", or "2 packs".
+            'inPantry' => $row === null ? null : ($row->countsPieces
+                ? PieceName::amount($row->shape, $row->count)
+                : trans_choice(':count pack|:count packs', $row->count, ['count' => $row->count])),
             'places' => $places,
             'shapes' => self::shapes(),
             'details' => $row === null ? '' : implode(' · ', array_filter([
@@ -715,6 +796,31 @@ new class extends Component {
                     <button type="button" class="comelo-item-sheet__link comelo-focus" wire:click="askSplit" data-test="split">{{ __('Split into :pieces', ['pieces' => $pieces]) }}</button>
                 </p>
             @endif
+
+            @unless ($row->opened)
+                <div class="comelo-stepper__row" data-test="correction" x-show="$wire.mode === 'actions'">
+                    <span class="comelo-field__label comelo-stepper__label" aria-live="polite">{{ __('In pantry: :quantity', ['quantity' => $inPantry]) }}</span>
+                    <div class="comelo-stepper__controls">
+                        <x-comelo.button
+                            class="comelo-stepper__step"
+                            aria-label="{{ __('Remove one pack') }}"
+                            title="{{ __('Remove one pack') }}"
+                            data-test="remove-pack"
+                            :disabled="$row->count <= $packStep"
+                            wire:click="removePack"
+                            wire:loading.attr="disabled"
+                        >−</x-comelo.button>
+                        <x-comelo.button
+                            class="comelo-stepper__step"
+                            aria-label="{{ __('Add one pack') }}"
+                            title="{{ __('Add one pack') }}"
+                            data-test="add-pack"
+                            wire:click="addPack"
+                            wire:loading.attr="disabled"
+                        >+</x-comelo.button>
+                    </div>
+                </div>
+            @endunless
 
             @if ($notice !== null && $open)
                 <x-comelo.notice :type="$notice['type']">{{ $notice['message'] }}</x-comelo.notice>
