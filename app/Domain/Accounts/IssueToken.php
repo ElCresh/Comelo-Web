@@ -4,6 +4,7 @@ namespace App\Domain\Accounts;
 
 use App\Exceptions\CodedValidationException;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -30,7 +31,11 @@ class IssueToken
     {
         $user = User::where('email', Str::lower($input['email']))->first();
 
-        if ($user === null || ! Hash::check($input['password'], $user->password)) {
+        // An unknown email still costs a password check, so the response time does not tell
+        // whether the email is registered.
+        $passwordMatches = Hash::check($input['password'], $user === null ? $this->dummyHash() : $user->password);
+
+        if ($user === null || ! $passwordMatches) {
             throw ValidationException::withMessages(['email' => __('comelo.auth.failed')]);
         }
 
@@ -39,6 +44,17 @@ class IssueToken
         }
 
         return new IssuedToken($user, $user->createToken($input['device_name'])->plainTextToken);
+    }
+
+    /**
+     * A hash of a random password, made with the hashing settings of real passwords (algorithm and
+     * cost): computed once and kept, so that the unknown-email path does not pay for making it.
+     */
+    private function dummyHash(): string
+    {
+        $key = 'comelo.auth.dummy_hash.'.md5((string) json_encode(config('hashing')));
+
+        return Cache::rememberForever($key, fn () => Hash::make(Str::random(40)));
     }
 
     /**

@@ -4,6 +4,8 @@ namespace Tests\Feature\Api;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Hashing\HashManager;
+use Illuminate\Support\Facades\Hash;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Concerns\AssertsContract;
 use Tests\TestCase;
@@ -155,6 +157,46 @@ class AuthTest extends TestCase
         $this->assertArrayNotHasKey('error', $response->json());
         $this->assertMatchesContract($response, 'post', '/auth/token');
         $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_an_unknown_email_gets_the_same_answer_as_a_wrong_password_after_a_password_check(): void
+    {
+        $user = User::factory()->create();
+        $attempt = fn (string $email) => $this->postJson('/api/v1/auth/token', [
+            'email' => $email,
+            'password' => 'wrong',
+            'device_name' => 'Pixel 8',
+        ]);
+
+        $wrongPassword = $attempt($user->email)->assertStatus(422);
+
+        // The password is checked also when nobody has the email, so the time does not tell them apart.
+        $hasher = new class($this->app) extends HashManager
+        {
+            public array $calls = ['check' => 0, 'make' => 0];
+
+            public function check($value, $hashedValue, array $options = []): bool
+            {
+                $this->calls['check']++;
+
+                return parent::check($value, $hashedValue, $options);
+            }
+
+            public function make($value, array $options = []): string
+            {
+                $this->calls['make']++;
+
+                return parent::make($value, $options);
+            }
+        };
+        Hash::swap($hasher);
+
+        $unknownEmail = $attempt('nobody@example.com')->assertStatus(422);
+        $attempt('nobody-else@example.com')->assertStatus(422);
+
+        // The hash checked against is made once, not at every attempt.
+        $this->assertSame(['check' => 2, 'make' => 1], $hasher->calls);
+        $this->assertSame($wrongPassword->json(), $unknownEmail->json());
     }
 
     public function test_token_requires_two_factor_code(): void
