@@ -6,6 +6,7 @@ use App\Exceptions\CodedHttpException;
 use App\Models\Household;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Removes a member on behalf of the actor: a person leaves on their own, or the owner
@@ -38,10 +39,26 @@ class RemoveMemberAs
 
         $member = $household->members()->whereKey($userId)->firstOrFail();
 
-        if ($leaving && ! $household->members()->whereKeyNot($userId)->exists()) {
-            throw new CodedHttpException(409, 'last_member');
-        }
+        // The checks above read the state loaded with the request. Repeat them under the
+        // household lock, so two people leaving at once cannot both pass the last-member rule
+        // and a role changed meanwhile is the one that counts.
+        $check = function () use ($household, $actor, $userId, $leaving): void {
+            $members = DB::table('household_members')->where('household_id', $household->getKey());
+            $role = (clone $members)->where('user_id', $actor->getKey())->value('role');
 
-        ($this->removeMember)($household, $member);
+            if ($role === null || (! $leaving && $role !== 'owner')) {
+                throw new CodedHttpException(403, 'forbidden');
+            }
+
+            if (! (clone $members)->where('user_id', $userId)->exists()) {
+                throw (new ModelNotFoundException)->setModel(User::class, [$userId]);
+            }
+
+            if ($leaving && ! (clone $members)->where('user_id', '!=', $userId)->exists()) {
+                throw new CodedHttpException(409, 'last_member');
+            }
+        };
+
+        ($this->removeMember)($household, $member, $check);
     }
 }

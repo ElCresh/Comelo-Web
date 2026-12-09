@@ -4,6 +4,7 @@ namespace App\Domain\Households;
 
 use App\Models\Household;
 use App\Models\User;
+use Closure;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,11 +17,19 @@ class RemoveMember
 {
     public function __construct(private readonly DeleteHousehold $deleteHousehold) {}
 
-    public function __invoke(Household $household, User $member): void
+    /**
+     * @param  (Closure(): void)|null  $check  runs under the household lock before anything
+     *                                         changes; it throws to refuse the removal
+     */
+    public function __invoke(Household $household, User $member, ?Closure $check = null): void
     {
-        DB::transaction(function () use ($household, $member): void {
+        DB::transaction(function () use ($household, $member, $check): void {
             // Serializes with other changes of the same household.
             Household::withTrashed()->whereKey($household->getKey())->lockForUpdate()->first();
+
+            if ($check !== null) {
+                $check();
+            }
 
             $wasOwner = DB::table('household_members')
                 ->where('household_id', $household->getKey())

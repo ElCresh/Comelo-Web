@@ -3,6 +3,7 @@
 namespace Tests\Feature\Households;
 
 use App\Domain\Households\CancelInvitation;
+use App\Domain\Households\DeleteHousehold;
 use App\Domain\Households\HouseholdFor;
 use App\Domain\Households\HouseholdList;
 use App\Domain\Households\PendingInvitations;
@@ -10,10 +11,12 @@ use App\Domain\Households\RemoveMember;
 use App\Domain\Households\RemoveMemberAs;
 use App\Domain\Households\RequireOwner;
 use App\Domain\Households\SetNotificationsMuted;
+use App\Domain\Households\TransferOwnership;
 use App\Exceptions\CodedHttpException;
 use App\Models\Household;
 use App\Models\Place;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -183,6 +186,57 @@ class DomainTest extends TestCase
         app(RemoveMember::class)($household, $owner);
 
         $this->assertSoftDeleted($household);
+    }
+
+    public function test_two_members_leaving_at_once_leave_one_member(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $household = $this->household($owner);
+        $this->join($household, $member);
+        // The owner's request loaded the household while both were members.
+        $ownersView = app(HouseholdFor::class)($owner, $household->id);
+        $deleteHousehold = app(DeleteHousehold::class);
+
+        // The member's leave commits after the owner's request started but before it takes the lock.
+        $this->app->bind(RemoveMember::class, fn () => new class($deleteHousehold, $household, $member) extends RemoveMember
+        {
+            private bool $raced = false;
+
+            public function __construct(DeleteHousehold $deleteHousehold, private Household $household, private User $member)
+            {
+                parent::__construct($deleteHousehold);
+            }
+
+            public function __invoke(Household $household, User $member, ?Closure $check = null): void
+            {
+                if (! $this->raced) {
+                    $this->raced = true;
+                    parent::__invoke($this->household, $this->member);
+                }
+
+                parent::__invoke($household, $member, $check);
+            }
+        });
+
+        $this->assertCoded(409, 'last_member', fn () => app(RemoveMemberAs::class)($ownersView, $owner, $owner->id));
+
+        $this->assertSame([$owner->id], $household->members()->pluck('users.id')->all());
+        $this->assertNotSoftDeleted($household);
+    }
+
+    public function test_an_owner_who_handed_over_the_role_cannot_remove_from_a_stale_page(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $household = $this->household($owner);
+        $this->join($household, $member);
+        $staleView = app(HouseholdFor::class)($owner, $household->id);
+
+        app(TransferOwnership::class)($household, $owner->id, $member->id);
+
+        $this->assertCoded(403, 'forbidden', fn () => app(RemoveMemberAs::class)($staleView, $owner, $member->id));
+        $this->assertTrue($household->members()->whereKey($member->id)->exists());
     }
 
     public function test_set_notifications_muted(): void
