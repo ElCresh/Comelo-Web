@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Urgency;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\App;
 use Tests\TestCase;
 
 class PantryViewTest extends TestCase
@@ -284,5 +285,24 @@ class PantryViewTest extends TestCase
         $this->assertSame('3 pieces', $rows['Eggs']->quantity);
         $this->assertSame('1 bottle', $rows['Water']->listQuantity);
         $this->assertSame('3 pieces', $rows['Eggs']->listQuantity);
+    }
+
+    public function test_packs_of_a_multipack_say_how_many_packs_and_what_each_holds(): void
+    {
+        $this->item($this->product('Yogurt', ['shape' => 'jar', 'package_description' => '2 x 125 g', 'units_per_package' => 2]), ['count' => 2, 'counts_pieces' => false, 'expiry_date' => '2026-12-10']);
+        $this->item($this->product('Ravioli', ['package_description' => '250 g']), ['count' => 2, 'counts_pieces' => false, 'expiry_date' => '2026-12-11']);
+        $this->item($this->product('Juice', ['package_description' => '4 x 20 cl']), ['count' => 1, 'counts_pieces' => false, 'expiry_date' => '2026-12-12']);
+
+        $rows = collect($this->pantryAt()->places[0]['rows'])->keyBy('name');
+
+        $this->assertSame('2 packs of 2 × 125 g', $rows['Yogurt']->quantity);
+        $this->assertSame('2 packs of 2 × 125 g', $rows['Yogurt']->listQuantity);
+        $this->assertSame('2 × 250 g', $rows['Ravioli']->quantity);
+        $this->assertSame('4 x 20 cl', $rows['Juice']->quantity);
+
+        App::setLocale('it');
+        $rows = collect($this->pantryAt()->places[0]['rows'])->keyBy('name');
+
+        $this->assertSame('2 confezioni da 2 × 125 g', $rows['Yogurt']->listQuantity);
     }
 }

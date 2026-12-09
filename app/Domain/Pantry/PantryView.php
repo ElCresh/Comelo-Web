@@ -133,6 +133,12 @@ class PantryView
         $shape = PackagingShape::resolve($product->shape, $product->off_shape);
         $quantity = match (true) {
             $first->counts_pieces => PieceName::amountOf($shape, $count, PackageQuantity::unitQuantity($description)),
+            // Packs of a multipack: "2 packs of 2 × 125 g" reads better than "2 × 2 x 125 g".
+            $count > 1 && PackageQuantity::units($description) !== null => trans_choice(
+                ':count pack of :quantity|:count packs of :quantity',
+                $count,
+                ['quantity' => PackageQuantity::units($description).' × '.PackageQuantity::unitQuantity($description)],
+            ),
             $count > 1 && filled($description) => $count.' × '.$description,
             $count > 1 => '× '.$count,
             default => $description,
