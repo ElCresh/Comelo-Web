@@ -31,4 +31,6 @@ Route::middleware(config('comelo.email_verification') ? ['auth', 'verified'] : [
             ),
         )
         ->name('settings.security');
+
+    Route::livewire('settings/devices', 'pages::settings.devices')->name('settings.devices');
 });

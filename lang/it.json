@@ -422,5 +422,16 @@
     "Updated": "Aggiornati",
     "No daily file has been read yet.": "Nessun file giornaliero è stato ancora letto.",
     "History": "Storico",
-    "No changes recorded yet.": "Nessuna modifica registrata finora."
+    "No changes recorded yet.": "Nessuna modifica registrata finora.",
+    "Devices": "Dispositivi",
+    "Signed-in phones": "Telefoni collegati",
+    "Phones where you signed in with the Comelo app. Disconnect the ones you no longer use: they go back to the sign-in screen.": "I telefoni su cui hai fatto l'accesso con l'app Comelo. Disconnetti quelli che non usi più: torneranno alla schermata di accesso.",
+    ":name disconnected.": ":name disconnesso.",
+    "No phone is signed in. Sign in from the Comelo app to see it here.": "Nessun telefono collegato. Accedi dall'app Comelo per vederlo qui.",
+    "Signed in on :date": "Collegato: :date",
+    "Never used": "Mai usato",
+    "Last used :time": "Ultimo uso: :time",
+    "Disconnect": "Disconnetti",
+    "Disconnect this device?": "Disconnettere questo dispositivo?",
+    "Disconnect :name? The phone goes back to the sign-in screen. Changes not synced yet stay on the phone until the next sign-in.": "Disconnettere :name? Il telefono tornerà alla schermata di accesso. Le modifiche non ancora sincronizzate restano sul telefono fino al prossimo accesso."
 }

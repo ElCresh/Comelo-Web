@@ -4,6 +4,7 @@
     $items = [
         ['account', __('Account'), route('settings.account')],
         ['security', __('Security'), route('settings.security')],
+        ['devices', __('Devices'), route('settings.devices')],
         ['appearance', __('Appearance'), route('settings.appearance')],
         ['preferences', __('Preferences'), route('settings.preferences')],
         ['households', __('Households'), route('settings.households')],
