@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Features;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
@@ -25,6 +26,9 @@ class SecurityTest extends TestCase
             'confirm' => true,
             'confirmPassword' => true,
         ]);
+
+        // The page was opened after a password confirmation; the tests below that need an old one travel in time.
+        session(['auth.password_confirmed_at' => time()]);
     }
 
     public function test_security_settings_page_can_be_rendered(): void
@@ -42,6 +46,7 @@ class SecurityTest extends TestCase
     public function test_security_settings_page_requires_password_confirmation_when_enabled(): void
     {
         $user = User::factory()->create();
+        session()->forget('auth.password_confirmed_at');
 
         $response = $this->actingAs($user)
             ->get(route('settings.security'));
@@ -173,6 +178,95 @@ class SecurityTest extends TestCase
         Livewire::test('pages::settings.two-factor.recovery-codes')->call('regenerateRecoveryCodes');
 
         $this->assertNotSame($before, $user->refresh()->two_factor_recovery_codes);
+    }
+
+    public function test_recovery_codes_are_sent_only_when_asked_for(): void
+    {
+        $this->actingAs(User::factory()->withTwoFactor()->create());
+
+        Livewire::test('pages::settings.two-factor.recovery-codes')
+            ->assertSet('recoveryCodes', [])
+            ->assertDontSee('recovery-code-1')
+            ->call('showRecoveryCodes')
+            ->assertSet('recoveryCodes', ['recovery-code-1'])
+            ->assertSee('recovery-code-1')
+            ->call('hideRecoveryCodes')
+            ->assertSet('recoveryCodes', [])
+            ->assertDontSee('recovery-code-1');
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: bool, 3: bool}>
+     */
+    public static function sensitiveActions(): array
+    {
+        // component, action, the person has 2FA, the set-up is in progress
+        return [
+            'start the set-up' => ['pages::settings.security', 'startTwoFactorSetup', false, false],
+            'confirm the set-up' => ['pages::settings.security', 'confirmTwoFactor', false, true],
+            'finish the set-up' => ['pages::settings.security', 'finishSetup', false, true],
+            'cancel the set-up' => ['pages::settings.security', 'cancelTwoFactorSetup', false, true],
+            'disable 2FA' => ['pages::settings.security', 'disable', true, false],
+            'show the recovery codes' => ['pages::settings.two-factor.recovery-codes', 'showRecoveryCodes', true, false],
+            'regenerate the recovery codes' => ['pages::settings.two-factor.recovery-codes', 'regenerateRecoveryCodes', true, false],
+        ];
+    }
+
+    #[DataProvider('sensitiveActions')]
+    public function test_an_action_after_the_password_confirmation_expired_changes_nothing_and_asks_for_the_password(string $component, string $action, bool $withTwoFactor, bool $settingUp): void
+    {
+        Features::twoFactorAuthentication(['confirm' => false, 'confirmPassword' => true]);
+        $user = ($withTwoFactor ? User::factory()->withTwoFactor() : User::factory())->create();
+        $this->actingAs($user);
+
+        $page = Livewire::test($component);
+
+        if ($settingUp) {
+            $page->call('startTwoFactorSetup')->set('code', '123456');
+        }
+
+        $before = $user->fresh()->only('two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at');
+
+        $this->travel(config('auth.password_timeout') + 1)->seconds();
+
+        $page->call($action)->assertRedirect(route('password.confirm'));
+
+        $this->assertSame($before, $user->fresh()->only('two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at'));
+        $this->assertSame(route('settings.security'), session('url.intended'));
+
+        if ($component === 'pages::settings.two-factor.recovery-codes') {
+            $page->assertSet('recoveryCodes', []);
+        }
+    }
+
+    #[DataProvider('sensitiveActions')]
+    public function test_an_action_just_within_the_password_timeout_runs(string $component, string $action, bool $withTwoFactor, bool $settingUp): void
+    {
+        Features::twoFactorAuthentication(['confirm' => false, 'confirmPassword' => true]);
+        $user = ($withTwoFactor ? User::factory()->withTwoFactor() : User::factory())->create();
+        $this->actingAs($user);
+
+        $page = Livewire::test($component);
+
+        if ($settingUp) {
+            $page->call('startTwoFactorSetup');
+        }
+
+        $this->travel(config('auth.password_timeout') - 1)->seconds();
+
+        $page->call($action)->assertNoRedirect();
+    }
+
+    public function test_no_password_confirmation_is_asked_when_the_option_is_off(): void
+    {
+        Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => false]);
+        $this->actingAs(User::factory()->withTwoFactor()->create());
+        session()->forget('auth.password_confirmed_at');
+
+        Livewire::test('pages::settings.two-factor.recovery-codes')
+            ->call('showRecoveryCodes')
+            ->assertNoRedirect()
+            ->assertSet('recoveryCodes', ['recovery-code-1']);
     }
 
     public function test_two_factor_can_be_disabled(): void

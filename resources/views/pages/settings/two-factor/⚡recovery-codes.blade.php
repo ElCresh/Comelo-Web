@@ -1,19 +1,42 @@
 <?php
 
+use App\Concerns\RequiresRecentPasswordConfirmation;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 new class extends Component {
+    use RequiresRecentPasswordConfirmation;
+
+    /**
+     * Empty until the person asks to see the codes: they are sent only by an action, which checks
+     * that the password confirmation is still recent.
+     */
     #[Locked]
     public array $recoveryCodes = [];
 
+    #[Locked]
+    public bool $shown = false;
+
     /**
-     * Mount the component.
+     * Show the recovery codes of the user.
      */
-    public function mount(): void
+    public function showRecoveryCodes(): void
     {
+        if ($this->passwordConfirmationExpired()) {
+            return;
+        }
+
         $this->loadRecoveryCodes();
+        $this->shown = true;
+    }
+
+    /**
+     * Hide the recovery codes: they leave the page.
+     */
+    public function hideRecoveryCodes(): void
+    {
+        $this->reset('recoveryCodes', 'shown');
     }
 
     /**
@@ -21,9 +44,14 @@ new class extends Component {
      */
     public function regenerateRecoveryCodes(GenerateNewRecoveryCodes $generateNewRecoveryCodes): void
     {
+        if ($this->passwordConfirmationExpired()) {
+            return;
+        }
+
         $generateNewRecoveryCodes(auth()->user());
 
         $this->loadRecoveryCodes();
+        $this->shown = true;
     }
 
     /**
@@ -32,6 +60,7 @@ new class extends Component {
     private function loadRecoveryCodes(): void
     {
         $user = auth()->user();
+        $this->recoveryCodes = [];
 
         if ($user->hasEnabledTwoFactorAuthentication() && $user->two_factor_recovery_codes) {
             try {
@@ -45,20 +74,23 @@ new class extends Component {
     }
 }; ?>
 
-<div class="comelo-settings-section" x-data="{ showRecoveryCodes: false }">
+<div class="comelo-settings-section">
     <h4 class="comelo-settings-section__title">{{ __('2FA recovery codes') }}</h4>
     <p class="comelo-settings-section__text">{{ __('Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.') }}</p>
 
     <div class="comelo-settings-section__actions">
-        <x-comelo.button x-show="!showRecoveryCodes" x-on:click="showRecoveryCodes = true" aria-expanded="false" x-bind:aria-expanded="showRecoveryCodes.toString()" aria-controls="recovery-codes-section">{{ __('View recovery codes') }}</x-comelo.button>
-        <x-comelo.button x-show="showRecoveryCodes" x-cloak x-on:click="showRecoveryCodes = false" aria-expanded="true" x-bind:aria-expanded="showRecoveryCodes.toString()" aria-controls="recovery-codes-section">{{ __('Hide recovery codes') }}</x-comelo.button>
+        @if ($shown)
+            <x-comelo.button wire:click="hideRecoveryCodes" aria-expanded="true" aria-controls="recovery-codes-section">{{ __('Hide recovery codes') }}</x-comelo.button>
 
-        @if (filled($recoveryCodes))
-            <x-comelo.button x-show="showRecoveryCodes" x-cloak wire:click="regenerateRecoveryCodes" data-test="regenerate-recovery-codes-button">{{ __('Regenerate codes') }}</x-comelo.button>
+            @if (filled($recoveryCodes))
+                <x-comelo.button wire:click="regenerateRecoveryCodes" data-test="regenerate-recovery-codes-button">{{ __('Regenerate codes') }}</x-comelo.button>
+            @endif
+        @else
+            <x-comelo.button wire:click="showRecoveryCodes" aria-expanded="false" aria-controls="recovery-codes-section">{{ __('View recovery codes') }}</x-comelo.button>
         @endif
     </div>
 
-    <div id="recovery-codes-section" x-show="showRecoveryCodes" x-cloak class="comelo-settings-section">
+    <div id="recovery-codes-section" class="comelo-settings-section" @if (! $shown) hidden @endif>
         @error('recoveryCodes')
             <x-comelo.notice type="error">{{ $message }}</x-comelo.notice>
         @enderror

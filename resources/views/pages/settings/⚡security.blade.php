@@ -1,6 +1,7 @@
 <?php
 
 use App\Concerns\PasswordValidationRules;
+use App\Concerns\RequiresRecentPasswordConfirmation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
@@ -12,7 +13,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 new class extends Component {
-    use PasswordValidationRules;
+    use PasswordValidationRules, RequiresRecentPasswordConfirmation;
 
     public string $current_password = '';
 
@@ -94,6 +95,10 @@ new class extends Component {
     {
         $this->guardTwoFactor();
 
+        if ($this->passwordConfirmationExpired()) {
+            return;
+        }
+
         // The secret of an active set-up is never loaded back into the page.
         abort_if(auth()->user()->hasEnabledTwoFactorAuthentication(), 403);
 
@@ -113,6 +118,10 @@ new class extends Component {
     {
         $this->guardTwoFactor();
 
+        if ($this->passwordConfirmationExpired()) {
+            return;
+        }
+
         abort_unless($this->settingUp, 403);
 
         $this->validate(['code' => ['required', 'string', 'size:6']]);
@@ -128,6 +137,10 @@ new class extends Component {
     public function finishSetup(): void
     {
         $this->guardTwoFactor();
+
+        if ($this->passwordConfirmationExpired()) {
+            return;
+        }
 
         // With the confirmation step, only a valid code (confirmTwoFactor) completes the set-up.
         if ($this->requiresConfirmation || ! $this->settingUp) {
@@ -160,6 +173,10 @@ new class extends Component {
     {
         $this->guardTwoFactor();
 
+        if ($this->passwordConfirmationExpired()) {
+            return;
+        }
+
         abort_unless($this->settingUp, 403);
 
         $disableTwoFactorAuthentication(auth()->user());
@@ -174,6 +191,10 @@ new class extends Component {
     public function disable(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
         $this->guardTwoFactor();
+
+        if ($this->passwordConfirmationExpired()) {
+            return;
+        }
 
         $disableTwoFactorAuthentication(auth()->user());
 
