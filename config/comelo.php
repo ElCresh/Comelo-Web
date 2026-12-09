@@ -102,6 +102,15 @@ return [
 
     'off_searches_per_minute' => (int) env('COMELO_OFF_SEARCHES_PER_MINUTE', 8),
 
+    // Account and server used to send reviewed products to Open Food Facts.
+    // Empty values count as not set; without user and password nothing is sent.
+    'off_write' => [
+        'user' => env('COMELO_OFF_WRITE_USER') ?: null,
+        'password' => env('COMELO_OFF_WRITE_PASSWORD') ?: null,
+        'url' => env('COMELO_OFF_WRITE_URL') ?: 'https://world.openfoodfacts.org',
+        'basic_auth' => env('COMELO_OFF_WRITE_BASIC_AUTH') ?: null,
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Open Food Facts daily updates
