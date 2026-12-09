@@ -12,7 +12,6 @@ use App\Models\Item;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -122,7 +121,7 @@ class ProductSearch
 
         // SQLite's own lower() leaves accented capitals alone: it has a Unicode one
         // (AppServiceProvider); MySQL and PostgreSQL fold Unicode in lower().
-        $lower = DB::connection()->getDriverName() === 'sqlite' ? 'lower_unicode' : 'lower';
+        $lower = (new Product)->getConnection()->getDriverName() === 'sqlite' ? 'lower_unicode' : 'lower';
 
         $products = Product::where('household_id', $household->getKey())
             ->where(function ($query) use ($like, $barcode, $lower): void {

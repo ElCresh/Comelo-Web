@@ -21,6 +21,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
 use PDO;
+use Pdo\Sqlite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -57,12 +58,15 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
-            $event->connection->getPdo()->sqliteCreateFunction(
-                'lower_unicode',
-                fn (?string $text): ?string => $text === null ? null : mb_strtolower($text),
-                1,
-                PDO::SQLITE_DETERMINISTIC,
-            );
+            $pdo = $event->connection->getPdo();
+            $lower = fn (?string $text): ?string => $text === null ? null : mb_strtolower($text);
+
+            // PHP 8.4+ has the driver subclass; its predecessor is deprecated in 8.5.
+            if ($pdo instanceof Sqlite) {
+                $pdo->createFunction('lower_unicode', $lower, 1, Sqlite::DETERMINISTIC);
+            } else {
+                $pdo->sqliteCreateFunction('lower_unicode', $lower, 1, PDO::SQLITE_DETERMINISTIC);
+            }
         });
     }
 
