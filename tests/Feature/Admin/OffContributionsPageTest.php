@@ -75,7 +75,7 @@ class OffContributionsPageTest extends TestCase
 
     public function test_sorted_by_household_count_descending(): void
     {
-        $this->unknown('8000000000011', 2);
+        $this->unknown('8000000000011', 1);
         $this->unknown('8000000000028', 3);
         $this->unknown('8000000000035', 2);
 
