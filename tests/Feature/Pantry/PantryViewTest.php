@@ -187,8 +187,8 @@ class PantryViewTest extends TestCase
         $this->assertSame(5, $grouped->count);
         $this->assertSame([$oldest->id, $newer->id], $grouped->itemIds);
         $this->assertSame($oldest->id, $grouped->key);
-        $this->assertSame('5 × 1 l', $grouped->quantity);
-        $this->assertSame('5 × 1 l', $grouped->listQuantity);
+        $this->assertSame('5 packs of 1 l', $grouped->quantity);
+        $this->assertSame('5 packs of 1 l', $grouped->listQuantity);
         $this->assertFalse($grouped->opened);
 
         $opened = collect($fridgeRows)->firstWhere('opened', true);
@@ -287,22 +287,28 @@ class PantryViewTest extends TestCase
         $this->assertSame('3 pieces', $rows['Eggs']->listQuantity);
     }
 
-    public function test_packs_of_a_multipack_say_how_many_packs_and_what_each_holds(): void
+    public function test_several_packs_say_how_many_packs_and_what_each_holds(): void
     {
         $this->item($this->product('Yogurt', ['shape' => 'jar', 'package_description' => '2 x 125 g', 'units_per_package' => 2]), ['count' => 2, 'counts_pieces' => false, 'expiry_date' => '2026-12-10']);
         $this->item($this->product('Ravioli', ['package_description' => '250 g']), ['count' => 2, 'counts_pieces' => false, 'expiry_date' => '2026-12-11']);
         $this->item($this->product('Juice', ['package_description' => '4 x 20 cl']), ['count' => 1, 'counts_pieces' => false, 'expiry_date' => '2026-12-12']);
+        $this->item($this->product('Speck', ['package_description' => null]), ['count' => 3, 'counts_pieces' => false, 'expiry_date' => '2026-12-13']);
+        $this->item($this->product('Salt', ['package_description' => null]), ['count' => 1, 'counts_pieces' => false, 'expiry_date' => '2026-12-14']);
 
         $rows = collect($this->pantryAt()->places[0]['rows'])->keyBy('name');
 
         $this->assertSame('2 packs of 2 × 125 g', $rows['Yogurt']->quantity);
         $this->assertSame('2 packs of 2 × 125 g', $rows['Yogurt']->listQuantity);
-        $this->assertSame('2 × 250 g', $rows['Ravioli']->quantity);
+        $this->assertSame('2 packs of 250 g', $rows['Ravioli']->quantity);
         $this->assertSame('4 x 20 cl', $rows['Juice']->quantity);
+        $this->assertSame('3 packs', $rows['Speck']->quantity);
+        $this->assertNull($rows['Salt']->quantity);
 
         App::setLocale('it');
         $rows = collect($this->pantryAt()->places[0]['rows'])->keyBy('name');
 
         $this->assertSame('2 confezioni da 2 × 125 g', $rows['Yogurt']->listQuantity);
+        $this->assertSame('2 confezioni da 250 g', $rows['Ravioli']->listQuantity);
+        $this->assertSame('3 confezioni', $rows['Speck']->listQuantity);
     }
 }
