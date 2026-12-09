@@ -75,7 +75,7 @@ class OffContributionsPageTest extends TestCase
 
     public function test_sorted_by_household_count_descending(): void
     {
-        $this->unknown('8000000000011', 1);
+        $this->unknown('8000000000011', 2);
         $this->unknown('8000000000028', 3);
         $this->unknown('8000000000035', 2);
 
@@ -404,6 +404,165 @@ class OffContributionsPageTest extends TestCase
         $this->decided('8000000000011', OffContribution::FAILED, ['error' => 'Refused by Open Food Facts']);
 
         $this->get('/admin/off-contributions')->assertOk()->assertSee('Refused by Open Food Facts');
+    }
+
+    public function test_fields_ignored_by_off_show_for_a_sent_code(): void
+    {
+        $this->unknown('8000000000011');
+        OffProduct::whereKey('8000000000011')->update(['found' => true]);
+        $this->decided('8000000000011', OffContribution::SENT, [
+            'sent_values' => ['name' => 'Pasta Rossi', 'lang' => 'it', 'brand' => null, 'quantity' => '5 kgg'],
+            'sent_at' => now(),
+            'error' => 'Invalid quantity <b>(quantity)</b>',
+        ]);
+
+        Livewire::test(OffContributions::class)
+            ->filterTable('status', UnknownBarcodes::SENT_FILTER)
+            ->assertSee('Invalid quantity')
+            ->mountAction(TestAction::make('sent_values')->table(OffProduct::find('8000000000011')))
+            ->assertMountedActionModalSee('Ignored by Open Food Facts')
+            ->assertMountedActionModalSeeHtml('Invalid quantity &lt;b&gt;(quantity)&lt;/b&gt;');
+    }
+
+    public function test_a_code_stuck_in_the_queue_can_be_retried_after_two_hours(): void
+    {
+        Queue::fake();
+        $this->withOffAccount();
+        $this->unknown('8000000000011');
+        $this->unknown('8000000000028');
+        $this->decided('8000000000011', OffContribution::QUEUED, [
+            'decided_at' => now()->subHours(2)->subMinute(),
+            'sent_values' => ['name' => 'Pasta Rossi', 'lang' => 'it', 'brand' => 'Rossi', 'quantity' => null],
+            'write_attempted_at' => now()->subHours(2),
+        ]);
+        $this->decided('8000000000028', OffContribution::QUEUED, ['decided_at' => now()->subHour()]);
+        $stale = OffProduct::find('8000000000011');
+
+        Livewire::test(OffContributions::class)
+            ->assertActionHidden(TestAction::make('retry')->table(OffProduct::find('8000000000028')))
+            ->assertActionVisible(TestAction::make('retry')->table($stale))
+            ->mountAction(TestAction::make('retry')->table($stale))
+            ->assertSchemaStateSet(['name' => 'Pasta Rossi', 'lang' => 'it', 'brand' => 'Rossi'], 'mountedActionSchema0')
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified('Queued for sending.');
+
+        $row = OffContribution::find('8000000000011');
+        $this->assertSame(OffContribution::QUEUED, $row->status);
+        $this->assertTrue($row->decided_at->isAfter(now()->subMinute()));
+        $this->assertNotNull($row->write_attempted_at);
+        Queue::assertPushed(SendOffContribution::class, 1);
+
+        $values = ['name' => 'Pasta', 'lang' => 'en', 'brand' => null, 'quantity' => null];
+        $this->assertFalse(OffContribution::claimForSending('8000000000028', OffContribution::QUEUED, $values, $this->admin->id));
+        $this->assertFalse(OffContribution::claimForSending('8000000000011', OffContribution::QUEUED, $values, $this->admin->id));
+    }
+
+    public function test_retrying_a_failed_send_keeps_the_time_of_the_earlier_write(): void
+    {
+        $values = ['name' => 'Pasta', 'lang' => 'en', 'brand' => null, 'quantity' => null];
+        $this->decided('8000000000011', OffContribution::FAILED, ['write_attempted_at' => now()->subDay()]);
+        $this->decided('8000000000028', OffContribution::TO_SEND, ['write_attempted_at' => now()->subDay()]);
+
+        $this->assertTrue(OffContribution::claimForSending('8000000000011', OffContribution::FAILED, $values, $this->admin->id));
+        $this->assertTrue(OffContribution::claimForSending('8000000000028', OffContribution::TO_SEND, $values, $this->admin->id));
+
+        $this->assertNotNull(OffContribution::find('8000000000011')->write_attempted_at);
+        $this->assertNull(OffContribution::find('8000000000028')->write_attempted_at);
+    }
+
+    public function test_sent_codes_offer_only_the_sent_values(): void
+    {
+        $this->unknown('8000000000011');
+        $this->unknown('8000000000028');
+        $this->decided('8000000000011', OffContribution::SENT, ['sent_at' => now()]);
+        $this->decided('8000000000028', OffContribution::ALREADY_ON_OFF);
+        $this->unknown('8000000000035');
+
+        $page = Livewire::test(OffContributions::class)
+            ->assertActionVisible(TestAction::make('values')->table(OffProduct::find('8000000000035')));
+
+        foreach (['8000000000011', '8000000000028'] as $barcode) {
+            $page->assertActionHidden(TestAction::make('values')->table(OffProduct::find($barcode)))
+                ->assertActionVisible(TestAction::make('sent_values')->table(OffProduct::find($barcode)));
+        }
+    }
+
+    public function test_a_code_already_on_off_says_who_checked_it_and_no_sending_time(): void
+    {
+        $this->unknown('8000000000011');
+        $this->decided('8000000000011', OffContribution::ALREADY_ON_OFF, [
+            'decided_at' => now()->setDate(2026, 3, 4)->setTime(10, 20),
+            'sent_values' => ['name' => 'Pasta Rossi', 'lang' => 'it', 'brand' => null, 'quantity' => null],
+        ]);
+
+        Livewire::test(OffContributions::class)
+            ->filterTable('status', UnknownBarcodes::SENT_FILTER)
+            ->mountAction(TestAction::make('sent_values')->table(OffProduct::find('8000000000011')))
+            ->assertMountedActionModalSee('Checked by')
+            ->assertMountedActionModalSee($this->admin->name)
+            ->assertMountedActionModalDontSee('Sent by')
+            ->assertMountedActionModalDontSee('4 Mar 2026');
+    }
+
+    /**
+     * Makes the code queued right after the page has read the row for the action, as another
+     * request sending it would.
+     */
+    private function queueDuringTheAction(string $barcode, int $atRead): void
+    {
+        $reads = 0;
+        DB::listen(function (QueryExecuted $query) use (&$reads, $barcode, $atRead): void {
+            if (str_starts_with($query->sql, 'select "off_products"') && ++$reads === $atRead) {
+                OffContribution::whereKey($barcode)->update(['status' => OffContribution::QUEUED]);
+            }
+        });
+    }
+
+    public function test_a_decision_never_overwrites_a_code_being_sent(): void
+    {
+        $this->unknown('8000000000011');
+        $this->decided('8000000000011', OffContribution::TO_SEND);
+
+        $page = Livewire::test(OffContributions::class)
+            ->mountAction(TestAction::make('discard')->table(OffProduct::find('8000000000011')));
+
+        $this->queueDuringTheAction('8000000000011', 2);
+
+        $page->callMountedAction()->assertNotified('This code is already being sent.');
+
+        $this->assertSame(OffContribution::QUEUED, OffContribution::find('8000000000011')->status);
+    }
+
+    public function test_a_reset_never_deletes_a_code_being_sent(): void
+    {
+        $this->unknown('8000000000011');
+        $this->decided('8000000000011', OffContribution::FAILED);
+
+        $page = Livewire::test(OffContributions::class);
+        $record = OffProduct::find('8000000000011');
+
+        // The action reads the row twice to mount it and once more to run it.
+        $this->queueDuringTheAction('8000000000011', 3);
+
+        $page->callAction(TestAction::make('reset')->table($record))
+            ->assertNotified('This code is already being sent.');
+
+        $this->assertSame(OffContribution::QUEUED, OffContribution::find('8000000000011')?->status);
+    }
+
+    public function test_a_decision_on_a_new_code_creates_it(): void
+    {
+        $this->unknown('8000000000011');
+
+        Livewire::test(OffContributions::class)
+            ->callAction(TestAction::make('discard')->table(OffProduct::find('8000000000011')), ['note' => 'Not food'])
+            ->assertNotified('Decision saved.');
+
+        $row = OffContribution::find('8000000000011');
+        $this->assertSame(OffContribution::DISCARDED, $row->status);
+        $this->assertSame('Not food', $row->note);
+        $this->assertSame($this->admin->id, $row->decided_by);
     }
 
     public function test_without_credentials_the_page_says_what_to_configure(): void

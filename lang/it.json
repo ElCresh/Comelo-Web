@@ -388,6 +388,8 @@
     "Already on OFF": "Già su OFF",
     "Sent values": "Valori inviati",
     "Sent by": "Inviato da",
+    "Checked by": "Controllato da",
+    "Ignored by Open Food Facts": "Ignorato da Open Food Facts",
     "Sending to Open Food Facts needs COMELO_OFF_WRITE_USER and COMELO_OFF_WRITE_PASSWORD in the server settings.": "Per inviare a Open Food Facts servono COMELO_OFF_WRITE_USER e COMELO_OFF_WRITE_PASSWORD nelle impostazioni del server.",
     "User": "Utente",
     "Users": "Utenti",

@@ -97,7 +97,10 @@ class OffContributions extends Page implements HasTable
                 TextColumn::make('status')->label(__('Decision'))->badge()
                     ->state(fn (OffProduct $record): string => $record->status ?? UnknownBarcodes::PENDING)
                     ->formatStateUsing(fn (string $state): string => self::statusLabels()[$state] ?? $state)
-                    ->tooltip(fn (OffProduct $record): ?string => $record->status === OffContribution::FAILED ? OffContribution::find($record->barcode)?->error : null),
+                    // A failed send says why; a sent one says which fields Open Food Facts ignored.
+                    ->tooltip(fn (OffProduct $record): ?string => in_array($record->status, [OffContribution::FAILED, OffContribution::SENT], true)
+                        ? OffContribution::find($record->barcode)?->error
+                        : null),
             ])
             ->defaultSort('household_count', 'desc')
             ->filters([
@@ -109,8 +112,8 @@ class OffContributions extends Page implements HasTable
             ])
             ->recordActions([
                 $this->valuesAction(),
-                $this->sendAction('send', OffContribution::TO_SEND, __('Send to OFF')),
-                $this->sendAction('retry', OffContribution::FAILED, __('Retry')),
+                $this->sendAction('send', __('Send to OFF')),
+                $this->sendAction('retry', __('Retry')),
                 $this->sentValuesAction(),
                 $this->decideAction(OffContribution::TO_SEND, 'to_send', __('To send'), Heroicon::OutlinedPaperAirplane),
                 $this->decideAction(OffContribution::DISCARDED, 'discard', __('Discard'), Heroicon::OutlinedXMark),
@@ -164,20 +167,33 @@ class OffContributions extends Page implements HasTable
     }
 
     /**
-     * The review form, sent from a row in the status $from: the row is taken atomically, so a
-     * second click while the first is being handled queues nothing.
+     * Whether the code can be sent again: after a failure, or when it has waited in the queue for
+     * longer than any retry would (the queue was cleared or no worker ran).
      */
-    private function sendAction(string $name, string $from, string $label): Action
+    private static function canRetry(OffProduct $record): bool
     {
+        return $record->status === OffContribution::FAILED
+            || ($record->status === OffContribution::QUEUED && (bool) OffContribution::find($record->barcode)?->isStuck());
+    }
+
+    /**
+     * The review form: "send" for a code to send, "retry" for a failed or stuck one. The row is
+     * taken atomically, so a second click while the first is being handled queues nothing.
+     */
+    private function sendAction(string $name, string $label): Action
+    {
+        $retry = $name === 'retry';
+
         return Action::make($name)
             ->label($label)
-            ->icon($from === OffContribution::FAILED ? Heroicon::OutlinedArrowPath : Heroicon::OutlinedCloudArrowUp)
+            ->icon($retry ? Heroicon::OutlinedArrowPath : Heroicon::OutlinedCloudArrowUp)
             ->color('success')
-            ->visible(fn (OffProduct $record): bool => OffContribution::canSend() && $record->status === $from)
+            ->visible(fn (OffProduct $record): bool => OffContribution::canSend()
+                && ($retry ? self::canRetry($record) : $record->status === OffContribution::TO_SEND))
             ->modalHeading(fn (OffProduct $record): string => $record->barcode)
             ->modalDescription(__('The data you send becomes public on Open Food Facts (ODbL licence). Check that it contains nothing about a person.'))
             ->modalSubmitActionLabel(__('Send to OFF'))
-            ->fillForm(fn (OffProduct $record): array => $from === OffContribution::FAILED
+            ->fillForm(fn (OffProduct $record): array => $retry
                 ? self::previousValues($record->barcode)
                 : self::typedValues($record->barcode))
             ->schema([
@@ -189,9 +205,14 @@ class OffContributions extends Page implements HasTable
             ->modalContentFooter(fn (OffProduct $record) => view('filament.admin.unknown-barcode-values', [
                 'values' => UnknownBarcodes::values($record->barcode),
             ]))
-            ->action(function (OffProduct $record, array $data) use ($from): void {
+            ->action(function (OffProduct $record, array $data) use ($retry): void {
                 /** @var User $admin */
                 $admin = auth()->user();
+                $from = match (true) {
+                    ! $retry => OffContribution::TO_SEND,
+                    $record->status === OffContribution::QUEUED => OffContribution::QUEUED,
+                    default => OffContribution::FAILED,
+                };
 
                 $clean = fn (mixed $value): ?string => filled($value) ? trim((string) $value) : null;
                 $values = [
@@ -238,7 +259,7 @@ class OffContributions extends Page implements HasTable
     }
 
     /**
-     * The values of the attempt that failed.
+     * The values of the attempt that failed or got stuck.
      *
      * @return array{name: ?string, lang: string, brand: ?string, quantity: ?string}
      */
@@ -265,12 +286,17 @@ class OffContributions extends Page implements HasTable
             ->modalCancelActionLabel(__('Close'))
             ->modalContent(function (OffProduct $record) {
                 $contribution = OffContribution::find($record->barcode);
+                // Nothing was written for a code that Open Food Facts already knew: the
+                // administrator only had it checked.
+                $checked = $contribution?->status === OffContribution::ALREADY_ON_OFF;
 
                 return view('filament.admin.off-sent-values', [
                     'values' => (array) $contribution?->sent_values,
                     'languages' => self::nameLanguages(),
                     'by' => $contribution?->decided_by === null ? null : User::find($contribution->decided_by)?->name,
-                    'at' => $contribution?->sent_at ?? $contribution?->decided_at,
+                    'checked' => $checked,
+                    'at' => $checked ? null : ($contribution?->sent_at ?? $contribution?->decided_at),
+                    'ignored' => $contribution?->status === OffContribution::SENT ? $contribution->error : null,
                 ]);
             });
     }
@@ -280,6 +306,7 @@ class OffContributions extends Page implements HasTable
         return Action::make('values')
             ->label(__('Typed values'))
             ->icon(Heroicon::OutlinedEye)
+            ->visible(fn (OffProduct $record): bool => ! in_array($record->status, [OffContribution::SENT, OffContribution::ALREADY_ON_OFF], true))
             ->modalHeading(fn (OffProduct $record): string => $record->barcode)
             ->modalSubmitAction(false)
             ->modalCancelActionLabel(__('Close'))
@@ -303,12 +330,23 @@ class OffContributions extends Page implements HasTable
                 /** @var User $admin */
                 $admin = auth()->user();
 
-                OffContribution::updateOrCreate(['barcode' => $record->barcode], [
+                $decision = [
                     'status' => $status,
                     'decided_by' => $admin->id,
                     'decided_at' => now(),
                     'note' => filled($data['note'] ?? null) ? $data['note'] : null,
-                ]);
+                ];
+
+                // Only a code nobody decided or still editable is written: one being sent or sent
+                // keeps its status.
+                $saved = OffContribution::whereKey($record->barcode)->whereIn('status', OffContribution::EDITABLE)->update($decision) === 1
+                    || OffContribution::query()->insertOrIgnore(['barcode' => $record->barcode, ...$decision]) === 1;
+
+                if (! $saved) {
+                    Notification::make()->warning()->title(__('This code is already being sent.'))->send();
+
+                    return;
+                }
 
                 Notification::make()->success()->title(__('Decision saved.'))->send();
             });
@@ -319,9 +357,15 @@ class OffContributions extends Page implements HasTable
         return Action::make('reset')
             ->label(__('Reset decision'))
             ->icon(Heroicon::OutlinedArrowUturnLeft)
-            ->visible(fn (OffProduct $record): bool => in_array($record->status, [OffContribution::TO_SEND, OffContribution::DISCARDED, OffContribution::FAILED], true))
+            ->visible(fn (OffProduct $record): bool => in_array($record->status, OffContribution::EDITABLE, true))
             ->action(function (OffProduct $record): void {
-                OffContribution::whereKey($record->barcode)->delete();
+                OffContribution::whereKey($record->barcode)->whereIn('status', OffContribution::EDITABLE)->delete();
+
+                if (OffContribution::whereKey($record->barcode)->exists()) {
+                    Notification::make()->warning()->title(__('This code is already being sent.'))->send();
+
+                    return;
+                }
 
                 Notification::make()->success()->title(__('Decision reset.'))->send();
             });
