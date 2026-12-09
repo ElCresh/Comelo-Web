@@ -6,6 +6,7 @@ use App\Models\OffContribution;
 use App\Models\OffProduct;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Jobs\SyncJob;
 use RuntimeException;
 use Throwable;
 
@@ -126,7 +127,9 @@ class SendOffContribution implements ShouldQueue
     {
         $attempts = $this->attempts();
 
-        if ($attempts >= $this->tries) {
+        // The sync queue cannot wait and try again: the row would stay queued for ever, so it
+        // fails at once and the panel offers Retry.
+        if ($attempts >= $this->tries || $this->job === null || $this->job instanceof SyncJob) {
             $this->markFailed($contribution, $message);
 
             return;

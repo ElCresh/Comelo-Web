@@ -195,6 +195,34 @@ class SendOffContributionTest extends TestCase
         $this->assertSame('Open Food Facts answered 503', $contribution->error);
     }
 
+    public function test_a_temporary_error_with_the_sync_queue_fails_with_the_message(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->contribution();
+        $this->fakeOff($this->notOnOff(), Http::response('', 503));
+
+        SendOffContribution::dispatch(self::BARCODE);
+
+        $contribution = OffContribution::find(self::BARCODE);
+        $this->assertSame(OffContribution::FAILED, $contribution->status);
+        $this->assertSame('Open Food Facts answered 503', $contribution->error);
+        $this->assertNotNull($contribution->write_attempted_at);
+    }
+
+    public function test_off_unavailable_with_the_sync_queue_fails_with_the_message(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->contribution();
+        $this->fakeOff(Http::response('', 503));
+
+        SendOffContribution::dispatch(self::BARCODE);
+
+        $contribution = OffContribution::find(self::BARCODE);
+        $this->assertSame(OffContribution::FAILED, $contribution->status);
+        $this->assertSame('Open Food Facts could not be reached.', $contribution->error);
+        $this->assertSame(0, $this->writes());
+    }
+
     public function test_off_unavailable_before_writing_releases_the_job(): void
     {
         $this->contribution();

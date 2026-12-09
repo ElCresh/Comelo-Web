@@ -198,7 +198,9 @@ COMELO_OFF_WRITE_BASIC_AUTH=
 
 Writes use the Open Food Facts API v3 and need an account created on the server you write to;
 the production server and the test server have separate accounts. The send runs as a queued job,
-so a [queue worker](#queue-worker) must be running.
+so a [queue worker](#queue-worker) must be running. Automatic retries after a temporary error
+need the worker: with `QUEUE_CONNECTION=sync` a temporary error ends the send as failed, and
+Retry in the panel starts it again.
 
 To try it first, use the test server, which needs its own account and basic auth:
 
