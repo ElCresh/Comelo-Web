@@ -171,6 +171,8 @@ class AuthTest extends TestCase
         $wrongPassword = $attempt($user->email)->assertStatus(422);
 
         // The password is checked also when nobody has the email, so the time does not tell them apart.
+        // Hashing settings no other test uses, so the dummy hash kept by the process is a new one.
+        config(['hashing.bcrypt.rounds' => 6]);
         $hasher = new class($this->app) extends HashManager
         {
             public array $calls = ['check' => 0, 'make' => 0];
