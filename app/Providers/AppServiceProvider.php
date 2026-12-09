@@ -9,6 +9,8 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Database\SQLiteConnection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Date;
@@ -18,6 +20,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
+use PDO;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -39,6 +42,28 @@ class AppServiceProvider extends ServiceProvider
         $this->configureApi();
         $this->configureInvitations();
         $this->configureLivewire();
+        $this->configureSqlite();
+    }
+
+    /**
+     * SQLite's lower() folds only ASCII letters. Every SQLite connection (a request, a queue
+     * worker, a reconnection) gets a Unicode lowercase function, used by the catalogue search;
+     * MySQL and PostgreSQL fold Unicode with their own lower().
+     */
+    protected function configureSqlite(): void
+    {
+        Event::listen(function (ConnectionEstablished $event): void {
+            if (! $event->connection instanceof SQLiteConnection) {
+                return;
+            }
+
+            $event->connection->getPdo()->sqliteCreateFunction(
+                'lower_unicode',
+                fn (?string $text): ?string => $text === null ? null : mb_strtolower($text),
+                1,
+                PDO::SQLITE_DETERMINISTIC,
+            );
+        });
     }
 
     /**

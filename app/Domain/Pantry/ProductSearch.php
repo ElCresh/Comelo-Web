@@ -12,6 +12,7 @@ use App\Models\Item;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -119,10 +120,14 @@ class ProductSearch
     {
         $like = '%'.mb_strtolower(str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $text)).'%';
 
+        // SQLite's own lower() leaves accented capitals alone: it has a Unicode one
+        // (AppServiceProvider); MySQL and PostgreSQL fold Unicode in lower().
+        $lower = DB::connection()->getDriverName() === 'sqlite' ? 'lower_unicode' : 'lower';
+
         $products = Product::where('household_id', $household->getKey())
-            ->where(function ($query) use ($like, $barcode): void {
-                $query->whereRaw("lower(name) like ? escape '!'", [$like])
-                    ->orWhereRaw("lower(brand) like ? escape '!'", [$like]);
+            ->where(function ($query) use ($like, $barcode, $lower): void {
+                $query->whereRaw("{$lower}(name) like ? escape '!'", [$like])
+                    ->orWhereRaw("{$lower}(brand) like ? escape '!'", [$like]);
 
                 if ($barcode !== null) {
                     $query->orWhere('barcode', $barcode);

@@ -85,6 +85,14 @@ class ProductSearchTest extends TestCase
         return app(ProductSearch::class)->find($this->household, $user ?? $this->user, $text);
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function catalogue(string $text): array
+    {
+        return app(ProductSearch::class)->catalogue($this->household, $text)->catalog;
+    }
+
     public function test_catalog_results_come_before_off_results(): void
     {
         Http::fake([self::SEARCH => $this->hits()]);
@@ -171,6 +179,19 @@ class ProductSearchTest extends TestCase
 
         $this->assertSame(['100% juice'], array_column($this->find('%')->catalog, 'name'));
         $this->assertSame([], $this->find('_')->catalog);
+    }
+
+    public function test_the_search_ignores_the_case_of_accented_letters(): void
+    {
+        $this->product(['name' => 'Èvian']);
+        $this->product(['name' => 'Water', 'brand' => 'ÖLIVE']);
+        $this->product(['name' => 'Ölive oil']);
+        $this->product(['name' => 'Milk']);
+
+        $this->assertSame(['Èvian'], array_column($this->catalogue('èvian'), 'name'));
+        $this->assertSame(['Èvian'], array_column($this->catalogue('ÈV'), 'name'));
+        $this->assertSame(['Water', 'Ölive oil'], array_column($this->catalogue('öl'), 'name'));
+        $this->assertSame(['Milk'], array_column($this->catalogue('MILK'), 'name'));
     }
 
     public function test_other_households_products_are_not_found(): void
