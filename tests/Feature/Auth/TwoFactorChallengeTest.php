@@ -75,6 +75,46 @@ class TwoFactorChallengeTest extends TestCase
         $this->assertSame(1, substr_count($html, '<h1'));
     }
 
+    public function test_a_recovery_code_signs_in_once(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->withSession(['login.id' => $user->getKey(), 'login.remember' => false])
+            ->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])
+            ->assertRedirect(config('fortify.home'));
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotContains('recovery-code-1', $user->fresh()->recoveryCodes());
+
+        auth()->logout();
+
+        $this->withSession(['login.id' => $user->getKey(), 'login.remember' => false])
+            ->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])
+            ->assertRedirect(route('two-factor.login'));
+        $this->assertGuest();
+    }
+
+    public function test_a_recovery_code_used_meanwhile_by_another_request_is_refused(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $used = false;
+
+        // The other request uses the code after this one loaded the user, before it replaces the code.
+        User::retrieved(function (User $retrieved) use ($user, &$used): void {
+            if ($used || $retrieved->id !== $user->id) {
+                return;
+            }
+
+            $used = true;
+            User::find($user->id)->replaceRecoveryCode('recovery-code-1');
+        });
+
+        $this->withSession(['login.id' => $user->getKey(), 'login.remember' => false])
+            ->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])
+            ->assertRedirect(route('two-factor.login'));
+
+        $this->assertGuest();
+    }
+
     public function test_a_refused_recovery_code_returns_to_recovery_mode_with_the_error(): void
     {
         $this->challengedSession();

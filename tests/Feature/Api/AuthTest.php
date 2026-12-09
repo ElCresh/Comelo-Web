@@ -199,6 +199,29 @@ class AuthTest extends TestCase
         $this->assertNotContains('recovery-code-1', $user->fresh()->recoveryCodes());
     }
 
+    public function test_token_refuses_a_recovery_code_used_meanwhile_by_another_request(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $credentials = ['email' => $user->email, 'password' => 'password', 'device_name' => 'Pixel 8'];
+        $used = false;
+
+        // The other request uses the code after this one loaded the user, before it replaces the code.
+        User::retrieved(function (User $retrieved) use ($user, &$used): void {
+            if ($used || $retrieved->id !== $user->id) {
+                return;
+            }
+
+            $used = true;
+            User::find($user->id)->replaceRecoveryCode('recovery-code-1');
+        });
+
+        $this->postJson('/api/v1/auth/token', [...$credentials, 'two_factor_code' => 'recovery-code-1'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['two_factor_code']);
+
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
     public function test_sign_out_revokes_only_this_token(): void
     {
         $user = User::factory()->create();

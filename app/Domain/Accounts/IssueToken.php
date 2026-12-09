@@ -16,7 +16,10 @@ use Laravel\Fortify\Fortify;
  */
 class IssueToken
 {
-    public function __construct(private readonly TwoFactorAuthenticationProvider $twoFactor) {}
+    public function __construct(
+        private readonly TwoFactorAuthenticationProvider $twoFactor,
+        private readonly ConsumeRecoveryCode $consumeRecoveryCode,
+    ) {}
 
     /**
      * @param  array{email: string, password: string, device_name: string, two_factor_code?: string}  $input
@@ -52,12 +55,7 @@ class IssueToken
         $code = trim($code);
 
         // A recovery code can be used once, as on the web challenge page.
-        $recoveryCodes = $user->two_factor_recovery_codes === null ? [] : $user->recoveryCodes();
-        $recoveryCode = collect($recoveryCodes)->first(fn (string $candidate) => hash_equals($candidate, $code));
-
-        if ($recoveryCode !== null) {
-            $user->replaceRecoveryCode($recoveryCode);
-
+        if (($this->consumeRecoveryCode)($user, $code)) {
             return;
         }
 

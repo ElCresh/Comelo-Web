@@ -5,12 +5,14 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Accounts\RegistrationAccess;
+use App\Http\Controllers\Auth\TwoFactorAuthenticatedSessionController;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController as FortifyTwoFactorController;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -19,7 +21,8 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Uses a recovery code at most once, also with two requests at the same moment.
+        $this->app->bind(FortifyTwoFactorController::class, TwoFactorAuthenticatedSessionController::class);
     }
 
     /**
