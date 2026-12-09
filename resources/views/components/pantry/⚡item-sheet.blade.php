@@ -701,30 +701,18 @@ new class extends Component {
             @enderror
 
             @if ($rowCount > 1)
-                <div class="comelo-item-sheet__counter" x-show="$wire.mode !== 'edit'">
-                    <x-comelo.button
-                        class="comelo-item-sheet__step"
-                        aria-label="{{ __('One less') }}"
-                        x-on:click="$wire.count = Math.max(1, (parseInt($wire.count) || 1) - 1)"
-                    >−</x-comelo.button>
-                    <x-comelo.field
-                        :label="$row->countsPieces ? Str::ucfirst($pieces) : __('How many')"
-                        name="count"
-                        id="item-sheet-count"
-                        type="number"
-                        min="1"
-                        max="{{ $rowCount }}"
-                        inputmode="numeric"
-                        :hint="__('Out of :count', ['count' => $rowCount])"
-                        :error="$errors->first('count')"
-                        wire:model="count"
-                    />
-                    <x-comelo.button
-                        class="comelo-item-sheet__step"
-                        aria-label="{{ __('One more') }}"
-                        x-on:click="$wire.count = Math.min({{ $rowCount }}, (parseInt($wire.count) || 0) + 1)"
-                    >+</x-comelo.button>
-                </div>
+                <x-comelo.stepper
+                    :label="$row->countsPieces ? Str::ucfirst($pieces) : __('How many')"
+                    name="count"
+                    id="item-sheet-count"
+                    :value="$count"
+                    :min="1"
+                    :max="$rowCount"
+                    :hint="__('Out of :count', ['count' => $rowCount])"
+                    :error="$errors->first('count')"
+                    wire:model="count"
+                    x-show="$wire.mode !== 'edit'"
+                />
             @elseif ($errors->has('count'))
                 <x-comelo.notice type="error">{{ $errors->first('count') }}</x-comelo.notice>
             @endif

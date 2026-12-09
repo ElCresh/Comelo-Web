@@ -11,6 +11,7 @@ use App\Domain\Pantry\WebOperations;
 use App\Models\Household;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -60,16 +61,23 @@ new class extends Component {
     public $count = 1;
 
     /**
-     * Pieces per package of a new product, proposed from the quantity of Open Food Facts; shown
-     * (and sent with the product) only when there is a proposal.
+     * The second counter, pieces in each package (1 to 99): the catalogue product's when it is a
+     * multipack, the proposal of Open Food Facts for a new product, else 1 once the link opens it.
      */
-    public $unitsPerPackage = null;
+    public $unitsPerPackage = 1;
 
     /**
-     * Whether the pieces per package are asked: a new product with a proposal.
+     * Whether the second counter is shown: a catalogue multipack, a new product with a proposal,
+     * or the "Is it a multipack?" link; once open it stays open while the form is.
      */
     #[Locked]
     public bool $showUnits = false;
+
+    /**
+     * Whether the person changed the second counter: only then a catalogue product is updated.
+     */
+    #[Locked]
+    public bool $unitsTouched = false;
 
     public $expiryDate = null;
 
@@ -86,7 +94,7 @@ new class extends Component {
     public function openForm(): void
     {
         $this->resetErrorBag();
-        $this->reset('step', 'found', 'choice', 'notice', 'query', 'name', 'brand', 'shape', 'count', 'unitsPerPackage', 'showUnits', 'expiryDate', 'expiryMonthOnly', 'placeId');
+        $this->reset('step', 'found', 'choice', 'notice', 'query', 'name', 'brand', 'shape', 'count', 'unitsPerPackage', 'showUnits', 'unitsTouched', 'expiryDate', 'expiryMonthOnly', 'placeId');
         $this->open = true;
     }
 
@@ -152,6 +160,25 @@ new class extends Component {
         $this->details(['source' => 'new', 'barcode' => $barcode], null);
     }
 
+    /**
+     * The "Is it a multipack?" link: shows the second counter, from 1.
+     */
+    public function showMultipack(): void
+    {
+        if ($this->choice === [] || $this->showUnits) {
+            return;
+        }
+
+        $this->showUnits = true;
+        $this->unitsPerPackage = 1;
+        $this->unitsTouched = true;
+    }
+
+    public function updatedUnitsPerPackage(): void
+    {
+        $this->unitsTouched = true;
+    }
+
     public function back(): void
     {
         $this->resetErrorBag();
@@ -176,10 +203,13 @@ new class extends Component {
             return;
         }
 
-        // A proposal that was asked for must be confirmed: an empty field is not "not decided".
-        if ($this->showUnits && self::number($this->unitsPerPackage) === null) {
+        // The counter never goes past 1 to 99: anything else was not typed through it.
+        $units = $this->units();
+
+        if ($this->showUnits && (! is_int($units) || $units < 1 || $units > 99)) {
             $this->resetErrorBag();
-            $this->addError('unitsPerPackage', __('Enter 1 if it is not a multipack.'));
+            $this->notice = null;
+            $this->addError('unitsPerPackage', __('From 1 to 99.'));
 
             return;
         }
@@ -190,10 +220,12 @@ new class extends Component {
         if ($this->choice['source'] !== 'catalog') {
             $productId = WebOperations::newId();
             $operations[] = ['type' => 'product.create', 'data' => ['product_id' => $productId] + $this->newProduct()];
+        } elseif ($this->changesProductUnits()) {
+            // Changed pieces apply to what is added from now on; the product is corrected first.
+            $operations[] = ['type' => 'product.update', 'data' => ['product_id' => $productId, 'units_per_package' => $units]];
         }
 
         // A multipack is added as pieces: the packages of the counter times the pieces of each.
-        $units = $this->units();
         $multipack = is_int($units) && $units >= 2;
         $count = self::number($this->count);
 
@@ -232,7 +264,7 @@ new class extends Component {
                 'name' => $choice['name'] ?? null,
                 'brand' => $choice['brand'] ?? null,
                 'package_description' => $choice['quantity'] ?? null,
-                'units_per_package' => $this->showUnits ? self::number($this->unitsPerPackage) : null,
+                'units_per_package' => $this->units(),
                 'shape' => self::text($this->shape),
             ], fn ($value): bool => $value !== null);
         }
@@ -246,20 +278,37 @@ new class extends Component {
             'name' => $name ?? ($barcode === null ? '' : null),
             'brand' => self::text($this->brand),
             'shape' => self::text($this->shape),
+            'units_per_package' => $this->units(),
         ], fn ($value): bool => $value !== null);
     }
 
     /**
-     * The pieces per package of the product being added: the catalogue's, or the one in the
-     * form when it was asked; null when not decided.
+     * The pieces per package of the product being added: the second counter when it is shown,
+     * else the catalogue's; null when not decided.
      */
     protected function units(): mixed
     {
-        if (($this->choice['source'] ?? null) === 'catalog') {
-            return $this->choice['units_per_package'] ?? null;
+        if ($this->showUnits) {
+            return self::number($this->unitsPerPackage);
         }
 
-        return $this->showUnits ? self::number($this->unitsPerPackage) : null;
+        return ($this->choice['source'] ?? null) === 'catalog' ? ($this->choice['units_per_package'] ?? null) : null;
+    }
+
+    /**
+     * Whether a catalogue product gets the pieces of the counter before the package is added:
+     * when the link opened the counter, or when the person changed the product's number.
+     */
+    protected function changesProductUnits(): bool
+    {
+        if (! $this->showUnits || ($this->choice['source'] ?? null) !== 'catalog') {
+            return false;
+        }
+
+        $productUnits = $this->choice['units_per_package'] ?? null;
+        $openedByLink = ! (is_int($productUnits) && $productUnits >= 2);
+
+        return $openedByLink || ($this->unitsTouched && $this->units() !== $productUnits);
     }
 
     /**
@@ -330,12 +379,15 @@ new class extends Component {
         $this->choice = $choice;
         $this->shape = '';
         $this->count = 1;
+        $productUnits = $choice['units_per_package'] ?? null;
         $proposal = match ($choice['source']) {
+            'catalog' => is_int($productUnits) && $productUnits >= 2 ? $productUnits : null,
             'barcode', 'off' => PackageQuantity::units($choice['quantity'] ?? null),
             default => null,
         };
         $this->showUnits = $proposal !== null;
-        $this->unitsPerPackage = $proposal;
+        $this->unitsPerPackage = $proposal ?? 1;
+        $this->unitsTouched = false;
         $this->expiryDate = null;
         $this->expiryMonthOnly = false;
         $this->placeId = $placeId ?? ($this->places()[0] ?? null)?->getKey();
@@ -448,23 +500,31 @@ new class extends Component {
     }
 
     /**
-     * "= 8 jars of 125 g": what the counter adds for a multipack, null for anything else.
+     * The shape the pieces are named after: the one picked in the form, else the product's.
      */
-    protected function piecesLine(): ?string
+    protected function pieceShape(): string
+    {
+        return PackagingShape::resolve(
+            is_string($this->shape) && $this->shape !== '' ? $this->shape : null,
+            $this->choice['shape'] ?? null,
+        );
+    }
+
+    /**
+     * "Adds 8 jars of 125 g": what the counters add for a multipack, null for anything else.
+     */
+    protected function total(): ?string
     {
         $units = $this->units();
         $count = self::number($this->count);
 
-        if ($this->choice === [] || ! is_int($units) || $units < 2 || ! is_int($count) || $count < 1) {
+        if ($this->choice === [] || ! $this->showUnits || ! is_int($units) || $units < 2 || $units > 99 || ! is_int($count) || $count < 1) {
             return null;
         }
 
-        $shape = PackagingShape::resolve(
-            is_string($this->shape) && $this->shape !== '' ? $this->shape : null,
-            $this->choice['shape'] ?? null,
-        );
-
-        return '= '.PieceName::amountOf($shape, $count * $units, PackageQuantity::unitQuantity($this->choice['quantity'] ?? null));
+        return __('Adds :amount', [
+            'amount' => PieceName::amountOf($this->pieceShape(), $count * $units, PackageQuantity::unitQuantity($this->choice['quantity'] ?? null)),
+        ]);
     }
 
     public function render()
@@ -481,7 +541,8 @@ new class extends Component {
         }
 
         return $this->view([
-            'piecesLine' => $this->piecesLine(),
+            'total' => $this->total(),
+            'unitsLabel' => $this->choice === [] ? '' : __(':pieces in each', ['pieces' => Str::ucfirst(PieceName::plural($this->pieceShape()))]),
             'results' => $found,
             'places' => $places,
             'shapes' => self::shapes(),
@@ -622,7 +683,7 @@ new class extends Component {
                         <div @class(['comelo-field', 'has-error' => $errors->has('shape')])>
                             <label for="add-product-shape" class="comelo-field__label">{{ __('Shape') }}</label>
                             <div class="comelo-field__well">
-                                <select id="add-product-shape" name="shape" class="comelo-field__input comelo-field__input--select" wire:model="shape">
+                                <select id="add-product-shape" name="shape" class="comelo-field__input comelo-field__input--select" wire:model.live="shape">
                                     <option value="">{{ ($choice['barcode'] ?? null) === null ? __('Other') : __('As found on Open Food Facts') }}</option>
                                     @foreach ($shapes as $value => $shapeName)
                                         @continue(($choice['barcode'] ?? null) === null && $value === 'generic')
@@ -636,33 +697,36 @@ new class extends Component {
                         </div>
                     @endif
 
-                    @if ($showUnits)
-                        <x-comelo.field
-                            :label="__('Pieces per package')"
-                            name="unitsPerPackage"
-                            id="add-product-units"
-                            type="number"
-                            min="1"
-                            max="99"
-                            inputmode="numeric"
-                            :hint="__('How many pieces one package holds: 1 if it is not a multipack.')"
-                            :error="$errors->first('unitsPerPackage')"
-                            wire:model.live.debounce.400ms="unitsPerPackage"
-                        />
-                    @endif
-                    <x-comelo.field
-                        :label="$piecesLine === null ? __('How many') : __('Packages')"
+                    <x-comelo.stepper
+                        :label="$showUnits ? __('Packs') : __('How many packs')"
                         name="count"
                         id="add-product-count"
-                        type="number"
-                        min="1"
-                        inputmode="numeric"
-                        :hint="$piecesLine"
+                        :value="$count"
+                        :min="1"
                         :error="$errors->first('count')"
                         wire:model.live.debounce.400ms="count"
+                        data-test="add-count"
                         :autofocus="$choice['source'] !== 'new'"
                         :x-init="$choice['source'] !== 'new' ? '$el.focus()' : null"
                     />
+                    @if ($showUnits)
+                        <x-comelo.stepper
+                            :label="$unitsLabel"
+                            name="unitsPerPackage"
+                            id="add-product-units"
+                            :value="$unitsPerPackage"
+                            :min="1"
+                            :max="99"
+                            :error="$errors->first('unitsPerPackage')"
+                            wire:model.live.debounce.400ms="unitsPerPackage"
+                            data-test="add-units"
+                        />
+                    @else
+                        <button type="button" class="comelo-add-product__multipack comelo-focus" data-test="add-multipack" wire:click="showMultipack">{{ __('Is it a multipack?') }}</button>
+                    @endif
+                    @if ($total !== null)
+                        <p class="comelo-add-product__total" data-test="add-total" aria-live="polite">{{ $total }}</p>
+                    @endif
                     <x-comelo.field
                         :label="__('Expiry date')"
                         name="expiryDate"

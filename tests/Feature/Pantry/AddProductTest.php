@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -397,21 +398,33 @@ class AddProductTest extends TestCase
         $this->assertSame([], $this->operationTypes());
     }
 
-    public function test_adding_2_packages_of_a_4_piece_product_adds_8_pieces(): void
+    private function yogurt(): Product
     {
-        $jam = Product::factory()->create([
+        return Product::factory()->create([
             'household_id' => $this->household->id, 'name' => 'Yogurt', 'barcode' => null, 'shape' => 'jar',
             'package_description' => '4 x 125 g', 'units_per_package' => 4,
         ]);
+    }
+
+    public function test_a_4_piece_catalog_product_shows_both_counters_and_the_total(): void
+    {
+        $yogurt = $this->yogurt();
         Http::fake();
 
         $this->form()
             ->set('query', 'Yogurt')
             ->call('choose', 'catalog', 0)
             ->assertSet('step', 'details')
-            ->assertDontSee('Pieces per package')
+            ->assertSet('showUnits', true)
+            ->assertSet('unitsPerPackage', 4)
+            ->assertSee('Packs')
+            ->assertSee('Jars in each')
+            ->assertDontSee('How many packs')
+            ->assertDontSee('Is it a multipack?')
+            ->assertDontSee('of 99')
             ->set('count', 2)
-            ->assertSee('= 8 jars of 125 g')
+            ->assertSeeHtml('data-test="add-total"')
+            ->assertSee('Adds 8 jars of 125 g')
             ->call('add')
             ->assertHasNoErrors()
             ->assertSet('open', false);
@@ -420,65 +433,149 @@ class AddProductTest extends TestCase
         $operation = Operation::where('household_id', $this->household->id)->sole();
         $this->assertSame(8, $operation->data->count);
         $this->assertTrue($operation->data->counts_pieces);
-        $item = Item::where('product_id', $jam->id)->sole();
+        $item = Item::where('product_id', $yogurt->id)->sole();
         $this->assertSame(8, $item->count);
         $this->assertTrue($item->counts_pieces);
     }
 
-    public function test_the_line_of_pieces_leaves_out_an_unknown_quantity(): void
+    public function test_the_total_leaves_out_an_unknown_quantity(): void
     {
         Product::factory()->create([
             'household_id' => $this->household->id, 'name' => 'Beer', 'barcode' => null, 'shape' => 'bottle',
             'package_description' => null, 'units_per_package' => 6,
         ]);
 
-        $this->form()->set('query', 'Beer')->call('choose', 'catalog', 0)->set('count', 1)
-            ->assertSee('= 6 bottles</p>', false);
+        $html = $this->form()->set('query', 'Beer')->call('choose', 'catalog', 0)->set('count', 1)->html();
+
+        $this->assertMatchesRegularExpression('/data-test="add-total"[^>]*>\s*Adds 6 bottles\s*</', $html);
     }
 
-    public function test_an_emptied_pieces_per_package_is_a_field_error(): void
+    public function test_changing_the_pieces_of_a_catalog_product_updates_it_first(): void
     {
-        Queue::fake();
-        Http::fake($this->offProduct('4 x 125 g'));
+        $yogurt = $this->yogurt();
+        Http::fake();
 
         $this->form()
-            ->set('query', 'pesto')
-            ->call('searchExternal')
-            ->call('choose', 'off', 0)
-            ->set('unitsPerPackage', '')
-            ->call('add')
-            ->assertHasErrors('unitsPerPackage')
-            ->assertSee('Enter 1 if it is not a multipack.')
-            ->assertSet('open', true);
-
-        $this->assertSame([], $this->operationTypes());
-
-        app()->setLocale('it');
-        $this->form()->set('query', 'pesto')->call('searchExternal')->call('choose', 'off', 0)
-            ->set('unitsPerPackage', '')->call('add')
-            ->assertSee('Scrivi 1 se non è una confezione multipla.');
-    }
-
-    public function test_a_new_product_from_open_food_facts_proposes_the_pieces_per_package(): void
-    {
-        Queue::fake();
-        Http::fake($this->offProduct('4 x 125 g'));
-
-        $this->form()
-            ->set('query', 'pesto')
-            ->call('searchExternal')
-            ->call('choose', 'off', 0)
-            ->assertSet('unitsPerPackage', 4)
-            ->assertSee('Pieces per package')
-            ->set('shape', 'jar')
-            ->set('count', 2)
-            ->assertSee('= 8 jars of 125 g')
-            ->set('unitsPerPackage', 1)
-            ->assertDontSee('= 2')
+            ->set('query', 'Yogurt')
+            ->call('choose', 'catalog', 0)
+            ->set('unitsPerPackage', 6)
+            ->assertSet('unitsTouched', true)
+            ->assertSee('Adds 6 jars of 125 g')
             ->call('add')
             ->assertHasNoErrors()
             ->assertSet('open', false);
 
+        $this->assertSame(['product.update', 'item.add'], $this->operationTypes());
+        $update = Operation::where('household_id', $this->household->id)->where('type', 'product.update')->sole();
+        $this->assertSame($yogurt->id, $update->data->product_id);
+        $this->assertSame(6, $update->data->units_per_package);
+        $add = Operation::where('household_id', $this->household->id)->where('type', 'item.add')->sole();
+        $this->assertSame(6, $add->data->count);
+        $this->assertTrue($add->data->counts_pieces);
+        $this->assertSame(6, $yogurt->fresh()->units_per_package);
+    }
+
+    public function test_pieces_put_back_as_they_were_leave_the_product_alone(): void
+    {
+        $yogurt = $this->yogurt();
+        Http::fake();
+
+        $this->form()
+            ->set('query', 'Yogurt')
+            ->call('choose', 'catalog', 0)
+            ->set('unitsPerPackage', 5)
+            ->set('unitsPerPackage', '4')
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $this->assertSame(['item.add'], $this->operationTypes());
+        $this->assertSame(4, $yogurt->fresh()->units_per_package);
+    }
+
+    public function test_a_plain_product_offers_the_multipack_link(): void
+    {
+        Http::fake();
+
+        $this->form()
+            ->set('query', 'mi')
+            ->call('choose', 'catalog', 0)
+            ->assertSet('showUnits', false)
+            ->assertSee('How many packs')
+            ->assertSee('Is it a multipack?')
+            ->assertSeeHtml('data-test="add-multipack"')
+            ->assertSeeHtml('wire:click="showMultipack"')
+            ->assertDontSee('in each')
+            ->assertDontSeeHtml('data-test="add-total"')
+            ->call('showMultipack')
+            ->assertSet('showUnits', true)
+            ->assertSet('unitsPerPackage', 1)
+            ->assertSee('Packs')
+            ->assertSee('Pieces in each')
+            ->assertDontSee('How many packs')
+            ->assertDontSee('Is it a multipack?')
+            ->assertDontSeeHtml('data-test="add-total"')
+            ->call('add')
+            ->assertHasNoErrors()
+            ->assertSet('open', false);
+
+        $this->assertSame(['product.update', 'item.add'], $this->operationTypes());
+        $update = Operation::where('household_id', $this->household->id)->where('type', 'product.update')->sole();
+        $this->assertSame(1, $update->data->units_per_package);
+        $add = Operation::where('household_id', $this->household->id)->where('type', 'item.add')->sole();
+        $this->assertSame(1, $add->data->count);
+        $this->assertObjectNotHasProperty('counts_pieces', $add->data);
+        $this->assertSame(1, $this->milk->fresh()->units_per_package);
+        $item = Item::where('product_id', $this->milk->id)->sole();
+        $this->assertSame(1, $item->count);
+        $this->assertFalse($item->counts_pieces);
+    }
+
+    public function test_a_multipack_opened_by_the_link_names_its_pieces_by_the_shape(): void
+    {
+        Http::fake();
+
+        // The milk is a carton: its pieces are just pieces.
+        $this->form()
+            ->set('query', 'mi')
+            ->call('choose', 'catalog', 0)
+            ->call('showMultipack')
+            ->set('unitsPerPackage', 2)
+            ->assertSee('Adds 2 pieces')
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $this->assertSame(['product.update', 'item.add'], $this->operationTypes());
+        $this->assertSame(2, $this->milk->fresh()->units_per_package);
+        $item = Item::where('product_id', $this->milk->id)->sole();
+        $this->assertSame(2, $item->count);
+        $this->assertTrue($item->counts_pieces);
+    }
+
+    public function test_a_new_product_from_open_food_facts_starts_at_its_pieces(): void
+    {
+        Queue::fake();
+        Http::fake($this->offProduct('4 x 125 g'));
+
+        $this->form()
+            ->set('query', 'pesto')
+            ->call('searchExternal')
+            ->call('choose', 'off', 0)
+            ->assertSet('showUnits', true)
+            ->assertSet('unitsPerPackage', 4)
+            ->assertSee('Packs')
+            ->assertSee('in each')
+            ->assertDontSee('Is it a multipack?')
+            ->set('shape', 'jar')
+            ->set('count', 2)
+            ->assertSee('Jars in each')
+            ->assertSee('Adds 8 jars of 125 g')
+            ->set('unitsPerPackage', 1)
+            ->assertDontSeeHtml('data-test="add-total"')
+            ->call('add')
+            ->assertHasNoErrors()
+            ->assertSet('open', false);
+
+        $this->assertSame(['product.create', 'item.add'], $this->operationTypes());
         $create = Operation::where('household_id', $this->household->id)->where('type', 'product.create')->sole();
         $this->assertSame(1, $create->data->units_per_package);
         $add = Operation::where('household_id', $this->household->id)->where('type', 'item.add')->sole();
@@ -487,6 +584,30 @@ class AddProductTest extends TestCase
         $this->assertSame(2, $item->count);
         $this->assertFalse($item->counts_pieces);
         $this->assertSame(1, Product::find($create->data->product_id)->units_per_package);
+    }
+
+    public function test_a_new_product_typed_by_hand_sends_the_pieces_only_when_asked(): void
+    {
+        Http::fake([self::SEARCH => Http::response(['hits' => []])]);
+
+        $this->form()
+            ->set('query', 'Homemade jam')
+            ->call('chooseNew')
+            ->assertSet('showUnits', false)
+            ->assertSee('Is it a multipack?')
+            ->set('shape', 'jar')
+            ->call('showMultipack')
+            ->set('unitsPerPackage', 3)
+            ->set('count', 2)
+            ->assertSee('Adds 6 jars')
+            ->call('add')
+            ->assertHasNoErrors();
+
+        $create = Operation::where('household_id', $this->household->id)->where('type', 'product.create')->sole();
+        $this->assertSame(3, $create->data->units_per_package);
+        $item = Item::where('product_id', $create->data->product_id)->sole();
+        $this->assertSame(6, $item->count);
+        $this->assertTrue($item->counts_pieces);
     }
 
     public function test_a_corrected_number_of_pieces_is_sent_and_multiplies_the_count(): void
@@ -510,21 +631,64 @@ class AddProductTest extends TestCase
         $this->assertTrue($item->counts_pieces);
     }
 
-    public function test_pieces_per_package_out_of_range_is_a_field_error(): void
+    public function test_tampered_pieces_are_a_field_error(): void
     {
         Queue::fake();
         Http::fake($this->offProduct('4 x 125 g'));
+        $this->yogurt();
 
-        $this->form()
-            ->set('query', 'pesto')
-            ->call('searchExternal')
-            ->call('choose', 'off', 0)
-            ->set('unitsPerPackage', 100)
-            ->call('add')
-            ->assertHasErrors('unitsPerPackage')
-            ->assertSet('open', true);
+        foreach ([0, 100, 'abc', '', ['4']] as $value) {
+            $this->form()
+                ->set('query', 'pesto')
+                ->call('searchExternal')
+                ->call('choose', 'off', 0)
+                ->set('unitsPerPackage', $value)
+                ->call('add')
+                ->assertOk()
+                ->assertHasErrors('unitsPerPackage')
+                ->assertSee('From 1 to 99.')
+                ->assertSet('open', true);
+
+            $this->form()
+                ->set('query', 'Yogurt')
+                ->call('choose', 'catalog', 0)
+                ->set('unitsPerPackage', $value)
+                ->call('add')
+                ->assertOk()
+                ->assertHasErrors('unitsPerPackage')
+                ->assertSet('open', true);
+        }
 
         $this->assertSame([], $this->operationTypes());
+    }
+
+    public function test_the_second_counter_is_opened_only_by_the_link(): void
+    {
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        $this->form()->set('query', 'mi')->call('choose', 'catalog', 0)->set('showUnits', true);
+    }
+
+    public function test_the_counters_read_in_italian(): void
+    {
+        $this->yogurt();
+        app()->setLocale('it');
+
+        $this->form()
+            ->set('query', 'Yogurt')
+            ->call('choose', 'catalog', 0)
+            ->set('count', 2)
+            ->assertSee('Confezioni')
+            ->assertSee('Vasetti in ognuna')
+            ->assertSee('Entrano 8 vasetti da 125 g');
+
+        $this->form()
+            ->set('query', 'mi')
+            ->call('choose', 'catalog', 0)
+            ->assertSee('Quante confezioni')
+            ->assertSee('È una confezione multipla?')
+            ->call('showMultipack')
+            ->assertSee('Pezzi in ognuna');
     }
 
     public function test_a_product_with_null_or_1_pieces_adds_packages_as_before(): void
@@ -533,21 +697,25 @@ class AddProductTest extends TestCase
 
         // Catalogue product without a decision (null) and one with an explicit 1.
         $this->form()->set('query', 'mi')->call('choose', 'catalog', 0)->set('count', 3)
-            ->assertDontSee('Pieces per package')
-            ->assertDontSee('= 3')
+            ->assertDontSee('in each')
+            ->assertDontSeeHtml('data-test="add-total"')
             ->call('add')->assertHasNoErrors();
 
         $one = Product::factory()->create([
             'household_id' => $this->household->id, 'name' => 'Rice', 'barcode' => null, 'shape' => 'bag', 'units_per_package' => 1,
         ]);
-        $this->form()->set('query', 'Rice')->call('choose', 'catalog', 0)->set('count', 2)->call('add')->assertHasNoErrors();
+        $this->form()->set('query', 'Rice')->call('choose', 'catalog', 0)
+            ->assertSet('showUnits', false)
+            ->assertSee('Is it a multipack?')
+            ->set('count', 2)->call('add')->assertHasNoErrors();
 
-        // A new product from Open Food Facts whose quantity has no "N x Q": no field, nothing sent.
+        // A new product from Open Food Facts whose quantity has no "N x Q": no counter, nothing sent.
         $this->form()->set('query', 'pesto')->call('searchExternal')->call('choose', 'off', 0)
-            ->assertSet('unitsPerPackage', null)
-            ->assertDontSee('Pieces per package')
+            ->assertSet('showUnits', false)
+            ->assertDontSee('in each')
             ->call('add')->assertHasNoErrors();
 
+        $this->assertSame(['item.add', 'item.add', 'product.create', 'item.add'], $this->operationTypes());
         $milk = Item::where('product_id', $this->milk->id)->sole();
         $this->assertSame(3, $milk->count);
         $this->assertFalse($milk->counts_pieces);

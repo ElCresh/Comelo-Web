@@ -1288,19 +1288,44 @@ button.comelo-pad-row__main:hover {
     grid-column: 1 / -1;
 }
 
-/* Counter: the field between a "one less" and a "one more" button, aligned on the input. */
-.comelo-item-sheet__counter {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: start;
+/* Stepper: the label, then the value between a "one less" and a "one more" button; the
+   controls go under the label when the line is too narrow (large text). */
+.comelo-stepper__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+}
+
+.comelo-stepper__controls {
+    display: flex;
+    align-items: center;
     gap: 0.5rem;
 }
 
-.comelo-item-sheet__step {
+.comelo-stepper__step {
     min-width: 2.875rem;
-    margin-top: calc(0.875rem * 1.5 + 0.375rem);
     padding-inline: 0.75rem;
     font-size: 1.125rem;
+}
+
+.comelo-stepper__well {
+    width: 4.5rem;
+}
+
+.comelo-stepper__input {
+    padding-inline: 0.5rem;
+    font-size: 1.125rem;
+    text-align: center;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.comelo-stepper__input::-webkit-inner-spin-button,
+.comelo-stepper__input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
 }
 
 .comelo-field__input--select {
@@ -1421,6 +1446,34 @@ button.comelo-pad-row__main:hover {
 
 .comelo-add-product__new {
     margin-top: 0.25rem;
+}
+
+/* "Is it a multipack?": a small link under the counter that opens the second one. */
+.comelo-add-product__multipack {
+    justify-self: start;
+    margin-top: -0.5rem;
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    color: var(--comelo-color-ink);
+    font: inherit;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+}
+
+/* What the counters add, in large type. */
+.comelo-add-product__total {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--comelo-color-ink) 25%, transparent);
+    border-radius: var(--comelo-radius-field);
+    background: var(--comelo-color-label);
+    color: var(--comelo-color-ink);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.35;
 }
 
 .comelo-off-source {
