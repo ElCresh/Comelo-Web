@@ -237,7 +237,8 @@ class OffContributionsPageTest extends TestCase
 
         $row = OffContribution::find('8000000000011');
         $this->assertSame(OffContribution::QUEUED, $row->status);
-        $this->assertSame(['name' => 'Pasta Rossi', 'lang' => 'it', 'brand' => 'Rossi', 'quantity' => null], $row->sent_values);
+        // A JSON column keeps its keys in no particular order on MySQL.
+        $this->assertEqualsCanonicalizing(['name' => 'Pasta Rossi', 'lang' => 'it', 'brand' => 'Rossi', 'quantity' => null], $row->sent_values);
         $this->assertSame($this->admin->id, $row->decided_by);
         $this->assertNull($row->error);
         $this->assertNull($row->write_attempted_at);
@@ -292,7 +293,7 @@ class OffContributionsPageTest extends TestCase
         // the claim runs after the last read of the row, before the update of the page.
         $reads = 0;
         DB::listen(function (QueryExecuted $query) use (&$reads): void {
-            if (str_starts_with($query->sql, 'select "off_products"') && ++$reads === 2) {
+            if (preg_match('/^select [`"]off_products[`"]/', $query->sql) === 1 && ++$reads === 2) {
                 OffContribution::whereKey('8000000000011')->update(['status' => OffContribution::QUEUED]);
             }
         });
@@ -513,7 +514,7 @@ class OffContributionsPageTest extends TestCase
     {
         $reads = 0;
         DB::listen(function (QueryExecuted $query) use (&$reads, $barcode, $atRead): void {
-            if (str_starts_with($query->sql, 'select "off_products"') && ++$reads === $atRead) {
+            if (preg_match('/^select [`"]off_products[`"]/', $query->sql) === 1 && ++$reads === $atRead) {
                 OffContribution::whereKey($barcode)->update(['status' => OffContribution::QUEUED]);
             }
         });

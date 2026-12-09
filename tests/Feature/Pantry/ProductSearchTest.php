@@ -190,7 +190,8 @@ class ProductSearchTest extends TestCase
 
         $this->assertSame(['Èvian'], array_column($this->catalogue('èvian'), 'name'));
         $this->assertSame(['Èvian'], array_column($this->catalogue('ÈV'), 'name'));
-        $this->assertSame(['Water', 'Ölive oil'], array_column($this->catalogue('öl'), 'name'));
+        // The order of equal names follows the collation of each database.
+        $this->assertEqualsCanonicalizing(['Water', 'Ölive oil'], array_column($this->catalogue('öl'), 'name'));
         $this->assertSame(['Milk'], array_column($this->catalogue('MILK'), 'name'));
     }
 
