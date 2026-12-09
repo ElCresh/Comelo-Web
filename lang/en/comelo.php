@@ -77,7 +77,7 @@ return [
 
     'privacy' => [
         'title' => 'Privacy policy',
-        'updated' => 'Last updated: 8 December 2026',
+        'updated' => 'Last updated: 9 December 2026',
         'intro' => [
             'This policy covers the Comelo service hosted at comeloapp.com, used through the website and the Android app.',
             'Comelo is open source software (AGPL-3.0). Anyone can run it on their own server: whoever runs another instance is responsible for the data stored there, and this policy does not apply to it.',
@@ -107,6 +107,12 @@ return [
                     'The app uses the camera only to read barcodes, on the phone itself. No image is saved or sent anywhere.',
                     'To find out which product a barcode belongs to, the app sends the barcode to our server, which looks it up on Open Food Facts, an open food products database; searches by product name work the same way. Open Food Facts receives only the barcode or the search words from our server, not your identity or your pantry.',
                     'Expiry reminders are computed and scheduled on your phone: no push notification service is used.',
+                ],
+            ],
+            'open_food_facts' => [
+                'title' => 'Open Food Facts',
+                'body' => [
+                    'The administrator of the service can send to Open Food Facts the name, brand and quantity of a product with a barcode that Open Food Facts does not know, after reviewing them. The data sent becomes public under the Open Database License (ODbL) and does not include any data about people or households.',
                 ],
             ],
             'purposes' => [

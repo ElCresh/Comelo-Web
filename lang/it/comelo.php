@@ -74,7 +74,7 @@ return [
 
     'privacy' => [
         'title' => 'Informativa sulla privacy',
-        'updated' => 'Ultimo aggiornamento: 8 dicembre 2026',
+        'updated' => 'Ultimo aggiornamento: 9 dicembre 2026',
         'intro' => [
             'Questa informativa riguarda il servizio Comelo ospitato su comeloapp.com, usato dal sito e dall\'app Android.',
             'Comelo è software open source (AGPL-3.0). Chiunque può installarlo sul proprio server: chi gestisce un\'altra istanza è responsabile dei dati che vi sono conservati, e questa informativa non vale per essa.',
@@ -104,6 +104,12 @@ return [
                     'L\'app usa la fotocamera solo per leggere i codici a barre, sul telefono stesso. Nessuna immagine viene salvata o inviata.',
                     'Per sapere a quale prodotto corrisponde un codice, l\'app invia il codice al nostro server, che lo cerca su Open Food Facts, una banca dati aperta di prodotti alimentari; la ricerca per nome del prodotto funziona allo stesso modo. Open Food Facts riceve dal nostro server solo il codice o le parole cercate, non la tua identità né la tua dispensa.',
                     'I promemoria delle scadenze sono calcolati e programmati sul telefono: non si usa alcun servizio di notifiche push.',
+                ],
+            ],
+            'open_food_facts' => [
+                'title' => 'Open Food Facts',
+                'body' => [
+                    'Chi gestisce il servizio può inviare a Open Food Facts il nome, la marca e la quantità di un prodotto con codice a barre che Open Food Facts non conosce, dopo averli rivisti. I dati inviati diventano pubblici con licenza Open Database License (ODbL) e non comprendono nessun dato delle persone o delle case.',
                 ],
             ],
             'purposes' => [

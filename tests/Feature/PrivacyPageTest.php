@@ -46,6 +46,19 @@ class PrivacyPageTest extends TestCase
             ->assertSee('Nulla viene inviato a Open Food Facts senza una revisione');
     }
 
+    public function test_privacy_page_says_what_is_sent_to_open_food_facts(): void
+    {
+        $this->get('/privacy')
+            ->assertOk()
+            ->assertSee('ODbL')
+            ->assertSee('Last updated: 9 December 2026');
+
+        $this->get('/privacy', ['Accept-Language' => 'it'])
+            ->assertOk()
+            ->assertSee('ODbL')
+            ->assertSee('Ultimo aggiornamento: 9 dicembre 2026');
+    }
+
     public function test_signed_in_person_sees_the_policy_too(): void
     {
         $this->actingAs(User::factory()->create())->get('/privacy')->assertOk()->assertSee('Privacy policy');

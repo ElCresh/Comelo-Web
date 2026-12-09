@@ -180,6 +180,33 @@ product up to date.
 php artisan comelo:off-remember-values --again
 ```
 
+### Sending products to Open Food Facts
+
+From the admin panel an administrator can review the products that Open Food Facts does not know
+(name, brand, quantity) and send them. Nothing is sent without that review, and only the
+reviewed values are sent: no photos, categories, shape, or data about people or households. The
+data becomes public under the Open Database License (ODbL).
+
+Sending is off until you set these variables in `.env`:
+
+```dotenv
+COMELO_OFF_WRITE_USER=
+COMELO_OFF_WRITE_PASSWORD=
+COMELO_OFF_WRITE_URL=https://world.openfoodfacts.org
+COMELO_OFF_WRITE_BASIC_AUTH=
+```
+
+Writes use the Open Food Facts API v3 and need an account created on the server you write to;
+the production server and the test server have separate accounts. The send runs as a queued job,
+so a [queue worker](#queue-worker) must be running.
+
+To try it first, use the test server, which needs its own account and basic auth:
+
+```dotenv
+COMELO_OFF_WRITE_URL=https://world.openfoodfacts.net
+COMELO_OFF_WRITE_BASIC_AUTH=off:off
+```
+
 ### Appearance
 
 The pantry has a day look and an evening look, with darker wood and wall. The choice (Day,
