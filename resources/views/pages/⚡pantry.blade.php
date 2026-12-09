@@ -264,7 +264,7 @@ new class extends Component {
                                     wire:key="row-{{ $row->key }}"
                                     :name="$row->name"
                                     :brand="$row->brand"
-                                    :quantity="$row->quantity"
+                                    :quantity="$row->listQuantity"
                                     :urgency="$row->urgency"
                                     :expiry-label="$row->expiryLabel"
                                     :action="$this->sheetCall($row->key)"

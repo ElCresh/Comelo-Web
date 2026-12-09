@@ -1260,6 +1260,22 @@ button.comelo-pad-row__main:hover {
     line-height: 1.4;
 }
 
+.comelo-item-sheet__line {
+    margin-top: -0.25rem;
+}
+
+/* The split in the line under the details: a small link, like "Is it a multipack?". */
+.comelo-item-sheet__link {
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    color: var(--comelo-color-ink);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+}
+
 .comelo-item-sheet__heading {
     margin: 0;
     font-family: var(--comelo-font-title), Georgia, serif;

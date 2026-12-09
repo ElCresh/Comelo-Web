@@ -57,6 +57,13 @@ new class extends Component {
     public array $original = [];
 
     /**
+     * Whether the person used the pieces per pack counter of the product form since the sheet was
+     * opened: a product without a decision starts at 1 there, and only a touched counter is sent.
+     */
+    #[Locked]
+    public bool $unitsTouched = false;
+
+    /**
      * Outcome of the last action that was not fully applied.
      *
      * @var array{type: string, message: string}|null
@@ -150,7 +157,8 @@ new class extends Component {
         $this->productShape = $product->shape;
         $this->productBarcode = $product->barcode;
         $this->productTypicalShelfLifeDays = $product->typical_shelf_life_days;
-        $this->productUnitsPerPackage = $product->units_per_package;
+        $this->productUnitsPerPackage = $product->units_per_package ?? 1;
+        $this->unitsTouched = false;
 
         $this->original = [
             'item' => [
@@ -170,6 +178,11 @@ new class extends Component {
         ];
 
         $this->open = true;
+    }
+
+    public function updatedProductUnitsPerPackage(): void
+    {
+        $this->unitsTouched = true;
     }
 
     public function consume(): void
@@ -371,8 +384,9 @@ new class extends Component {
             'units_per_package' => self::number($this->productUnitsPerPackage),
         ];
 
-        // The pieces per package can be changed but not emptied: an empty field changes nothing.
-        if ($values['units_per_package'] === null) {
+        // The pieces per pack can be changed but not emptied: an empty field changes nothing, and a
+        // product without a decision keeps none until the counter is used.
+        if ($values['units_per_package'] === null || ($this->original['product']['units_per_package'] === null && ! $this->unitsTouched)) {
             unset($values['units_per_package']);
         }
 
@@ -653,6 +667,7 @@ new class extends Component {
         $units = $row === null ? 0 : (int) $row->product->units_per_package;
 
         return $this->view([
+            'units' => $units,
             'canSplit' => $row !== null && ! $row->countsPieces && $units >= 2,
             'splitUnitsShown' => $this->confirmSplit && $this->splitUnits >= 2 ? $this->splitUnits : $units,
             'pieces' => $row === null ? null : PieceName::plural($row->shape),
@@ -692,6 +707,13 @@ new class extends Component {
                 @endif
             </p>
 
+            @if ($canSplit)
+                <p class="comelo-item-sheet__details comelo-item-sheet__line" x-show="$wire.mode === 'actions'">
+                    {{ __('Counts packs (of :count :pieces)', ['count' => $units, 'pieces' => $pieces]) }} ·
+                    <button type="button" class="comelo-item-sheet__link comelo-focus" wire:click="askSplit" data-test="split">{{ __('Split into :pieces', ['pieces' => $pieces]) }}</button>
+                </p>
+            @endif
+
             @if ($notice !== null && $open)
                 <x-comelo.notice :type="$notice['type']">{{ $notice['message'] }}</x-comelo.notice>
             @endif
@@ -702,7 +724,7 @@ new class extends Component {
 
             @if ($rowCount > 1)
                 <x-comelo.stepper
-                    :label="$row->countsPieces ? Str::ucfirst($pieces) : __('How many')"
+                    :label="$row->countsPieces ? Str::ucfirst($pieces) : __('Packs')"
                     name="count"
                     id="item-sheet-count"
                     :value="$count"
@@ -726,9 +748,6 @@ new class extends Component {
                     <x-comelo.button wire:click="askDiscard">{{ __('Thrown away') }}</x-comelo.button>
                     <x-comelo.button x-on:click="$wire.mode = 'move'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=move]')).first())">{{ __('Move') }}</x-comelo.button>
                     <x-comelo.button x-on:click="$wire.mode = 'edit'; $nextTick(() => $focus.within($el.closest('.comelo-sheet').querySelector('[data-panel=edit]')).first())">{{ __('Edit') }}</x-comelo.button>
-                    @if ($canSplit)
-                        <x-comelo.button wire:click="askSplit" data-test="split">{{ __('Split into :pieces', ['pieces' => $pieces]) }}</x-comelo.button>
-                    @endif
                     <x-comelo.button wire:click="askRemove" @class(['is-wide' => ! $row->opened])>{{ __('Delete (added by mistake)') }}</x-comelo.button>
                 </div>
 
@@ -838,14 +857,13 @@ new class extends Component {
                         :error="$errors->first('productTypicalShelfLifeDays')"
                         wire:model="productTypicalShelfLifeDays"
                     />
-                    <x-comelo.field
-                        :label="__('Pieces per package')"
+                    <x-comelo.stepper
+                        :label="__(':Pieces per pack', ['pieces' => $pieces])"
                         name="productUnitsPerPackage"
                         id="item-sheet-units"
-                        type="number"
-                        min="1"
-                        max="99"
-                        inputmode="numeric"
+                        :value="$productUnitsPerPackage"
+                        :min="1"
+                        :max="99"
                         :hint="__('Applies to what you add or split from now on; what is already in the pantry stays as it is.')"
                         :error="$errors->first('productUnitsPerPackage')"
                         wire:model="productUnitsPerPackage"

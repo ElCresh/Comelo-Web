@@ -138,6 +138,8 @@ class PantryView
             default => $description,
         };
 
+        $listQuantity = $first->counts_pieces ? PieceName::amount($shape, $count) : $quantity;
+
         return new PantryRow(
             key: $first->getKey(),
             items: $items,
@@ -150,6 +152,7 @@ class PantryView
             count: $count,
             countsPieces: (bool) $first->counts_pieces,
             quantity: $quantity,
+            listQuantity: $listQuantity,
             expiryDate: $first->expiry_date,
             monthOnly: $first->expiry_month_only,
             openedOn: $first->opened_on,

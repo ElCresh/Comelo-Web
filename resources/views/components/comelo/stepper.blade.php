@@ -37,7 +37,7 @@
         <div class="comelo-stepper__controls">
             <x-comelo.button
                 class="comelo-stepper__step"
-                aria-label="{{ __('One less') }}"
+                aria-label="{{ __('One less: :label', ['label' => $label]) }}"
                 :disabled="$number !== null && $number <= $min"
                 x-bind:disabled="{{ $current }} <= {{ $min }}"
                 x-on:click="{!! $less !!}"
@@ -57,7 +57,7 @@
             </div>
             <x-comelo.button
                 class="comelo-stepper__step"
-                aria-label="{{ __('One more') }}"
+                aria-label="{{ __('One more: :label', ['label' => $label]) }}"
                 :disabled="$max !== null && $number !== null && $number >= $max"
                 :x-bind:disabled="$max === null ? null : $current.' >= '.$max"
                 x-on:click="{!! $more !!}"

@@ -32,7 +32,7 @@
     "src": "node_modules/comelo-shared/assets/textures/wood-light.webp"
   },
   "resources/css/app.css": {
-    "file": "assets/app-MKjCPKV-.css",
+    "file": "assets/app-CKsGWh5X.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -41,7 +41,7 @@
     ]
   },
   "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-BqEoruvF.css",
+    "file": "assets/theme-Cj9K6HUU.css",
     "src": "resources/css/filament/admin/theme.css",
     "isEntry": true,
     "name": "theme",

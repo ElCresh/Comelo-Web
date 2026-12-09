@@ -187,6 +187,7 @@ class PantryViewTest extends TestCase
         $this->assertSame([$oldest->id, $newer->id], $grouped->itemIds);
         $this->assertSame($oldest->id, $grouped->key);
         $this->assertSame('5 × 1 l', $grouped->quantity);
+        $this->assertSame('5 × 1 l', $grouped->listQuantity);
         $this->assertFalse($grouped->opened);
 
         $opened = collect($fridgeRows)->firstWhere('opened', true);
@@ -269,6 +270,7 @@ class PantryViewTest extends TestCase
         $this->assertContains($pieces->id, $pieceRow->itemIds);
         $this->assertCount(2, $pieceRow->itemIds);
         $this->assertSame('6 jars of 190 g', $pieceRow->quantity);
+        $this->assertSame('6 jars', $pieceRow->listQuantity);
     }
 
     public function test_a_pieces_row_names_the_piece_by_shape_and_omits_an_unknown_quantity(): void
@@ -280,5 +282,7 @@ class PantryViewTest extends TestCase
 
         $this->assertSame('1 bottle of 1.5 l', $rows['Water']->quantity);
         $this->assertSame('3 pieces', $rows['Eggs']->quantity);
+        $this->assertSame('1 bottle', $rows['Water']->listQuantity);
+        $this->assertSame('3 pieces', $rows['Eggs']->listQuantity);
     }
 }

@@ -490,15 +490,40 @@ class ItemSheetTest extends TestCase
         $single = $this->item(['product_id' => $this->multipack(['name' => 'Rice', 'units_per_package' => 1])->id]);
         $undecided = $this->item(['product_id' => $this->multipack(['name' => 'Oats', 'units_per_package' => null])->id]);
 
-        $this->sheet($packages->id)->assertSee('Split into jars');
-        $this->sheet($pieces->id)->assertDontSee('Split into');
+        $this->sheet($packages->id)->assertSee('Counts packs (of 4 jars)')->assertSee('Split into jars');
+        $this->sheet($pieces->id)->assertDontSee('Split into')->assertDontSee('Counts packs');
         $this->sheet($milk->id)->assertDontSee('Split into');
         $this->sheet($single->id)->assertDontSee('Split into');
         $this->sheet($undecided->id)->assertDontSee('Split into');
 
         // Italian: the piece name follows the shape.
         app()->setLocale('it');
-        $this->sheet($packages->id)->assertSee('Dividi in vasetti');
+        $this->sheet($packages->id)->assertSee('Conta le confezioni (da 4 vasetti)')->assertSee('Dividi in vasetti');
+    }
+
+    public function test_the_split_is_a_link_in_a_line_under_the_details_not_an_action_button(): void
+    {
+        $item = $this->item(['product_id' => $this->multipack(['units_per_package' => 2])->id, 'count' => 2]);
+
+        $html = $this->sheet($item->id)->assertSeeHtml('data-test="split"')->html();
+
+        $this->assertMatchesRegularExpression('/comelo-item-sheet__details.*comelo-item-sheet__line.*Counts packs \(of 2 jars\).*data-test="split".*Split into jars/s', $html);
+        $this->assertDoesNotMatchRegularExpression('/comelo-item-sheet__actions.*data-test="split".*Delete \(added by mistake\)/s', $html);
+
+        $this->sheet($item->id)->call('askSplit')->assertSet('confirmSplit', true);
+    }
+
+    public function test_the_counter_of_a_packs_row_is_called_packs_and_a_pieces_row_names_its_pieces(): void
+    {
+        $yogurt = $this->multipack();
+        $packs = $this->item(['product_id' => $yogurt->id, 'count' => 3]);
+        $pieces = $this->item(['product_id' => $yogurt->id, 'count' => 5, 'counts_pieces' => true, 'expiry_date' => '2026-12-30']);
+
+        $this->sheet($packs->id)->assertSee('>Packs</label>', false)->assertDontSee('How many');
+        $this->sheet($pieces->id)->assertSee('>Jars</label>', false);
+
+        app()->setLocale('it');
+        $this->sheet($packs->id)->assertSee('>Confezioni</label>', false);
     }
 
     public function test_split_asks_first_and_changes_nothing(): void
@@ -621,7 +646,8 @@ class ItemSheetTest extends TestCase
 
         $this->sheet($item->id, 'edit')
             ->assertSet('productUnitsPerPackage', 4)
-            ->assertSee('Pieces per package')
+            ->assertSee('Jars per pack')
+            ->assertDontSee('Pieces per package')
             ->set('productUnitsPerPackage', 6)
             ->call('saveProduct')
             ->assertHasNoErrors()
@@ -649,14 +675,37 @@ class ItemSheetTest extends TestCase
     {
         $item = $this->item(['count' => 1]);
 
+        // The counter starts at 1, but a product left untouched keeps no decision.
         $this->sheet($item->id, 'edit')
-            ->assertSet('productUnitsPerPackage', null)
+            ->assertSet('productUnitsPerPackage', 1)
             ->call('saveProduct')
             ->assertSet('open', false);
         $this->assertSame(0, Operation::count());
+        $this->assertNull($this->milk->fresh()->units_per_package);
 
         $this->sheet($item->id, 'edit')->set('productUnitsPerPackage', 3)->call('saveProduct')->assertHasNoErrors();
         $this->assertSame(3, $this->milk->fresh()->units_per_package);
+    }
+
+    public function test_choosing_1_on_a_product_without_a_decision_is_a_decision(): void
+    {
+        $item = $this->item(['count' => 1]);
+
+        $this->sheet($item->id, 'edit')->set('productUnitsPerPackage', 2)->set('productUnitsPerPackage', 1)->call('saveProduct')->assertHasNoErrors();
+
+        $this->assertSame(1, $this->milk->fresh()->units_per_package);
+    }
+
+    public function test_the_product_counter_is_named_after_the_shape_in_both_languages(): void
+    {
+        $item = $this->item(['product_id' => $this->multipack()->id, 'count' => 2]);
+        $bag = $this->item(['product_id' => $this->multipack(['name' => 'Coffee', 'shape' => 'bag', 'units_per_package' => 2])->id, 'count' => 1, 'expiry_date' => '2026-12-31']);
+
+        $this->sheet($item->id, 'edit')->assertSee('Jars per pack')->assertSee('One less: Jars per pack');
+        $this->sheet($bag->id, 'edit')->assertSee('Pieces per pack');
+
+        app()->setLocale('it');
+        $this->sheet($item->id, 'edit')->assertSee('Vasetti per confezione');
     }
 
     public function test_notices_of_pieces_and_of_a_rejected_split_read_well(): void
