@@ -80,6 +80,13 @@
     min-width: 0;
 }
 
+.comelo-bar__mark {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    min-width: 0;
+}
+
 .comelo-bar__brand {
     font-family: var(--comelo-font-title), Georgia, serif;
     font-size: 1.125rem;
@@ -223,6 +230,41 @@
     .comelo-bar__search {
         justify-self: stretch;
         width: 100%;
+    }
+
+    /* The title may take two lines instead of being cut next to the brand. */
+    .comelo-bar__title {
+        font-size: 1.125rem;
+        line-height: 1.15;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* With the household switcher: it moves next to the search, under the brand, so the title keeps its room. */
+    .comelo-bar--switcher {
+        grid-template-areas:
+            'brand title settings'
+            'switcher search search';
+    }
+
+    .comelo-bar--switcher .comelo-bar__start {
+        display: contents;
+    }
+
+    .comelo-bar--switcher .comelo-bar__mark {
+        grid-area: brand;
+    }
+
+    /* At least as wide as the brand above it; a long household name stops at 9rem so the title keeps its room. */
+    .comelo-bar--switcher .comelo-bar__switcher {
+        grid-area: switcher;
+        min-width: 100%;
+        max-width: 9rem;
+    }
+
+    .comelo-bar--switcher .comelo-bar__switcher select {
+        width: 100%;
+        max-width: none;
     }
 }
 

@@ -13,10 +13,12 @@
     $searchBindings = ['wire:model', 'wire:model.live', 'wire:model.live.debounce.300ms', 'x-model'];
 @endphp
 
-<header {{ $attributes->except($searchBindings)->class(['comelo-bar', 'comelo-wood-dark']) }}>
+<header {{ $attributes->except($searchBindings)->class(['comelo-bar', 'comelo-wood-dark', 'comelo-bar--switcher' => isset($switcher)]) }}>
     <div class="comelo-bar__start">
-        <span class="comelo-bar__brand">{{ $brand ?? config('app.name') }}</span>
-        <x-comelo.beta-badge />
+        <span class="comelo-bar__mark">
+            <span class="comelo-bar__brand">{{ $brand ?? config('app.name') }}</span>
+            <x-comelo.beta-badge />
+        </span>
         @isset($switcher)
             {{ $switcher }}
         @endisset

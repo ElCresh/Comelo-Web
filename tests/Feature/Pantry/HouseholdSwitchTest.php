@@ -39,7 +39,8 @@ class HouseholdSwitchTest extends TestCase
 
         $this->actingAs($this->user)->get('/')->assertOk()
             ->assertSee('Rossi fridge')
-            ->assertDontSeeHtml('data-test="household-switcher"');
+            ->assertDontSeeHtml('data-test="household-switcher"')
+            ->assertDontSeeHtml('comelo-bar--switcher');
     }
 
     public function test_the_switcher_is_a_labelled_control_with_two_households(): void
@@ -50,6 +51,8 @@ class HouseholdSwitchTest extends TestCase
         $this->assertStringContainsString('id="household-switcher"', $html);
         $this->assertStringContainsString('Casa Rossi', $html);
         $this->assertStringContainsString('Casa al mare', $html);
+        // On a phone the bar moves the switcher next to the search so the title keeps its room.
+        $this->assertMatchesRegularExpression('/<header[^>]*class="[^"]*comelo-bar--switcher/', $html);
     }
 
     public function test_switching_updates_the_remembered_household_and_the_page(): void
