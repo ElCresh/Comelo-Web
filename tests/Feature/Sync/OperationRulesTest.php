@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sync;
 
+use App\Domain\Sync\ItemGroup;
 use App\Models\Household;
 use App\Models\Item;
 use App\Models\Operation;
@@ -313,6 +314,75 @@ class OperationRulesTest extends TestCase
         $this->assertSame('2026-11-01 00:00:00', $target->fresh()->created_at->format('Y-m-d H:i:s'));
         $this->assertSame(2, Operation::findOrFail($this->lastOperationId())->applied_count);
         $this->assertSame(2, $this->household->fresh()->last_seq);
+    }
+
+    /**
+     * Two identical groups: two items in the fridge (2 + 3) and two in the freezer (4 + 1).
+     *
+     * @return array{0: Item, 1: Item, 2: Item, 3: Item, 4: Place}
+     */
+    private function identicalGroupsInTwoPlaces(): array
+    {
+        $product = Product::factory()->for($this->household)->create();
+        $fridge = Place::factory()->for($this->household)->create();
+        $freezer = Place::factory()->for($this->household)->create();
+        $item = fn (string $id, Place $place, int $count, string $createdAt) => Item::factory()->create([
+            'id' => $id, 'household_id' => $this->household->id, 'product_id' => $product->id, 'place_id' => $place->id,
+            'count' => $count, 'expiry_date' => '2027-03-01', 'expiry_month_only' => false, 'created_at' => $createdAt,
+        ]);
+
+        return [
+            $item('30000000-0000-4000-8000-000000000031', $fridge, 2, '2026-11-01 10:00:00'),
+            $item('30000000-0000-4000-8000-000000000032', $fridge, 3, '2026-11-02 10:00:00'),
+            $item('30000000-0000-4000-8000-000000000033', $freezer, 4, '2026-10-01 10:00:00'),
+            $item('30000000-0000-4000-8000-000000000034', $freezer, 1, '2026-10-02 10:00:00'),
+            $freezer,
+        ];
+    }
+
+    public function test_item_move_of_part_of_a_group_into_an_identical_group_adds_to_its_target(): void
+    {
+        [$first, $second, $target, $other, $freezer] = $this->identicalGroupsInTwoPlaces();
+
+        $this->apply('item.move', [
+            'item_id' => $first->id, 'count' => 3, 'place_id' => $freezer->id, 'target_item_id' => $target->id,
+        ])->assertJsonPath('results.0.status', 'applied');
+
+        // 2 from the named item, then 1 from the next item of its group.
+        $this->assertSame([0, 2, 7, 1], [$first->fresh()->count, $second->fresh()->count, $target->fresh()->count, $other->fresh()->count]);
+        $this->assertNotNull($first->fresh()->closed_at);
+        $this->assertSame(3, Operation::findOrFail($this->lastOperationId())->applied_count);
+
+        // No new item: the freezer still has one group, now of 8 packages; the fridge one has 2 left.
+        $this->assertSame(4, Item::count());
+        $this->assertSame(8, app(ItemGroup::class)->available($this->household, $target->fresh()));
+        $this->assertSame(2, app(ItemGroup::class)->available($this->household, $second->fresh()));
+        $this->assertSame(
+            [$target->id, $other->id],
+            Item::where('place_id', $freezer->id)->whereNull('closed_at')->orderBy('created_at')->pluck('id')->all(),
+        );
+    }
+
+    public function test_item_move_with_a_new_target_next_to_an_identical_group_joins_that_group(): void
+    {
+        [$first, $second, $target, $other, $freezer] = $this->identicalGroupsInTwoPlaces();
+        $newId = '30000000-0000-4000-8000-000000000035';
+
+        $this->apply('item.move', [
+            'item_id' => $second->id, 'count' => 4, 'place_id' => $freezer->id, 'target_item_id' => $newId,
+        ])->assertJsonPath('results.0.status', 'applied');
+
+        // 3 from the named item, then 1 from the other item of its group.
+        $this->assertSame([1, 0], [$first->fresh()->count, $second->fresh()->count]);
+        $this->assertSame(4, Item::findOrFail($newId)->count);
+
+        // The new item is identical to the freezer ones: one group of 9 packages, not two groups.
+        $this->assertSame(9, app(ItemGroup::class)->available($this->household, $target->fresh()));
+        $this->assertEqualsCanonicalizing(
+            [$target->id, $other->id, $newId],
+            app(ItemGroup::class)->members($this->household, $target->fresh())->pluck('id')->all(),
+        );
+        $this->assertSame(1, app(ItemGroup::class)->available($this->household, $first->fresh()));
     }
 
     public function test_item_move_of_an_opened_item_copies_the_opening(): void

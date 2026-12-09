@@ -49,6 +49,21 @@ class LookupTest extends TestCase
         $this->assertSame(0, OffProductChange::count());
     }
 
+    public function test_a_not_found_row_is_asked_again_only_after_a_day(): void
+    {
+        Http::fake([self::OFF => Http::response(['status' => 0], 404)]);
+        $this->travelTo('2026-12-09 12:00:00');
+
+        $this->notFound(now()->subDay()->addMinute());
+        app(Lookup::class)->find(self::BARCODE);
+        Http::assertNothingSent();
+
+        OffProduct::whereKey(self::BARCODE)->update(['fetched_at' => now()->subDay()->subMinute()]);
+        $product = app(Lookup::class)->find(self::BARCODE);
+        Http::assertSentCount(1);
+        $this->assertTrue($product->fetched_at->equalTo(now()));
+    }
+
     public function test_a_new_code_is_stored_without_history(): void
     {
         Http::fake([self::OFF => Http::response(['status' => 1, 'product' => ['code' => self::BARCODE, 'product_name' => 'Joghurt']])]);
