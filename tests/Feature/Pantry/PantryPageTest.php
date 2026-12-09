@@ -98,7 +98,7 @@ class PantryPageTest extends TestCase
         $this->item('Yogurt', '2026-12-05');
 
         $this->actingAs($this->user)->get('/')->assertOk()
-            ->assertSee('Da usare presto')
+            ->assertSee('Da consumare a breve')
             ->assertSee('Tutta la dispensa')
             ->assertSee('Scaduto')
             ->assertSee('1 elemento', false);
