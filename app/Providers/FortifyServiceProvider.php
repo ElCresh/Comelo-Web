@@ -6,11 +6,13 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Accounts\RegistrationAccess;
 use App\Http\Controllers\Auth\TwoFactorAuthenticatedSessionController;
+use App\Http\Responses\NeutralPasswordResetLinkResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController as FortifyTwoFactorController;
 
@@ -23,6 +25,9 @@ class FortifyServiceProvider extends ServiceProvider
     {
         // Uses a recovery code at most once, also with two requests at the same moment.
         $this->app->bind(FortifyTwoFactorController::class, TwoFactorAuthenticatedSessionController::class);
+
+        // The forgot-password page does not tell whether an email is registered.
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, NeutralPasswordResetLinkResponse::class);
     }
 
     /**
