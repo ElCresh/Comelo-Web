@@ -695,8 +695,9 @@ button.comelo-pad-row__main:hover {
 
 /* Wide pad: quantity, expiry and quick edit get their own columns. */
 @container (min-width: 28rem) {
+    /* At least one column wide, so short quantities line up; a longer one takes room from the name. */
     .comelo-pad-row__quantity {
-        width: 4.75rem;
+        min-width: 4.75rem;
         text-align: right;
     }
 
