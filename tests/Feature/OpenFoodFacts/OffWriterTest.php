@@ -63,6 +63,7 @@ class OffWriterTest extends TestCase
             $body = $request->data();
 
             return $request->method() === 'PATCH'
+                && $request->isJson()
                 && $request->url() === self::URL
                 && $request->hasHeader('User-Agent', (string) config('comelo.off_user_agent'))
                 && $body['user_id'] === 'comelo-bot'
@@ -161,6 +162,17 @@ class OffWriterTest extends TestCase
 
         $this->fake(Http::response('<html>oops</html>'));
         $this->assertSame(WriteOutcome::Rejected, $this->write()->outcome);
+    }
+
+    public function test_a_redirect_is_rejected_not_followed(): void
+    {
+        $this->fake(Http::response('', 301, ['Location' => 'https://world.off.test/api/v3/product/3017620422003']));
+
+        $result = $this->write();
+
+        $this->assertSame(WriteOutcome::Rejected, $result->outcome);
+        $this->assertSame('Open Food Facts answered 301', $result->message);
+        Http::assertSentCount(1);
     }
 
     public function test_the_password_never_appears_in_the_message(): void

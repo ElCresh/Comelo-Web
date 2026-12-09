@@ -46,6 +46,8 @@ class OffWriter
         $request = Http::withUserAgent((string) config('comelo.off_user_agent'))
             ->asJson()
             ->acceptJson()
+            // A followed redirect would turn the PATCH into a GET that reports success without writing.
+            ->withoutRedirecting()
             ->timeout(self::TIMEOUT_SECONDS);
 
         if (is_string($config['basic_auth'] ?? null) && str_contains($config['basic_auth'], ':')) {
