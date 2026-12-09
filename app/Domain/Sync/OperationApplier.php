@@ -27,6 +27,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use stdClass;
 
@@ -116,6 +117,15 @@ class OperationApplier
             }
 
             $outcome = Outcome::rejected('invalid_data');
+
+            // Only identifiers and the error class: the message, the SQL and the bindings hold
+            // what people typed.
+            Log::warning('Sync operation rejected: the database could not store its data', [
+                'operation_type' => $operation->type,
+                'operation_id' => $id,
+                'household_id' => $household->getKey(),
+                'sqlstate' => $e->errorInfo[0] ?? $e->getCode(),
+            ]);
 
             try {
                 DB::transaction(fn () => $this->record($household, $user, $operation, $outcome, $now));

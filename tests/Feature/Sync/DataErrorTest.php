@@ -8,10 +8,13 @@ use App\Models\Operation;
 use App\Models\Place;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PDOException;
 use Tests\TestCase;
 
 /**
@@ -100,6 +103,36 @@ class DataErrorTest extends TestCase
         $this->assertSame(['applied', 'rejected'], array_column($response->json('results'), 'status'));
         $this->assertSame('invalid_data', $response->json('results.1.reason'));
         $this->assertSame(2, Place::count());
+    }
+
+    public function test_a_rejected_data_error_is_logged_without_the_data(): void
+    {
+        // SQLite rarely raises class 22 errors, so the database error is raised by hand, with
+        // the typed text in its message, SQL and bindings.
+        Place::creating(function (Place $place): void {
+            $driverError = new PDOException('Secret cellar is out of range');
+            $driverError->errorInfo = ['22003', 1264, 'Secret cellar is out of range'];
+
+            throw new QueryException('sqlite', 'insert into places (name) values (?)', ['Secret cellar'], $driverError);
+        });
+        Log::spy();
+
+        $this->sync([$this->placeCreate('40000000-0000-4000-8000-000000000001')])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'rejected')
+            ->assertJsonPath('results.0.reason', 'invalid_data');
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context): bool {
+            $this->assertSame([
+                'operation_type' => 'place.create',
+                'operation_id' => '40000000-0000-4000-8000-000000000001',
+                'household_id' => $this->household->id,
+                'sqlstate' => '22003',
+            ], $context);
+            $this->assertStringNotContainsString('Secret', $message.json_encode($context));
+
+            return true;
+        });
     }
 
     /**
