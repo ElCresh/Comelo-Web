@@ -670,7 +670,9 @@ new class extends Component {
             'units' => $units,
             'canSplit' => $row !== null && ! $row->countsPieces && $units >= 2,
             'splitUnitsShown' => $this->confirmSplit && $this->splitUnits >= 2 ? $this->splitUnits : $units,
-            'pieces' => $row === null ? null : PieceName::plural($row->shape),
+            'pieces' => $row === null ? null : PieceName::plural(
+                filled($this->productShape) && array_key_exists($this->productShape, self::shapes()) ? $this->productShape : $row->shape
+            ),
             'row' => $row,
             'places' => $places,
             'shapes' => self::shapes(),
@@ -833,7 +835,7 @@ new class extends Component {
                                 id="item-sheet-shape"
                                 name="productShape"
                                 class="comelo-field__input comelo-field__input--select"
-                                wire:model="productShape"
+                                wire:model.live="productShape"
                                 @error('productShape') aria-invalid="true" aria-describedby="item-sheet-shape-error" @enderror
                             >
                                 <option value="">{{ __('As found on Open Food Facts') }}</option>

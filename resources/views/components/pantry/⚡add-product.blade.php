@@ -724,9 +724,11 @@ new class extends Component {
                     @else
                         <button type="button" class="comelo-add-product__multipack comelo-focus" data-test="add-multipack" wire:click="showMultipack">{{ __('Is it a multipack?') }}</button>
                     @endif
-                    @if ($total !== null)
-                        <p class="comelo-add-product__total" data-test="add-total" aria-live="polite">{{ $total }}</p>
-                    @endif
+                    <div aria-live="polite" data-test="add-total-live">
+                        @if ($total !== null)
+                            <p class="comelo-add-product__total" data-test="add-total">{{ $total }}</p>
+                        @endif
+                    </div>
                     <x-comelo.field
                         :label="__('Expiry date')"
                         name="expiryDate"

@@ -505,6 +505,8 @@ class AddProductTest extends TestCase
             ->assertSeeHtml('data-test="add-multipack"')
             ->assertSeeHtml('wire:click="showMultipack"')
             ->assertDontSee('in each')
+            ->assertSeeHtml('data-test="add-total-live"')
+            ->assertSeeHtml('aria-live="polite"')
             ->assertDontSeeHtml('data-test="add-total"')
             ->call('showMultipack')
             ->assertSet('showUnits', true)

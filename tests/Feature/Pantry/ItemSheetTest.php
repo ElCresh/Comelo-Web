@@ -708,6 +708,22 @@ class ItemSheetTest extends TestCase
         $this->sheet($item->id, 'edit')->assertSee('Vasetti per confezione');
     }
 
+    public function test_the_product_counter_follows_a_shape_picked_before_saving(): void
+    {
+        $item = $this->item(['product_id' => $this->multipack()->id, 'count' => 2]);
+
+        $this->sheet($item->id, 'edit')
+            ->assertSee('Jars per pack')
+            ->set('productShape', 'bottle')
+            ->assertSee('Bottles per pack')
+            ->assertDontSee('Jars per pack')
+            ->set('productShape', '')
+            ->assertSee('Jars per pack');
+
+        app()->setLocale('it');
+        $this->sheet($item->id, 'edit')->set('productShape', 'bottle')->assertSee('Bottiglie per confezione');
+    }
+
     public function test_notices_of_pieces_and_of_a_rejected_split_read_well(): void
     {
         $this->assertSame('The change was not saved. Try again.', OperationNotice::message('id_conflict', null, 'item.split'));
