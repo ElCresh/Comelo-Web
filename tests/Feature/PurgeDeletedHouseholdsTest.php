@@ -123,10 +123,10 @@ class PurgeDeletedHouseholdsTest extends TestCase
         Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context) => $context['household_id'] === $failing->id);
     }
 
-    public function test_uses_batches_of_1000_rows_by_default(): void
+    public function test_uses_batches_of_500_rows_by_default(): void
     {
-        $this->assertSame(1000, PurgeDeletedHouseholds::BATCH_SIZE);
-        $this->assertSame(1000, PurgeDeletedHouseholds::$batchSize);
+        $this->assertSame(500, PurgeDeletedHouseholds::BATCH_SIZE);
+        $this->assertSame(500, PurgeDeletedHouseholds::$batchSize);
     }
 
     /** Adds $count more items, places, products, members and operations to the household. */

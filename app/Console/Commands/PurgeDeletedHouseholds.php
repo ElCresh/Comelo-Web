@@ -17,7 +17,7 @@ class PurgeDeletedHouseholds extends Command
     public const RETENTION_DAYS = 30;
 
     /** Rows deleted per statement, each batch in its own transaction. */
-    public const BATCH_SIZE = 1000;
+    public const BATCH_SIZE = 500;
 
     public static int $batchSize = self::BATCH_SIZE;
 
